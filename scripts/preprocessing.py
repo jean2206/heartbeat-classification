@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 # Les colonnes 0 à 186 contiennent le signal. La dernière contient l'étiquette.
@@ -10,6 +11,17 @@ SAMPLE_COLUMNS = list(range(N_SAMPLES))
 LABEL_COLUMN = "class"
 CLASS_CODES = {0: "N", 1: "S", 2: "V", 3: "F", 4: "Q"}
 SAMPLING_RATE_HZ = 125
+
+
+def effective_signal_lengths(signals: np.ndarray) -> np.ndarray:
+    """Compter les échantillons jusqu'au dernier point non nul de chaque signal."""
+    nonzero = signals != 0
+    # En parcourant chaque ligne à rebours, le premier point non nul suit les zéros terminaux.
+    return np.where(
+        nonzero.any(axis=1),
+        signals.shape[1] - nonzero[:, ::-1].argmax(axis=1),
+        0,
+    )
 
 
 def load_mitbih(path: Path) -> pd.DataFrame:
