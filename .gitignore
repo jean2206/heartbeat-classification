@@ -2,3 +2,6 @@
 __pycache__/
 *.py[cod]
 .ipynb_checkpoints/
+
+/reports/03 - HeartBeat Classification.pdf
+/reports/Projet_Soutenance_Méthodologie_DS.pdf
