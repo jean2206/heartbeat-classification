@@ -10,13 +10,32 @@ from .preprocessing import CLASS_CODES
 
 # Associer chaque classe à la même couleur dans les figures de l'EDA.
 CLASS_COLORS = dict(zip(CLASS_CODES, ["#2563eb", "#b45309", "#0f766e", "#a21caf", "#475569"]))
+PTB_CLASS_COLORS = {0: CLASS_COLORS[0], 1: CLASS_COLORS[1]}
 EDA_PLOT_STYLE = {
     "figure.facecolor": "white",
+    "figure.titlesize": 14,
+    "figure.titleweight": "bold",
+    "text.color": "#0f172a",
+    "font.family": "DejaVu Sans",
+    "font.size": 11,
+    "axes.titlesize": 12,
+    "axes.titleweight": "bold",
+    "axes.titlelocation": "left",
+    "axes.titlepad": 8,
+    "axes.labelcolor": "#334155",
+    "axes.edgecolor": "#94a3b8",
+    "axes.linewidth": 0.8,
     "axes.spines.top": False,
     "axes.spines.right": False,
     "axes.axisbelow": True,
-    "grid.alpha": 0.22,
-    "font.size": 11,
+    "xtick.color": "#334155",
+    "ytick.color": "#334155",
+    "grid.color": "#cbd5e1",
+    "grid.alpha": 0.55,
+    "grid.linewidth": 0.8,
+    "lines.linewidth": 1.5,
+    "legend.fontsize": 10,
+    "legend.frameon": False,
 }
 _SCHEMATIC_WAVES = [
     ("P", 0.16, 0.17, 0.027, (0.16, 0.39)),
@@ -62,6 +81,51 @@ def plot_ecg_components() -> Figure:
         xlabel="Time", ylabel="Relative amplitude", title="Schematic ECG waveform",
     )
     ax.spines[["left", "bottom"]].set_visible(False)
+    return figure
+
+
+def plot_class_profiles(
+    time_ms: np.ndarray,
+    signals: np.ndarray,
+    labels: np.ndarray,
+    class_codes: dict[int, str],
+    colors: dict[int, str],
+    *,
+    seed: int,
+) -> Figure:
+    """Tracer des exemples et les profils moyens par classe, remplissage inclus."""
+    rng = np.random.default_rng(seed)
+    class_count = len(class_codes)
+    figure, axes = plt.subplots(
+        class_count, 2, figsize=(10, max(4.5, 1.9 * class_count)),
+        sharex=True, squeeze=False, layout="constrained",
+    )
+
+    for (label, class_code), (example_ax, mean_ax) in zip(class_codes.items(), axes):
+        class_signals = signals[labels == label]
+        if not len(class_signals):
+            raise ValueError(f"No signal found for class {class_code}.")
+        color = colors[label]
+        # Tirer jusqu’à trois battements distincts avec une graine reproductible.
+        chosen = rng.choice(len(class_signals), size=min(3, len(class_signals)), replace=False)
+        for index, opacity in zip(chosen, [0.95, 0.65, 0.40]):
+            example_ax.plot(time_ms, class_signals[index], color=color, alpha=opacity, linewidth=1.1)
+
+        # Les statistiques à chaque instant incluent les échantillons de remplissage.
+        mean = class_signals.mean(axis=0)
+        std = class_signals.std(axis=0)
+        mean_ax.fill_between(time_ms, mean - std, mean + std, color=color, alpha=0.20)
+        mean_ax.plot(time_ms, mean, color=color, linewidth=1.7)
+        example_ax.set(ylabel=class_code, ylim=(-0.05, 1.05))
+        mean_ax.set(ylim=(-0.15, 1.15))
+        example_ax.grid(axis="y")
+        mean_ax.grid(axis="y")
+
+    axes[0, 0].set_title("Individual beats")
+    axes[0, 1].set_title("Mean ± 1 SD (padding included)")
+    for ax in axes[-1, :]:
+        ax.set(xlabel="Time from first sample (ms)", xlim=(0, time_ms[-1]))
+    figure.supylabel("Normalized amplitude")
     return figure
 
 

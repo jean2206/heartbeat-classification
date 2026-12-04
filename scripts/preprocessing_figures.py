@@ -23,7 +23,7 @@ def plot_resampling(
     time: np.ndarray, normalized_signal: np.ndarray,
 ) -> Figure:
     """Comparer un même extrait avant et après le rééchantillonnage et la normalisation."""
-    figure, (raw_ax, normalized_ax) = plt.subplots(1, 2, figsize=(9, 3.5), sharex=True, layout="constrained")
+    figure, (raw_ax, normalized_ax) = plt.subplots(1, 2, figsize=(10, 3.5), sharex=True, layout="constrained")
     for ax, times, samples, color, marker_size in (
         (raw_ax, raw_time, raw_signal, "#475569", 2.7),
         (normalized_ax, time, normalized_signal, "#2563eb", 4),
@@ -55,7 +55,7 @@ def plot_extraction(
     visible = time <= 2.4
     visible_peaks = peak_indices[peak_times <= 2.4]
 
-    figure, ax = plt.subplots(figsize=(9, 4), layout="constrained")
+    figure, ax = plt.subplots(figsize=(8, 4), layout="constrained")
     ax.plot(time[visible], normalized_signal[visible], color="#2563eb", linewidth=1.5)
     ax.axhline(R_PEAK_THRESHOLD, color="#64748b", linestyle="--", linewidth=1, label="0.9 threshold")
     ax.scatter(
@@ -86,13 +86,13 @@ def plot_zero_padding(segment: np.ndarray) -> Figure:
     padded_signal = np.pad(segment, (0, padding_count))
     boundary = extracted_count + 0.5
 
-    figure, ax = plt.subplots(figsize=(9, 4), layout="constrained")
+    figure, ax = plt.subplots(figsize=(8, 4), layout="constrained")
     ax.plot(
         samples, padded_signal, color="#2563eb", linewidth=1.5,
         label=f"Extracted segment ({extracted_count} samples)",
     )
     ax.axvspan(
-        boundary, N_SAMPLES, color="#2563eb", alpha=0.13,
+        boundary, N_SAMPLES, color="#64748b", alpha=0.15,
         label=f"Added zeros ({padding_count} samples)",
     )
     ax.axvline(boundary, color="#64748b", linestyle="--", linewidth=1)

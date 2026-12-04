@@ -10,6 +10,7 @@ N_SAMPLES = 187
 SAMPLE_COLUMNS = list(range(N_SAMPLES))
 LABEL_COLUMN = "class"
 CLASS_CODES = {0: "N", 1: "S", 2: "V", 3: "F", 4: "Q"}
+PTB_CLASS_CODES = {0: "Normal", 1: "Abnormal"}
 SAMPLING_RATE_HZ = 125
 
 
@@ -24,8 +25,8 @@ def effective_signal_lengths(signals: np.ndarray) -> np.ndarray:
     )
 
 
-def load_mitbih(path: Path) -> pd.DataFrame:
-    """Charger un CSV MIT-BIH sans en-tête à partir de son chemin.
+def load_heartbeat_csv(path: Path) -> pd.DataFrame:
+    """Charger un CSV ECG sans en-tête de l’export MIT-BIH ou PTB.
 
     Le DataFrame renvoyé contient un battement par ligne, les colonnes
     d'échantillons ECG de 0 à 186 et une dernière colonne pour la classe.
@@ -43,3 +44,6 @@ def load_mitbih(path: Path) -> pd.DataFrame:
         raise ValueError(f"{path.name} must contain {N_SAMPLES + 1} columns.")
     frame.columns = [*SAMPLE_COLUMNS, LABEL_COLUMN]
     return frame
+
+
+load_mitbih = load_heartbeat_csv
