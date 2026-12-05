@@ -52,19 +52,25 @@ class CudaXGBClassifier(XGBClassifier):
         return self
 
 
-def classical_pipeline(
-    model: str, representation: str, *, seed: int, n_jobs: int, xgb_device: str = "cpu",
-) -> Pipeline:
-    """Construire le pipeline d’un modèle classique dans le pli courant."""
-    steps = []
+def representation_steps(representation: str, *, seed: int) -> list:
+    """Construire les transformations communes aux classifieurs d’une représentation."""
     if representation == "MiniRocket":
-        # Les plis externes sont déjà parallélisés. Limiter les threads de la transformation.
-        steps.append(("minirocket", MiniRocket(n_kernels=MINIROCKET_FEATURES, n_jobs=1, random_state=seed)))
-
-    if model in ("Logistic regression", "RBF SVM approximation") or representation == "Samples + PCA":
-        steps.append(("scale", StandardScaler()))
+        return [("minirocket", MiniRocket(n_kernels=MINIROCKET_FEATURES, n_jobs=1, random_state=seed))]
     if representation == "Samples + PCA":
-        steps.append(("pca", PCA(n_components=30, svd_solver="randomized", random_state=seed)))
+        return [
+            ("scale", StandardScaler()),
+            ("pca", PCA(n_components=30, svd_solver="randomized", random_state=seed)),
+        ]
+    return []
+
+
+def classical_pipeline(
+    model: str, representation: str, *, seed: int, n_jobs: int, xgb_device: str = "cpu", precomputed: bool = False,
+) -> Pipeline:
+    """Construire le pipeline avec les étapes qui restent à ajuster pour le pli courant."""
+    steps = [] if precomputed else representation_steps(representation, seed=seed)
+    if model in ("Logistic regression", "RBF SVM approximation") and representation != "Samples + PCA":
+        steps.append(("scale", StandardScaler()))
 
     if model == "Logistic regression":
         # Le solveur calcule la direction de Newton sans former la hessienne complète.
