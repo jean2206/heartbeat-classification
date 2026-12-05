@@ -3,4 +3,7 @@ matplotlib
 numpy
 pandas
 scikit-learn
+aeon>=1.6,<2
+xgboost
+threadpoolctl
 tensorflow
