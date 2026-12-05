@@ -73,9 +73,9 @@ def _training_data(signals: np.ndarray, labels: np.ndarray, strategy: str, seed:
     return TrainingData(np.concatenate((signals, variants)), np.concatenate((labels, variant_labels)))
 
 
-def _fit(model, choice, training, *, seed, n_jobs) -> Pipeline:
+def _fit(model, choice, training, *, seed, n_jobs, xgb_device) -> Pipeline:
     """Ajuster le pipeline avec les paramètres choisis pour le pli courant."""
-    pipeline = classical_pipeline(model, choice.representation, seed=seed, n_jobs=n_jobs)
+    pipeline = classical_pipeline(model, choice.representation, seed=seed, n_jobs=n_jobs, xgb_device=xgb_device)
     pipeline.set_params(**choice.parameters)
     fit_params = {"model__sample_weight": training.weights} if training.weights is not None else {}
     return pipeline.fit(training.signals, training.labels, **fit_params)
@@ -89,20 +89,22 @@ def _inner_data(signals, labels, splits, strategy, seed):
     ]
 
 
-def _search(model, representation, grid, inner_data, *, seed, n_jobs) -> ModelChoice:
+def _search(model, representation, grid, inner_data, *, seed, n_jobs, xgb_device) -> ModelChoice:
     """Retenir le meilleur réglage d’une configuration sur les seuls plis internes."""
     candidates = []
     for parameters in grid:
         trial = ModelChoice(representation, parameters, 0.0)
         scores = [
-            macro_f1(labels, _fit(model, trial, training, seed=seed, n_jobs=n_jobs).predict(signals))
+            macro_f1(
+                labels, _fit(model, trial, training, seed=seed, n_jobs=n_jobs, xgb_device=xgb_device).predict(signals),
+            )
             for training, signals, labels in inner_data
         ]
         candidates.append(ModelChoice(representation, parameters, float(np.mean(scores))))
     return max(candidates, key=lambda choice: choice.validation_score)
 
 
-def _evaluate_fold(signals, labels, indexed_split, *, outer_splits, inner_splits, seed, n_jobs, grids, advance):
+def _evaluate_fold(signals, labels, indexed_split, *, outer_splits, inner_splits, seed, n_jobs, xgb_device, grids, advance):
     """Évaluer les 36 configurations et prédire uniquement sur la validation externe."""
     fold, (learn, valid) = indexed_split
     x_train, y_train = signals[learn], labels[learn]
@@ -119,9 +121,11 @@ def _evaluate_fold(signals, labels, indexed_split, *, outer_splits, inner_splits
         prepared = _training_data(x_train, y_train, strategy, fold_seed)
         for model, grid in grids.items():
             for representation in SIGNAL_REPRESENTATIONS:
-                choice = _search(model, representation, grid, inner_sets, seed=fold_seed, n_jobs=n_jobs)
+                choice = _search(
+                    model, representation, grid, inner_sets, seed=fold_seed, n_jobs=n_jobs, xgb_device=xgb_device,
+                )
                 start = perf_counter()
-                fitted = _fit(model, choice, prepared, seed=fold_seed, n_jobs=n_jobs)
+                fitted = _fit(model, choice, prepared, seed=fold_seed, n_jobs=n_jobs, xgb_device=xgb_device)
                 fit_seconds = perf_counter() - start
                 predicted = fitted.predict(x_valid)
                 predictions[model, representation, strategy] = predicted
@@ -141,6 +145,7 @@ def run_nested_benchmark(
     seed: int = 42,
     n_jobs: int = 4,
     outer_workers: int = 1,
+    xgb_device: str = "cpu",
     grids: dict | None = None,
     on_progress: Callable[[int], None] | None = None,
 ) -> BenchmarkResult:
@@ -166,7 +171,8 @@ def run_nested_benchmark(
     outer = StratifiedKFold(n_splits=outer_splits, shuffle=True, random_state=seed)
     evaluate = partial(
         _evaluate_fold, signals, labels, outer_splits=outer_splits, inner_splits=inner_splits,
-        seed=seed, n_jobs=n_jobs, grids=grids, advance=advance_progress if on_progress is not None else None,
+        seed=seed, n_jobs=n_jobs, xgb_device=xgb_device,
+        grids=grids, advance=advance_progress if on_progress is not None else None,
     )
     with ThreadPoolExecutor(max_workers=outer_workers) as pool:
         for valid, rows, fold_predictions in pool.map(evaluate, enumerate(outer.split(signals, labels), start=1)):
@@ -191,17 +197,18 @@ def _score_row(fold, model, strategy, choice, labels, predicted, fit_seconds):
 
 def fit_final_model(
     signals: np.ndarray, labels: np.ndarray, model: str, representation: str, strategy: str,
-    *, inner_splits: int = 3, seed: int = 42, n_jobs: int = 4, grid: list[dict] | None = None,
+    *, inner_splits: int = 3, seed: int = 42, n_jobs: int = 4, xgb_device: str = "cpu",
+    grid: list[dict] | None = None,
 ) -> tuple[Pipeline, ModelChoice]:
     """Régler puis réentraîner la configuration choisie avant l’évaluation finale."""
     grid = MODEL_GRIDS[model] if grid is None else grid
     folds = StratifiedKFold(n_splits=inner_splits, shuffle=True, random_state=seed)
     splits = list(folds.split(signals, labels))
     inner_sets = _inner_data(signals, labels, splits, strategy, seed)
-    choice = _search(model, representation, grid, inner_sets, seed=seed, n_jobs=n_jobs)
+    choice = _search(model, representation, grid, inner_sets, seed=seed, n_jobs=n_jobs, xgb_device=xgb_device)
     del inner_sets
     training = _training_data(signals, labels, strategy, seed)
-    return _fit(model, choice, training, seed=seed, n_jobs=n_jobs), choice
+    return _fit(model, choice, training, seed=seed, n_jobs=n_jobs, xgb_device=xgb_device), choice
 
 
 def class_report(labels: np.ndarray, predicted: np.ndarray) -> pd.DataFrame:

@@ -1,5 +1,7 @@
 """Définition des modèles de référence et des architectures neuronales."""
 
+from threading import Lock
+
 from aeon.transformations.collection.convolution_based import MiniRocket
 from sklearn.decomposition import PCA
 from sklearn.kernel_approximation import RBFSampler
@@ -11,6 +13,7 @@ from xgboost import XGBClassifier
 
 SIGNAL_REPRESENTATIONS = ("Samples", "Samples + PCA", "MiniRocket")
 MINIROCKET_FEATURES = 336
+_CUDA_TRAINING_LOCK = Lock()
 
 MODEL_GRIDS = {
     "Logistic regression": [
@@ -31,7 +34,21 @@ MODEL_GRIDS = {
 }
 
 
-def classical_pipeline(model: str, representation: str, *, seed: int, n_jobs: int) -> Pipeline:
+class CudaXGBClassifier(XGBClassifier):
+    """Entraîner XGBoost sur le GPU partagé et prédire sur des tableaux NumPy."""
+
+    def fit(self, X, y, **kwargs):
+        """Réserver le GPU pendant l’ajustement, puis configurer la prédiction CPU."""
+        with _CUDA_TRAINING_LOCK:
+            super().fit(X, y, **kwargs)
+            # Les entrées de validation restent en mémoire CPU après les transformations.
+            self.get_booster().set_param({"device": "cpu"})
+        return self
+
+
+def classical_pipeline(
+    model: str, representation: str, *, seed: int, n_jobs: int, xgb_device: str = "cpu",
+) -> Pipeline:
     """Construire le pipeline d’un modèle classique dans le pli courant."""
     steps = []
     if representation == "MiniRocket":
@@ -51,9 +68,10 @@ def classical_pipeline(model: str, representation: str, *, seed: int, n_jobs: in
         steps.append(("rbf", RBFSampler(gamma="scale", random_state=seed)))
         estimator = LinearSVC(dual=False, max_iter=5000, random_state=seed)
     elif model == "XGBoost":
-        estimator = XGBClassifier(
+        classifier = CudaXGBClassifier if xgb_device.startswith("cuda") else XGBClassifier
+        estimator = classifier(
             objective="multi:softprob", eval_metric="mlogloss", tree_method="hist",
-            random_state=seed, n_jobs=n_jobs,
+            random_state=seed, n_jobs=n_jobs, device=xgb_device,
         )
     else:
         raise ValueError(f"Unknown classifier: {model}.")
