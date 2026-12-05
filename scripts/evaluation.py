@@ -105,7 +105,7 @@ def _search(model, representation, grid, inner_data, *, seed, n_jobs, xgb_device
 
 
 def _evaluate_fold(signals, labels, indexed_split, *, outer_splits, inner_splits, seed, n_jobs, xgb_device, grids, advance):
-    """Évaluer les 36 configurations et prédire uniquement sur la validation externe."""
+    """Évaluer chaque configuration et prédire uniquement sur la validation externe."""
     fold, (learn, valid) = indexed_split
     x_train, y_train = signals[learn], labels[learn]
     x_valid, y_valid = signals[valid], labels[valid]

@@ -4,6 +4,7 @@ from threading import Lock
 
 from aeon.transformations.collection.convolution_based import MiniRocket
 from sklearn.decomposition import PCA
+from sklearn.ensemble import RandomForestClassifier
 from sklearn.kernel_approximation import RBFSampler
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import Pipeline
@@ -20,6 +21,11 @@ MODEL_GRIDS = {
         {"model__C": 0.1},
         {"model__C": 1.0},
         {"model__C": 10.0},
+    ],
+    "Random forest": [
+        {"model__max_depth": 12, "model__min_samples_leaf": 2},
+        {"model__max_depth": 20, "model__min_samples_leaf": 2},
+        {"model__max_depth": 20, "model__min_samples_leaf": 5},
     ],
     "RBF SVM approximation": [
         {"model__C": 0.1, "rbf__n_components": 128},
@@ -55,7 +61,7 @@ def classical_pipeline(
         # Les plis externes sont déjà parallélisés. Limiter les threads de la transformation.
         steps.append(("minirocket", MiniRocket(n_kernels=MINIROCKET_FEATURES, n_jobs=1, random_state=seed)))
 
-    if model != "XGBoost" or representation == "Samples + PCA":
+    if model in ("Logistic regression", "RBF SVM approximation") or representation == "Samples + PCA":
         steps.append(("scale", StandardScaler()))
     if representation == "Samples + PCA":
         steps.append(("pca", PCA(n_components=30, svd_solver="randomized", random_state=seed)))
@@ -63,6 +69,8 @@ def classical_pipeline(
     if model == "Logistic regression":
         # Le solveur calcule la direction de Newton sans former la hessienne complète.
         estimator = LogisticRegression(solver="newton-cg", max_iter=200)
+    elif model == "Random forest":
+        estimator = RandomForestClassifier(n_estimators=60, max_features="sqrt", n_jobs=n_jobs, random_state=seed)
     elif model == "RBF SVM approximation":
         # Des variables de Fourier aléatoires approchent le noyau gaussien.
         steps.append(("rbf", RBFSampler(gamma="scale", random_state=seed)))
