@@ -44,7 +44,8 @@ def classical_pipeline(model: str, representation: str, *, seed: int, n_jobs: in
         steps.append(("pca", PCA(n_components=30, svd_solver="randomized", random_state=seed)))
 
     if model == "Logistic regression":
-        estimator = LogisticRegression(max_iter=1000, random_state=seed)
+        # Le solveur calcule la direction de Newton sans former la hessienne complète.
+        estimator = LogisticRegression(solver="newton-cg", max_iter=200)
     elif model == "RBF SVM approximation":
         # Des variables de Fourier aléatoires approchent le noyau gaussien.
         steps.append(("rbf", RBFSampler(gamma="scale", random_state=seed)))
