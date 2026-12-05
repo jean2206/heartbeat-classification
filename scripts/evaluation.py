@@ -1,9 +1,11 @@
 """Calcul des métriques et des matrices de confusion."""
 
 import json
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from functools import partial
+from threading import Lock
 from time import perf_counter
 
 import matplotlib.pyplot as plt
@@ -100,7 +102,7 @@ def _search(model, representation, grid, inner_data, *, seed, n_jobs) -> ModelCh
     return max(candidates, key=lambda choice: choice.validation_score)
 
 
-def _evaluate_fold(signals, labels, indexed_split, *, outer_splits, inner_splits, seed, n_jobs, grids):
+def _evaluate_fold(signals, labels, indexed_split, *, outer_splits, inner_splits, seed, n_jobs, grids, advance):
     """Évaluer les 36 configurations et prédire uniquement sur la validation externe."""
     fold, (learn, valid) = indexed_split
     x_train, y_train = signals[learn], labels[learn]
@@ -111,7 +113,8 @@ def _evaluate_fold(signals, labels, indexed_split, *, outer_splits, inner_splits
     rows, predictions = [], {}
 
     for strategy in STRATEGIES:
-        print(f"Outer fold {fold}/{outer_splits} | {STRATEGIES[strategy]}", flush=True)
+        # Écrire le message et son saut de ligne ensemble entre les plis parallèles.
+        print(f"Outer fold {fold}/{outer_splits} | {STRATEGIES[strategy]}\n", end="", flush=True)
         inner_sets = _inner_data(x_train, y_train, splits, strategy, fold_seed)
         prepared = _training_data(x_train, y_train, strategy, fold_seed)
         for model, grid in grids.items():
@@ -123,6 +126,8 @@ def _evaluate_fold(signals, labels, indexed_split, *, outer_splits, inner_splits
                 predicted = fitted.predict(x_valid)
                 predictions[model, representation, strategy] = predicted
                 rows.append(_score_row(fold, model, strategy, choice, y_valid, predicted, fit_seconds))
+                if advance is not None:
+                    advance()
         del inner_sets, prepared
     return valid, rows, predictions
 
@@ -137,8 +142,9 @@ def run_nested_benchmark(
     n_jobs: int = 4,
     outer_workers: int = 1,
     grids: dict | None = None,
+    on_progress: Callable[[int], None] | None = None,
 ) -> BenchmarkResult:
-    """Comparer les modèles sur les mêmes plis externes avec des réglages internes."""
+    """Comparer les modèles et signaler le nombre de configurations évaluées."""
     grids = MODEL_GRIDS if grids is None else grids
     predictions = {
         (model, representation, strategy): np.full(len(labels), -1, dtype=int)
@@ -147,10 +153,20 @@ def run_nested_benchmark(
         for strategy in STRATEGIES
     }
     fold_rows = []
+    completed = 0
+    progress_lock = Lock()
+
+    def advance_progress():
+        """Sérialiser les mises à jour affichées par les plis externes concurrents."""
+        nonlocal completed
+        with progress_lock:
+            completed += 1
+            on_progress(completed)
+
     outer = StratifiedKFold(n_splits=outer_splits, shuffle=True, random_state=seed)
     evaluate = partial(
         _evaluate_fold, signals, labels, outer_splits=outer_splits, inner_splits=inner_splits,
-        seed=seed, n_jobs=n_jobs, grids=grids,
+        seed=seed, n_jobs=n_jobs, grids=grids, advance=advance_progress if on_progress is not None else None,
     )
     with ThreadPoolExecutor(max_workers=outer_workers) as pool:
         for valid, rows, fold_predictions in pool.map(evaluate, enumerate(outer.split(signals, labels), start=1)):
