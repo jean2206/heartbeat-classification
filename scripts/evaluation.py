@@ -9,6 +9,10 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from dataclasses import dataclass
 from functools import partial
+from hashlib import sha256
+from importlib.metadata import version
+from pathlib import Path
+from tempfile import NamedTemporaryFile
 from threading import Event, Lock, Thread
 from time import perf_counter, process_time
 
@@ -30,9 +34,9 @@ from .preprocessing import CLASS_CODES, augment_time_scale
 STRATEGIES = {
     "Original": "Original",
     "Weighted": "Class weighting",
-    "nearest": "Augmentation · nearest",
     "uniform": "Augmentation · uniform",
 }
+_LIBLINEAR_LOCK = Lock()
 
 
 @dataclass(frozen=True)
@@ -107,6 +111,10 @@ def _fit(model, choice, training, *, seed, n_jobs, xgb_device, precomputed=False
     )
     pipeline.set_params(**choice.parameters)
     fit_params = {"model__sample_weight": training.weights} if training.weights is not None else {}
+    if model == "RBF SVM approximation":
+        # Sérialiser liblinear après les violations d’accès observées en multithread sous Windows.
+        with _LIBLINEAR_LOCK:
+            return pipeline.fit(training.signals, training.labels, **fit_params)
     return pipeline.fit(training.signals, training.labels, **fit_params)
 
 
@@ -193,6 +201,29 @@ def sample_memory(interval: float = 0.1):
         record()
 
 
+@contextmanager
+def keep_system_awake():
+    """Suspendre la mise en veille automatique de Windows pendant le calcul."""
+    if os.name != "nt":
+        yield
+        return
+
+    from ctypes import WinDLL, c_uint
+
+    execution_state = WinDLL("kernel32").SetThreadExecutionState
+    execution_state.argtypes = [c_uint]
+    execution_state.restype = c_uint
+    continuous, system_required = 0x80000000, 0x00000001
+    previous = execution_state(continuous | system_required)
+    if not previous:
+        print("Windows could not register the request to stay awake.", flush=True)
+    try:
+        yield
+    finally:
+        if previous:
+            execution_state(continuous | previous)
+
+
 def _warmup_pipelines(training, validation, grids, *, seed, n_jobs, xgb_device):
     """Initialiser MiniRocket et CUDA avant les mesures."""
     warmups = [(next(iter(grids)), "MiniRocket")]
@@ -240,7 +271,7 @@ def profile_benchmark_parallelism(
             evaluate = partial(
                 _evaluate_fold, signals, labels, outer_splits=outer_splits, inner_splits=inner_splits,
                 seed=seed, n_jobs=threads, xgb_device=xgb_device, grids=pilot_grids, advance=None,
-                strategies=("nearest",), verbose=False,
+                strategies=("uniform",), verbose=False,
             )
             with sample_memory() as memory, threadpool_limits(limits=threads):
                 start, cpu = perf_counter(), process_time()
@@ -273,7 +304,7 @@ def estimate_benchmark_runtime(
     xgb_device: str = "cpu",
     grids: dict | None = None,
 ) -> tuple[pd.DataFrame, pd.DataFrame, pd.Series]:
-    """Chronométrer les modèles sur le pilote d’origine et extrapoler aux quatre stratégies."""
+    """Chronométrer les modèles sur le pilote d’origine et extrapoler aux trois stratégies."""
     grids = MODEL_GRIDS if grids is None else grids
     fold_seed = seed + 1
 
@@ -287,7 +318,7 @@ def estimate_benchmark_runtime(
 
     def training_size(targets, strategy):
         """Déduire l’effectif après préparation sans construire les variantes."""
-        if strategy in ("nearest", "uniform"):
+        if strategy == "uniform":
             _, counts = np.unique(targets, return_counts=True)
             return int(counts.max() * len(counts))
         return len(targets)
@@ -373,9 +404,53 @@ def estimate_benchmark_runtime(
     return pd.DataFrame(measurements), pd.DataFrame(estimates), pd.Series(preparation, name="Shared prep (min/fold)") / 60
 
 
+def _checkpoint_directory(root, signals, labels, *, outer_splits, inner_splits, seed, n_jobs, grids):
+    """Séparer les études par données, protocole, code et versions des bibliothèques."""
+    settings = {
+        "folds": [outer_splits, inner_splits], "seed": seed, "n_jobs": n_jobs,
+        "grids": list(grids.items()), "representations": SIGNAL_REPRESENTATIONS, "strategies": list(STRATEGIES),
+        "versions": {name: version(name) for name in ("numpy", "scipy", "scikit-learn", "aeon", "xgboost")},
+    }
+    digest = sha256(json.dumps(settings, sort_keys=True).encode("utf-8"))
+    for array in (signals, labels):
+        digest.update(repr((array.shape, array.dtype.str)).encode("ascii"))
+        digest.update(memoryview(np.ascontiguousarray(array)).cast("B"))
+    for filename in ("evaluation.py", "models.py", "preprocessing.py"):
+        digest.update(Path(__file__).with_name(filename).read_bytes())
+    directory = Path(root) / digest.hexdigest()
+    directory.mkdir(parents=True, exist_ok=True)
+    return directory
+
+
+def _load_checkpoint(path, validation_size):
+    """Relire une évaluation complète et recalculer une sauvegarde incomplète."""
+    try:
+        result = json.loads(path.read_text(encoding="utf-8"))
+        row = result["row"]
+        predicted = np.asarray(result["predictions"], dtype=int)
+    except (FileNotFoundError, ValueError, KeyError, TypeError):
+        return None
+    if not isinstance(row, dict) or predicted.shape != (validation_size,) or not np.isin(predicted, list(CLASS_CODES)).all():
+        return None
+    return row, predicted
+
+
+def _save_checkpoint(path, row, predicted):
+    """Publier ensemble les scores et les prédictions d’une configuration."""
+    temporary = None
+    try:
+        with NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, delete=False) as stream:
+            temporary = Path(stream.name)
+            json.dump({"row": row, "predictions": predicted.tolist()}, stream)
+        temporary.replace(path)
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
+
+
 def _evaluate_fold(
     signals, labels, indexed_split, *, outer_splits, inner_splits, seed, n_jobs, xgb_device, grids, advance,
-    strategies=tuple(STRATEGIES), verbose=True,
+    strategies=tuple(STRATEGIES), verbose=True, checkpoint_dir=None,
 ):
     """Évaluer chaque configuration et prédire uniquement sur la validation externe."""
     fold, (learn, valid) = indexed_split
@@ -387,22 +462,46 @@ def _evaluate_fold(
     rows, predictions = [], {}
 
     for strategy in strategies:
+        strategy_rows, checkpoints = {}, {}
+        if checkpoint_dir is not None:
+            for model_index, model in enumerate(grids):
+                backend = xgb_device.replace(":", "-") if model == "XGBoost" else "cpu"
+                for rep_index, representation in enumerate(SIGNAL_REPRESENTATIONS):
+                    key = (model, representation)
+                    checkpoint = checkpoint_dir / f"{fold}-{strategy}-{model_index}-{rep_index}-{backend}.json"
+                    checkpoints[key] = checkpoint
+                    restored = _load_checkpoint(checkpoint, len(valid))
+                    if restored is not None:
+                        strategy_rows[key], predictions[model, representation, strategy] = restored
+                        if advance is not None:
+                            advance()
+
+        remaining_representations = [
+            representation for representation in SIGNAL_REPRESENTATIONS
+            if any((model, representation) not in strategy_rows for model in grids)
+        ]
+        if not remaining_representations:
+            rows.extend(strategy_rows.values())
+            continue
         # Écrire le message et son saut de ligne ensemble entre les plis parallèles.
         if verbose:
-            print(f"Outer fold {fold}/{outer_splits} | {STRATEGIES[strategy]}\n", end="", flush=True)
+            restored_status = f" | Restored: {len(strategy_rows)}" if strategy_rows else ""
+            print(f"Outer fold {fold}/{outer_splits} | {STRATEGIES[strategy]}{restored_status}\n", end="", flush=True)
         inner_sets = _inner_data(x_train, y_train, splits, strategy, fold_seed)
         prepared = _training_data(x_train, y_train, strategy, fold_seed)
-        strategy_rows = {}
-        for representation in SIGNAL_REPRESENTATIONS:
+        for representation in remaining_representations:
             transformer = _shared_transformer(representation, grids.values(), seed=fold_seed)
             inner_representation = [
                 (*_transform_partition(transformer, training, validation), labels)
                 for training, validation, labels in inner_sets
             ]
             outer_training, outer_validation = _transform_partition(transformer, prepared, x_valid)
-            if representation == SIGNAL_REPRESENTATIONS[-1]:
+            if representation == remaining_representations[-1]:
                 del inner_sets, prepared
             for model, grid in grids.items():
+                key = (model, representation)
+                if key in strategy_rows:
+                    continue
                 choice = _search(
                     model, representation, grid, inner_representation, seed=fold_seed, n_jobs=n_jobs,
                     xgb_device=xgb_device, precomputed=transformer is not None,
@@ -414,8 +513,11 @@ def _evaluate_fold(
                 )
                 fit_seconds = perf_counter() - start
                 predicted = fitted.predict(outer_validation)
+                row = _score_row(fold, model, strategy, choice, y_valid, predicted, fit_seconds)
+                if key in checkpoints:
+                    _save_checkpoint(checkpoints[key], row, predicted)
                 predictions[model, representation, strategy] = predicted
-                strategy_rows[model, representation] = _score_row(fold, model, strategy, choice, y_valid, predicted, fit_seconds)
+                strategy_rows[key] = row
                 if advance is not None:
                     advance()
             del inner_representation, outer_training, outer_validation, fitted
@@ -435,9 +537,15 @@ def run_nested_benchmark(
     xgb_device: str = "cpu",
     grids: dict | None = None,
     on_progress: Callable[[int], None] | None = None,
+    checkpoint_dir: Path | None = None,
 ) -> BenchmarkResult:
-    """Comparer les modèles et signaler le nombre de configurations évaluées."""
+    """Comparer les modèles et reprendre les évaluations enregistrées sur disque."""
     grids = MODEL_GRIDS if grids is None else grids
+    if checkpoint_dir is not None:
+        checkpoint_dir = _checkpoint_directory(
+            checkpoint_dir, signals, labels, outer_splits=outer_splits, inner_splits=inner_splits,
+            seed=seed, n_jobs=n_jobs, grids=grids,
+        )
     predictions = {
         (model, representation, strategy): np.full(len(labels), -1, dtype=int)
         for model in grids
@@ -459,7 +567,7 @@ def run_nested_benchmark(
     evaluate = partial(
         _evaluate_fold, signals, labels, outer_splits=outer_splits, inner_splits=inner_splits,
         seed=seed, n_jobs=n_jobs, xgb_device=xgb_device,
-        grids=grids, advance=advance_progress if on_progress is not None else None,
+        grids=grids, advance=advance_progress if on_progress is not None else None, checkpoint_dir=checkpoint_dir,
     )
     with ThreadPoolExecutor(max_workers=outer_workers) as pool:
         for valid, rows, fold_predictions in pool.map(evaluate, enumerate(outer.split(signals, labels), start=1)):
