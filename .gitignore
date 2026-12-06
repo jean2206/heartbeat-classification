@@ -3,6 +3,7 @@ __pycache__/
 *.py[cod]
 .ipynb_checkpoints/
 /results/.ml_benchmark_checkpoints/
+/models/classical_ml/
 
 /reports/03 - HeartBeat Classification.pdf
 /reports/Projet_Soutenance_Méthodologie_DS.pdf
