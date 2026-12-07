@@ -1,0 +1,2 @@
+Model,Representation,Strategy,mean_f1,std_f1,mean_accuracy,mean_fit_seconds,mean_training_seconds,median_epochs,Recall S,Recall F
+CNN 2D,CWT scalogram,Original,0.7731771892279846,0.027942639366720715,0.96039008261789,89.6603569800267,305.9004529599799,18.0,0.5128205128205128,0.3073322932917317

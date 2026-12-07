@@ -1,0 +1,3 @@
+Model,Strategy,Representation,Accuracy,F1 macro,CWT (s)
+Residual CNN 1D,Original,Samples,0.9822309519459164,0.9010041263245562,0.0
+CNN 2D,Original,CWT scalogram,0.955874291978805,0.748294796085812,3.53694430005271

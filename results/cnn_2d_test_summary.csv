@@ -1,0 +1,2 @@
+Model,Strategy,Representation,Epochs,Batch size,Learning rate,Device,CUDA,Accuracy,F1 macro,CWT (s),Model file
+CNN 2D,Original,CWT scalogram,16,256,0.001,NVIDIA GeForce RTX 4060 Laptop GPU,12.8,0.955874291978805,0.748294796085812,3.53694430005271,models/cnn_2d.pt
