@@ -10,9 +10,13 @@ Exécuter ces commandes sous PowerShell depuis la racine du dépôt.
 git lfs install --local
 git lfs pull
 py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install torch==2.11.0 --index-url https://download.pytorch.org/whl/cu128
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -c "import torch; print(torch.__version__, torch.version.cuda, torch.cuda.is_available())"
 .\.venv\Scripts\python.exe -m jupyterlab
 ```
+
+Le notebook 04 utilise PyTorch avec CUDA. La commande de vérification doit afficher `True` pour la disponibilité du GPU. [Installation de PyTorch sous Windows](https://pytorch.org/get-started/locally/)
 
 ## Organisation
 

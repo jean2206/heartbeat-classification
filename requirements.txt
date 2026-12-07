@@ -8,4 +8,4 @@ aeon>=1.6,<2
 xgboost
 threadpoolctl
 psutil
-tensorflow
+torch
