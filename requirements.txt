@@ -9,3 +9,4 @@ xgboost
 threadpoolctl
 psutil
 torch
+PyWavelets>=1.9

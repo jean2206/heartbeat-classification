@@ -16,7 +16,7 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m jupyterlab
 ```
 
-Le notebook 04 utilise PyTorch avec CUDA. La commande de vérification doit afficher `True` pour la disponibilité du GPU. [Installation de PyTorch sous Windows](https://pytorch.org/get-started/locally/)
+Les notebooks 04 et 05 utilisent PyTorch avec CUDA. La commande de vérification doit afficher `True` pour la disponibilité du GPU. [Installation de PyTorch sous Windows](https://pytorch.org/get-started/locally/)
 
 ## Organisation
 

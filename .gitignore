@@ -4,6 +4,7 @@ __pycache__/
 .ipynb_checkpoints/
 /results/.ml_benchmark_checkpoints/
 /results/.cnn_1d_checkpoints/
+/results/.cnn_2d_checkpoints/
 /models/classical_ml/**/*
 !/models/classical_ml/**/
 !/models/classical_ml/**/*.joblib
