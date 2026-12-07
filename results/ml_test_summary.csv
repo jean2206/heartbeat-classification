@@ -1,0 +1,2 @@
+Model,Strategy,Representation,Accuracy,F1 macro
+XGBoost,Original,MiniRocket,0.9768865338936598,0.8758798930383064
