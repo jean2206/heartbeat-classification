@@ -1,0 +1,754 @@
+# Classification automatique de battements ECG
+
+*Projet de fin de formation en data science · DataScientest*
+
+## Résumé
+
+Cette étude compare plusieurs représentations d’un battement ECG pour la classification en cinq classes sur l’export MIT-BIH. L’exploration porte également sur PTB, qui fournit un second corpus de battements normalisés. Le protocole expérimental combine une validation croisée imbriquée à cinq plis externes et trois plis internes et une évaluation sur les 21 892 battements du test MIT-BIH. Il couvre 36 configurations classiques, six configurations de CNN 1D et un CNN 2D entraîné sur des scalogrammes.
+
+Sur le test, le CNN 1D résiduel obtient un F1 macro de **0,901**, contre **0,876** pour XGBoost avec MiniRocket et **0,748** pour le CNN 2D étudié. Par rapport à XGBoost avec MiniRocket, il reconnaît 36 battements S et 9 battements F supplémentaires. En validation, le rééquilibrage permet de reconnaître davantage de S et de F, avec une baisse de précision. La séparation des sujets entre les partitions reste indéterminée dans l’export. [Comparaison classique et CNN 1D][test1] · [Comparaison CNN 1D et CNN 2D][test2]
+
+## Sommaire
+
+1. [Introduction](#1-introduction)
+2. [Données et exploration](#2-données-et-exploration)
+3. [Prétraitement et évaluation](#3-prétraitement-et-évaluation)
+4. [Machine learning](#4-machine-learning)
+5. [Deep learning](#5-deep-learning)
+6. [Comparaison des modèles et interprétabilité](#6-comparaison-des-modèles-et-interprétabilité)
+7. [Difficultés rencontrées](#7-difficultés-rencontrées)
+8. [Conclusion, limites et perspectives](#8-conclusion-limites-et-perspectives)
+9. [Bibliographie](#9-bibliographie)
+
+[Annexe A · Benchmark classique](#annexe-a-résultats-détaillés-du-benchmark-classique) · [Annexe B · Calcul et parallélisme](#annexe-b-mesures-de-calcul-et-parallélisme) · [Annexe C · Scores par classe](#annexe-c-résultats-par-classe-des-cnn-et-des-modèles-finaux) · [Annexe D · Descripteurs des variantes](#annexe-d-descripteurs-des-données-augmentées) · [Annexe E · Sources du rapport](#annexe-e-correspondance-avec-les-notebooks-et-les-résultats)
+
+## 1. Introduction
+
+L’électrocardiogramme (ECG) représente l’activité électrique du cœur au cours du temps. L’étude porte sur une tâche supervisée à l’échelle du battement. L’entrée du modèle est un segment déjà extrait d’un ECG et la sortie est l’une des cinq classes d’annotations de MIT-BIH. L’enjeu est de distinguer des formes parfois proches malgré la variabilité au sein d’une classe, le décalage temporel de certains motifs et le fort écart d’effectif entre classes. [Kachuee et al.][kachuee] · [Analyse exploratoire][nb01]
+
+La question centrale est de déterminer quelle représentation du signal permet de distinguer ces classes et quelles erreurs subsistent pour les battements les plus difficiles à reconnaître. Trois approches sont confrontées. Les classifieurs classiques exploitent les amplitudes ou une représentation calculée à partir de celles-ci. Les CNN 1D apprennent leurs filtres à partir des amplitudes. Le CNN 2D apprend à partir d’une carte temps-fréquence calculée pour chaque battement. La comparaison suit deux critères complémentaires, la performance globale mesurée par le F1 macro et les erreurs par classe mesurées à l’aide du rappel et de la précision. [Benchmark classique][nb03] · [CNN 1D][nb04] · [CNN 2D][nb05]
+
+L’étude s’appuie sur MIT-BIH pour la comparaison des modèles. PTB fait l’objet d’une exploration descriptive qui permet d’examiner un autre corpus ECG dans le même format de données. [Bases étudiées][nb01]
+
+## 2. Données et exploration
+
+### 2.1 Sources, partitions et unité d’observation
+
+L’étude utilise l’export *ECG Heartbeat Categorization Dataset* publié par Shayan Fazeli. Les CSV contiennent des segments de MIT-BIH Arrhythmia et de PTB Diagnostic. Les enregistrements et les sujets du tableau 1 se rapportent aux bases d’origine. Les effectifs des CSV comptent des segments, dont plusieurs peuvent provenir d’un même sujet. L’article de Kachuee et al. indique 290 sujets dans sa description de PTB, tandis que la notice de PhysioNet en dénombre 294 pour la base d’origine. [Export Kaggle][kaggle] · [MIT-BIH, PhysioNet][mitdb] · [PTB, PhysioNet][ptbdb] · [Kachuee et al., section II][kachuee-data]
+
+| Caractéristique | MIT-BIH Arrhythmia | PTB Diagnostic |
+| --- | --- | --- |
+| Sujets et enregistrements de la base d’origine | 47 sujets, 48 enregistrements | 294 sujets, 549 enregistrements |
+| Fréquence d’origine | 360 Hz | 1 000 Hz |
+| Fréquence de l’export | 125 Hz | 125 Hz |
+| Fichiers et segments | Entraînement 87 554, test 21 892 | Normal 4 046, anormal 10 506 |
+| Total des segments | 109 446 | 14 552 |
+| Classes de l’export | N, S, V, F et Q | Normal et anormal |
+
+*Tableau 1. Périmètre des bases et de leurs exports.* [Inventaire et sources du notebook 01][nb01]
+
+Kachuee et al. travaillent avec la dérivation II rééchantillonnée à 125 Hz. Dans MIT-BIH, la première voie est le plus souvent une dérivation II modifiée (MLII). PTB contient douze dérivations standard et les trois voies de Frank. Au niveau de l’export, une ligne comporte 187 amplitudes normalisées, dont les éventuels zéros terminaux, puis une étiquette entière. À 125 Hz, deux positions successives sont espacées de 8 ms. [Données d’origine MIT-BIH][mitdb] · [Données d’origine PTB][ptbdb] · [Kachuee et al., section II][kachuee-data]
+
+Le regroupement utilisé dans l’article de référence suit la nomenclature AAMI. La classe N comprend notamment des battements normaux, des blocs de branche et des battements d’échappement supraventriculaires. La classe Q regroupe des annotations hétérogènes, parmi lesquelles des battements stimulés et des battements inclassables. Le problème étudié est donc la reconnaissance de groupes d’annotations à partir d’un battement segmenté. [Kachuee et al., tableau I][kachuee-data]
+
+| Code | Classe | Groupe d’annotations | Entraînement | Test |
+| ---: | :---: | --- | ---: | ---: |
+| 0 | N | Battements normaux et annotations associées | 72 471 | 18 118 |
+| 1 | S | Battements prématurés d’origine supraventriculaire | 2 223 | 556 |
+| 2 | V | Contractions prématurées et échappements ventriculaires | 5 788 | 1 448 |
+| 3 | F | Fusion d’un battement ventriculaire et d’un battement normal | 641 | 162 |
+| 4 | Q | Battements stimulés, fusions avec stimulation et battements inclassables | 6 431 | 1 608 |
+| | **Total** | | **87 554** | **21 892** |
+
+*Tableau 2. Effectifs de MIT-BIH par classe.* [Décompte dans le notebook 01][nb01]
+
+### 2.2 Repères sur le signal et contrôles d’intégrité
+
+Le schéma de la figure 1 situe l’onde P, associée à la dépolarisation des oreillettes, le complexe QRS, associé à celle des ventricules, et l’onde T, associée à leur repolarisation. L’intervalle entre deux pics R successifs constitue un repère utile pour comprendre la longueur des segments extraits. Les lettres des ondes du schéma et les lettres des classes du tableau 2 désignent des objets différents. [Repères ECG du notebook 01][nb01]
+
+![Ondes P, Q, R, S et T sur un schéma de battement ECG](../visualizations/eda/composantes_ecg.png)
+
+*Figure 1. Schéma d’un battement ECG illustrant les repères utilisés pour décrire le signal.*
+
+Les quatre fichiers ont 188 colonnes. Les contrôles n’ont relevé ni amplitude manquante ou infinie, ni amplitude hors de l’intervalle [0, 1], ni signal entièrement nul ou constant. Toutes les étiquettes sont présentes et appartiennent à l’ensemble attendu. MIT-BIH contient les cinq classes dans les deux partitions. Chacun des fichiers PTB contient sa classe prévue. [Contrôles du notebook 01][nb01]
+
+| Fichier | Lignes répétées | Signaux répétés |
+| --- | ---: | ---: |
+| MIT-BIH, entraînement | 0 | 0 |
+| MIT-BIH, test | 0 | 0 |
+| PTB, normal | 1 | 1 |
+| PTB, anormal | 6 | 6 |
+
+*Tableau 3. Occurrences supplémentaires de lignes ou de signaux déjà présents dans le même fichier.* [Contrôles des répétitions et du recouvrement][nb01]
+
+Aucun signal identique n’a été trouvé entre l’entraînement et le test MIT-BIH ni entre les deux fichiers PTB. Ce contrôle compare les 187 amplitudes exactement. La séparation des sujets entre les partitions demeure indéterminée, car des segments différents peuvent venir du même enregistrement ou du même sujet et les CSV ne conservent pas ces identifiants. [Contrôle de recouvrement][nb01] · [Comparaison de protocoles à l’échelle des battements et des sujets][interpatient]
+
+### 2.3 MIT-BIH · Distribution des classes et diversité des signaux
+
+![Distribution des classes MIT-BIH dans l’entraînement et le test](../visualizations/eda/01_distribution_classes.png)
+
+**Figure 2. Répartition des classes.** N représente 82,77 % des battements d’entraînement et F 0,73 %. Les proportions sont proches dans le test. Une règle qui prédit systématiquement N atteint ainsi près de 83 % d’exactitude tout en manquant l’ensemble des quatre autres classes. Dans une perte qui donne le même poids à chaque observation, les erreurs sur N peuvent également peser davantage pendant l’apprentissage. [Distribution et référence majoritaire][nb01]
+
+![Un exemple de battement pour chacune des cinq classes MIT-BIH](../visualizations/eda/exemple_battement.png)
+
+**Figure 3. Exemples par classe sur une échelle commune.** Chaque tracé représente 187 valeurs d’un même battement. L’amplitude est normalisée et les zéros terminaux apparaissent notamment dans les segments les plus courts. Le notebook décrit les profils tels qu’ils figurent dans les CSV et estime séparément la longueur de la partie utile pour l’analyse de forme. [Exemples et statistiques des battements][nb01]
+
+![Distributions cumulées de la longueur effective des battements](../visualizations/eda/02_longueurs_effectives.png)
+
+**Figure 4. Longueur effective par classe.** Le dernier échantillon non nul sert de repère pour estimer la fin du signal. F présente des longueurs généralement plus courtes et S et V des distributions plus étalées. L’augmentation retient une distribution cible propre à chaque classe pour préserver cette structure. La longueur utile reste une estimation issue du format exporté et du découpage. [Exploration MIT-BIH][nb01] · [Construction des quotas d’augmentation][nb02]
+
+![Battements Q avec un maximum précoce ou tardif](../visualizations/eda/signaux_classe_q.png)
+
+**Figure 5. Diversité de la classe Q.** Une sélection reproductible représente trois maxima précoces et trois maxima plus tardifs. Cette figure illustre deux types de profils et ne mesure pas leur fréquence dans la classe. L’hétérogénéité des annotations de Q invite à distinguer le profil moyen des battements individuels. [Analyse de la classe Q][nb01]
+
+![Exemples et profils moyens par classe à une même échelle](../visualizations/eda/03_profils_ecg.png)
+
+**Figure 6. Profils individuels et moyennes par classe.** Les moyennes et écarts-types sont calculés position par position, remplissage compris. Dans les exemples N, S et V, des pics étroits se décalent d’un battement à l’autre. La moyenne peut donc les atténuer. Les bandes d’écart-type se recouvrent, tandis que Q présente deux bosses moyennes autour de 330 et 800 ms. L’observation motive l’étude de motifs locaux à différentes positions. Un recalage supplémentaire demanderait de vérifier que le repère ECG choisi correspond à la même composante d’un tracé à l’autre. [Profils et discussion du recalage][nb01]
+
+### 2.4 MIT-BIH · Descripteurs, recouvrement et tracés atypiques
+
+Trois descripteurs sont calculés sur la portion utile estimée. L’amplitude moyenne décrit le niveau du signal. La variation absolue moyenne mesure l’ampleur des différences entre échantillons successifs. Le troisième descripteur soustrait la variation moyenne entre 120 et 240 ms à celle observée entre 0 et 120 ms. Chaque plage couvre 15 intervalles de 8 ms. Seuls les segments assez longs pour couvrir les deux plages contribuent au troisième descripteur. [Définition et calcul des descripteurs][nb01]
+
+| Classe | Amplitude moyenne | Variation absolue moyenne | Écart des variations | Couverture des deux plages |
+| :---: | ---: | ---: | ---: | ---: |
+| N | 0,2442 | 0,0375 | 0,0622 | 99,90 % |
+| S | 0,3344 | 0,0422 | 0,0723 | 99,78 % |
+| V | 0,3342 | 0,0271 | 0,0447 | 99,97 % |
+| F | 0,2424 | 0,0405 | 0,0510 | 99,84 % |
+| Q | 0,4162 | 0,0341 | 0,0532 | 100,00 % |
+
+*Tableau 4. Médianes des descripteurs sur l’entraînement MIT-BIH et couverture de la comparaison temporelle.* [Tableau exploratoire][nb01]
+
+![Distribution des descripteurs d’amplitude selon la classe](../visualizations/eda/04_statistiques_battements.png)
+
+**Figure 7. Distribution des trois descripteurs.** Q a la médiane d’amplitude moyenne la plus élevée. S et V ont des amplitudes moyennes médianes proches, alors que S varie davantage entre échantillons. L’écart médian entre les deux plages est positif dans les cinq classes, avec un contraste plus marqué pour S que pour V. Le recouvrement des boîtes montre qu’aucun de ces descripteurs pris isolément ne suffit à distinguer les cinq classes. [Statistiques d’amplitude][nb01]
+
+![Plateau, oscillations et variations précoces sur trois signaux atypiques](../visualizations/eda/05_signaux_atypiques.png)
+
+**Figure 8. Signaux qui se distinguent par leurs descripteurs.** Un battement N présente un plateau prolongé à 1 et un autre de fortes alternances d’amplitude. Un battement Q présente une variation plus marquée en début de segment. La forme de ces exemples explique leurs valeurs extrêmes sur les descripteurs. L’origine des plateaux ou des oscillations demanderait un retour aux enregistrements. [Analyse des signaux atypiques][nb01]
+
+![Nuage de points par classe selon l’amplitude et la variation du signal](../visualizations/eda/06_descripteurs_conjoints.png)
+
+**Figure 9. Lecture conjointe de l’amplitude et de la variation.** À amplitude comparable, les exemples de S se situent souvent au-dessus de ceux de V en variation, avec une zone de recouvrement. La corrélation de rang entre variation absolue moyenne et écart entre les deux plages est de 0,16. Ces analyses indiquent que les mesures décrivent des aspects différents du signal. Leur apport prédictif propre reste à mesurer. [Lecture conjointe des mesures][nb01]
+
+### 2.5 PTB · Exploration de l’export binaire
+
+![Effectifs relatifs des classes normal et anormal dans PTB](../visualizations/eda/07_distribution_ptb.png)
+
+**Figure 10. Déséquilibre dans l’export PTB.** Les fichiers contiennent 4 046 segments étiquetés `normal` et 10 506 étiquetés `abnormal`. La classe majoritaire représente 72,20 % des segments. Une référence qui prédit toujours `abnormal` manquerait tous les segments de la classe `normal`. Les étiquettes sont celles de l’export Kaggle. [Export Kaggle][kaggle] · [Exploration PTB][nb01]
+
+![Battements individuels et profils moyens pour les deux classes PTB](../visualizations/eda/08_profils_ptb.png)
+
+**Figure 11. Profils PTB.** Les deux profils moyens débutent près de 1. Le profil de la classe `abnormal` est plus haut autour de 480 ms, mais les écarts-types se recouvrent largement et les tracés individuels varient au sein de chaque classe. À la fin des tracés, la proportion de signaux déjà complétés par des zéros influe aussi sur la moyenne. [Profils et contrôles PTB][nb01]
+
+## 3. Prétraitement et évaluation
+
+### 3.1 Construction des segments avant le projet
+
+Kachuee et al. décrivent un rééchantillonnage à 125 Hz, suivi d’un découpage en fenêtres de 10 secondes. Les amplitudes sont ramenées à l’intervalle [0, 1] dans chaque fenêtre. Des maxima locaux sont recherchés sur le signal normalisé et le seuil 0,9 sert à sélectionner les pics R candidats. La médiane des intervalles successifs entre ces pics définit une période de référence pour la fenêtre. Chaque segment extrait dure 1,2 fois cette période, puis est étendu par des zéros jusqu’à la longueur fixée. Les vérifications du projet portent sur le format des CSV et les caractéristiques observables des segments. Reconstituer le découpage d’une ligne particulière demanderait de la relier à l’enregistrement d’origine. [Méthode d’extraction, Kachuee et al.][kachuee-prep] · [Vérifications de l’export][nb01]
+
+![Comparaison synthétique du signal à la cadence d’origine et à 125 Hz](../visualizations/eda/reechantillonnage_normalisation.png)
+
+*Figure 12. Rééchantillonnage et normalisation illustrés sur un extrait synthétique MIT-BIH. L’échelle de normalisation est calculée sur la fenêtre entière.*
+
+![Repérage des pics R candidats et sélection d’un segment](../visualizations/eda/extraction_battements.png)
+
+*Figure 13. Exemple synthétique d’extraction. Un intervalle de référence de 0,80 s conduit à un segment de 0,96 s, soit 120 échantillons à 125 Hz.*
+
+![Segment théorique de 120 échantillons et 67 zéros terminaux](../visualizations/eda/exemples_remplissage.png)
+
+*Figure 14. Remplissage du segment jusqu’aux 187 amplitudes attendues. La frontière droite dépend de la durée du segment extrait.*
+
+### 3.2 Choix des stratégies de rééquilibrage
+
+Le plan expérimental compare trois conditions. Dans la condition d’origine, chaque battement a le même poids. La pondération conserve les mêmes battements et attribue à chaque observation un poids inversement proportionnel à l’effectif de sa classe dans l’apprentissage du pli. L’augmentation conserve les observations d’origine et produit des variantes jusqu’à l’effectif de la classe majoritaire. Le sous-échantillonnage jusqu’à l’effectif de F aurait ramené N de 72 471 à 641 battements sur l’entraînement complet, réduisant fortement la diversité observée. La répétition simple constitue une référence conceptuelle pour distinguer l’effet d’un accroissement des effectifs de celui de la transformation elle-même. [Comparaison des stratégies][nb02] · [Conditions expérimentales][nb03]
+
+Un décalage temporel risquait de tronquer les motifs aux extrémités d’un segment. Une interpolation entre deux voisins de même classe, comme dans SMOTE, risquait de mélanger des pics décalés ou une portion utile avec le remplissage de l’autre signal. L’augmentation retenue rééchantillonne la portion utile d’un donneur à la fois, ce qui conserve l’ordre temporel de ses motifs. L’interpolation modifie néanmoins leur durée et peut changer l’ampleur de certaines variations. [Chawla et al.][smote] · [Justification de l’augmentation retenue][nb02]
+
+### 3.3 Génération et contrôle des variantes
+
+Pour chaque classe minoritaire, la différence entre son effectif et celui de N détermine le nombre de variantes. Les longueurs cibles sont réparties proportionnellement à l’histogramme observé dans cette classe. L’arrondi à l’unité est compensé en attribuant les variantes restantes aux plus grandes parties décimales. Pour une longueur cible, les donneurs admissibles appartiennent à la même classe et ont une longueur différente. Ils sont parcourus dans un ordre aléatoire uniforme, sans remise à l’intérieur d’un passage. Un nouveau passage commence lorsque tous ont été utilisés et que le quota n’est pas atteint. La portion utile est étirée ou comprimée jusqu’à la longueur cible, puis complétée par des zéros. Si la classe ne présente qu’une longueur, la procédure prévoit la copie des donneurs. [Détail de l’algorithme][nb02] · [Implémentation][preprocessing-code]
+
+![Exemples de compression et d’étirement d’un battement F](figures/augmentation_exemples.png)
+
+*Figure 15. Effet de la compression et de l’étirement sur deux donneurs de classe F. Les tracés permettent de distinguer la partie rééchantillonnée et le remplissage final.* [Exemples du notebook 02][nb02]
+
+| Classe | Avant | Compressions | Étirements | Couples répétés | Déformation P95 | Après |
+| :---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| N | 72 471 | 0 | 0 | 0 | — | 72 471 |
+| S | 2 223 | 34 686 | 35 562 | 13 128 | 2,952 | 72 471 |
+| V | 5 788 | 33 240 | 33 443 | 0 | 2,500 | 72 471 |
+| F | 641 | 35 947 | 35 883 | 49 631 | 1,936 | 72 471 |
+| Q | 6 431 | 33 024 | 33 016 | 116 | 1,263 | 72 471 |
+
+*Tableau 5. Bilan de l’augmentation sur l’intégralité de l’entraînement, hors validation croisée. Aucune copie directe n’a été produite dans cette expérience. Le P95 porte sur le plus grand du facteur d’échelle et de son inverse.* [Contrôles de génération][nb02]
+
+L’augmentation porte l’effectif à 362 355 battements au total, avec 20 % par classe. Pour F, les 71 830 variantes correspondent à 22 199 couples distincts donneur–longueur et 49 631 utilisations supplémentaires de couples déjà observés. Le P95 de 2,952 pour S correspond à un facteur compris approximativement entre 0,34 et 2,95 pour 95 % des variantes. Les contrôles de génération couvrent les dimensions, les amplitudes, les étiquettes, les longueurs cibles, la conservation des valeurs aux extrémités utiles et la répartition des quotas. [Validation du rééquilibrage][nb02]
+
+![Histogrammes de longueur effective avant et après augmentation](figures/augmentation_longueurs.png)
+
+**Figure 16. Conservation des histogrammes de longueur.** Les fréquences avant et après augmentation se superposent à l’échelle du tracé. Le plus grand écart mesuré est inférieur à 0,001 point de pourcentage sur l’entraînement complet. Cette mesure valide la répartition des longueurs, tandis que les descripteurs de la figure 17 documentent les changements de forme. [Histogrammes du notebook 02][nb02]
+
+![Médianes et quartiles des descripteurs des battements d’origine et des variantes](figures/augmentation_descripteurs.png)
+
+**Figure 17. Effet de l’augmentation sur l’amplitude et la variation.** L’amplitude moyenne médiane évolue peu dans les quatre classes augmentées. Les médianes de variation diminuent dans chaque classe, de 0,0422 à 0,0338 pour S, de 0,0271 à 0,0250 pour V, de 0,0405 à 0,0381 pour F et de 0,0341 à 0,0313 pour Q. Cette observation motive l’évaluation de l’augmentation sur la tâche de classification, en complément des contrôles de génération. [Descripteurs des variantes][nb02]
+
+### 3.4 Validation croisée imbriquée
+
+La validation est effectuée sur `mitbih_train.csv`. Les cinq plis externes et trois plis internes sont stratifiés par classe, avec une graine commune de 42. À chaque tour, un pli externe est réservé à l’évaluation et la partie d’apprentissage externe est redécoupée en trois plis internes. Pour visualiser le protocole sur 100 battements, 20 sont réservés au pli externe et les 80 autres sont redistribués dans les trois plis internes. Les modèles classiques comparent trois réglages sur ces plis et les CNN y choisissent le nombre d’époques. Le modèle est ensuite réajusté sur les 80 battements disponibles et évalué sur les 20 réservés. Au terme des cinq tours, chaque battement reçoit une prédiction hors pli. [Validation imbriquée, scikit-learn][nested] · [Protocole des notebooks 03 et 04][nb03] · [Entraînement des CNN][nb04]
+
+À chaque étape, les donneurs, les quotas, les poids et les paramètres des transformations apprises sont calculés sur la partition d’apprentissage correspondante. Pendant le réglage interne, ils sont donc recalculés à partir des deux plis internes d’apprentissage. Pendant le réajustement externe, ils le sont sur l’ensemble de la partie d’apprentissage externe. Les plis de validation et le jeu de test conservent les observations d’origine. Les hyperparamètres des configurations finales sont réglés à nouveau sur trois plis de l’entraînement complet, puis le modèle final est ajusté et évalué sur les battements de `mitbih_test.csv`. [Protocole de validation et sélection][nb03] · [Rééchantillonnage et fuites de données][leakage]
+
+### 3.5 Métriques et lecture des matrices
+
+L’exactitude mesure la proportion totale de bonnes prédictions. Le rappel d’une classe est la fraction de ses battements réels correctement reconnus. La précision est la fraction de prédictions correctes parmi les battements attribués à cette classe. Le F1 d’une classe est la moyenne harmonique de son rappel et de sa précision. Le F1 macro est la moyenne des cinq F1. Chaque classe y reçoit le même poids, même si les effectifs associés sont très différents. [Référence majoritaire et indicateurs du benchmark][nb03]
+
+Le F1 macro externe est calculé dans chacun des cinq plis, puis résumé par sa moyenne et son écart-type. Les métriques détaillées par classe et les matrices de validation s’appuient, elles, sur les prédictions hors pli regroupées. Dans une matrice normalisée par classe réelle, les lignes représentent les classes réelles, les colonnes les classes prédites et la diagonale indique le rappel. Un S prédit N est manqué pour la classification S et pour une lecture binaire qui oppose N aux anomalies. Un S prédit F reste mal classé dans la tâche à cinq classes, mais n’est pas pris pour N. [Lecture des matrices et du test][nb04]
+
+L’exactitude de 93,4 % rapportée par Kachuee et al. porte sur 4 079 battements presque équilibrés entre classes. Notre test contient 21 892 battements et 82,76 % de N. La taille et la composition des deux tests diffèrent, ce qui limite l’interprétation d’une comparaison directe des exactitudes. [Kachuee et al., figure 3 et tableau II][kachuee-test] · [Effectifs du test dans le notebook 01][nb01]
+
+## 4. Machine learning
+
+### 4.1 Plan expérimental et représentations
+
+Le benchmark croise quatre classifieurs, trois représentations du signal et trois conditions de rééquilibrage, soit 36 configurations. Les mêmes partitions et les mêmes grilles sont utilisées à classifieur fixé. Ce croisement permet d’examiner l’effet d’une représentation à classifieur et stratégie identiques, puis l’effet d’une stratégie à représentation et classifieur identiques. Une référence majoritaire complète les 36 configurations. [Plan détaillé du benchmark][nb03]
+
+| Représentation | Entrée du classifieur | Hypothèse examinée |
+| --- | --- | --- |
+| Signal ECG | 187 amplitudes ordonnées, remplissage compris | Les valeurs aux positions fixes conservent le détail du tracé. |
+| ACP | 30 composantes des amplitudes standardisées | Une représentation compacte peut conserver des informations utiles à la classification. |
+| MiniRocket | 336 proportions calculées à partir de réponses de filtres | Des motifs locaux à différentes échelles peuvent rester reconnaissables malgré des décalages. |
+
+*Tableau 6. Représentations comparées dans le benchmark classique.* [Implémentation des représentations][features-code] · [Description du plan d’étude][nb03]
+
+L’ACP conserve les directions de plus forte variance dans les données d’apprentissage. Les directions les plus variables ne sont pas nécessairement les plus discriminantes. MiniRocket applique des filtres courts prédéfinis à différentes dilatations temporelles. Une variable mesure, pour un filtre et une dilatation, la proportion des réponses qui dépassent un seuil ajusté sur la partition d’apprentissage. Une telle proportion peut rester proche si un motif se décale de quelques échantillons. La variante du projet utilise 336 variables pour limiter le coût des ajustements répétés. [Dempster et al.][minirocket] · [Choix de représentation][nb03]
+
+### 4.2 Classifieurs, grilles et référence majoritaire
+
+La régression logistique multiclasse fournit une référence linéaire. La forêt aléatoire agrège les probabilités de 60 arbres entraînés sur des tirages avec remise, avec une sélection aléatoire des variables examinées lors des séparations. Le SVM à noyau gaussien approché utilise des caractéristiques de Fourier aléatoires avant une séparation linéaire. XGBoost construit successivement des arbres qui améliorent la prédiction du modèle additif. Les classifieurs utilisent des pipelines qui regroupent la représentation, la standardisation lorsque nécessaire et l’estimateur. [Modèles du projet][models-code] · [Benchmark classique][nb03] · [Chen et Guestrin][xgboost]
+
+| Classifieur | Paramètres explorés, dans l’ordre des valeurs indiquées | Trois réglages évalués |
+| --- | --- | --- |
+| Régression logistique | Régularisation C | 0,1 · 1,0 · 10,0 |
+| Forêt aléatoire | Profondeur maximale, taille minimale d’une feuille | (12 / 2) · (20 / 2) · (20 / 5) |
+| SVM RBF approché | Régularisation C, dimension de l’approximation | (0,1 / 128) · (1,0 / 128) · (1,0 / 256) |
+| XGBoost | Profondeur maximale, taux d’apprentissage, nombre d’arbres | (3 / 0,15 / 60) · (5 / 0,15 / 60) · (5 / 0,10 / 100) |
+
+*Tableau 7. Grilles restreintes utilisées dans les plis internes.* [Valeurs et paramètres fixes][models-code]
+
+Les trois réglages sont examinés chacun sur trois plis internes, soit neuf ajustements par configuration et par pli externe avant le réajustement correspondant. La référence majoritaire, calculée sur les mêmes plis externes, atteint **82,77 % d’exactitude** et un **F1 macro de 0,1811**. Le second score traduit l’absence de bonnes prédictions dans les quatre classes minoritaires. [Modèles, protocole et référence majoritaire][nb03]
+
+### 4.3 Résultats en validation externe
+
+**XGBoost avec MiniRocket sur données d’origine** obtient le meilleur F1 macro moyen, **0,8904**, avec un écart-type de 0,0096 et 97,79 % d’exactitude moyenne. À représentation fixée, XGBoost arrive en tête sur les données d’origine pour chacune des trois représentations. Avec pondération ou augmentation, la forêt aléatoire arrive en tête pour chacune des représentations. Le classement du classifieur dépend donc de la condition d’apprentissage. [Résultats des 36 configurations][ml-cv]
+
+MiniRocket arrive en tête dans chacune des douze comparaisons entre représentations réalisées à classifieur et stratégie identiques. Le gain est particulièrement visible avec la régression logistique sur données d’origine, dont le F1 macro passe de 0,6602 avec les amplitudes à 0,8722 avec MiniRocket. L’ACP fait baisser le score par rapport au signal d’origine dans neuf comparaisons sur douze. Les trois exceptions concernent le SVM RBF approché. Ces résultats confortent l’exploitation des motifs locaux et justifient la comparaison avec des filtres appris par un CNN. [Résultats par représentation][ml-cv]
+
+Les données d’origine donnent le meilleur F1 macro dans neuf des douze couples classifieur–représentation. La pondération améliore le F1 macro de la forêt aléatoire avec les trois représentations. L’augmentation réduit le F1 macro par rapport aux données d’origine dans les douze comparaisons, bien qu’elle puisse améliorer la reconnaissance de certaines classes. Le tableau 8 isole ce compromis avec la forêt aléatoire et MiniRocket. [Résultats par stratégie][ml-cv]
+
+| Condition | F1 macro externe | Rappel S | Rappel F | Précision F |
+| --- | ---: | ---: | ---: | ---: |
+| Données d’origine | 0,8576 | 60,7 % | 52,9 % | 91,9 % |
+| Pondération | 0,8721 | 75,6 % | 79,4 % | 59,2 % |
+| Augmentation | 0,8470 | 80,4 % | 82,5 % | 54,8 % |
+
+*Tableau 8. Effet du rééquilibrage pour la forêt aléatoire avec MiniRocket. Les rappels et la précision proviennent des prédictions hors pli regroupées.* [Métriques de validation][ml-cv]
+
+L’augmentation porte le rappel F à 82,5 %, mais la précision de 54,8 % signifie qu’environ 45 % des prédictions F dans cette configuration sont attribuées à des battements d’une autre classe. La pondération obtient ici le meilleur F1 macro. Le résultat illustre que le modèle à retenir dépend à la fois de la proportion de battements manqués et de la charge induite par les prédictions erronées. Les 36 configurations et les trois planches de confusion sont détaillées en annexe A. [Scores par classe en validation][ml-cv-class]
+
+### 4.4 Sélection des hyperparamètres et test
+
+Les 36 pipelines ont été réglés à nouveau sur trois plis du fichier d’entraînement complet, ajustés sur tout l’entraînement puis enregistrés. Pour la configuration évaluée au test, le réglage de XGBoost retient une profondeur de 5, un taux d’apprentissage de 0,10 et 100 arbres. **35 configurations sur 36** retiennent au moins une valeur sur une borne des grilles. Pour XGBoost, la forêt aléatoire et le SVM, un même réglage est retrouvé dans les 45 recherches internes de chaque classifieur. Comme les grilles sont peu étendues et font parfois varier plusieurs paramètres conjointement, ces résultats décrivent les meilleurs réglages parmi les combinaisons essayées. L’annexe A détaille le contrôle des bornes. [Rapport de sélection des pipelines][ml-selection] · [Contrôle des bornes][nb03]
+
+Au test, XGBoost avec MiniRocket atteint **0,8759 de F1 macro** et **97,69 % d’exactitude**. Parmi les 556 battements S, 209 sont prédits N. Parmi les 162 F, 42 sont prédits N et 14 sont prédits V. Le rappel atteint 60,4 % pour S et 65,4 % pour F, avec des précisions de 93,9 % et 85,5 %. Le test confirme que ces deux classes restent les plus difficiles pour la référence classique. [Scores globaux et détaillés au test][test1] · [Rapport par classe][class-ml] · [Matrice classique au test](../results/ml_test_confusion.png)
+
+## 5. Deep learning
+
+### 5.1 CNN 1D compact et résiduel
+
+Le CNN 1D traite chaque battement comme un signal à un canal et 187 positions temporelles. Contrairement aux filtres prédéfinis de MiniRocket, les filtres convolutifs et le classifieur sont optimisés conjointement. Le réseau compact utilise trois blocs de convolution, normalisation par lot et activation ReLU. Les deux premiers blocs réduisent la résolution temporelle par *max pooling*. Le résiduel projette le signal sur 32 canaux, puis applique cinq blocs comportant chacun deux convolutions de cinq points. L’entrée du bloc est additionnée à la réponse des convolutions avant activation et réduction temporelle. Le nombre de blocs et la taille des filtres reprennent des éléments de Kachuee et al. [Architectures du projet][nb04] · [Kachuee et al., section III-B][kachuee-model]
+
+| Architecture | Filtres et réduction temporelle | Représentation avant classification | Paramètres entraînables |
+| --- | --- | ---: | ---: |
+| CNN 1D compact | 16 filtres de 7 points, 32 de 5 et 64 de 3. Longueurs 187, 93, 46, 46. | 64 | 9 365 |
+| CNN 1D résiduel | Projection à 32 canaux, puis cinq blocs de deux convolutions. Longueurs 187, 93, 46, 23, 11, 5. | 32 | 52 037 |
+
+*Tableau 9. Composition des CNN 1D. Les deux modèles utilisent une moyenne globale, un dropout de 20 % à l’apprentissage et une couche linéaire à cinq sorties.* [Description et comptage des paramètres][nb04] · [Code des CNN 1D][cnn-code]
+
+![Cheminement d’un battement dans le CNN 1D compact](figures/cnn_1d_compact.png)
+
+*Figure 18. Le CNN compact augmente le nombre de canaux et réduit la résolution temporelle dans les deux premiers blocs.*
+
+![Cheminement d’un battement dans le CNN 1D résiduel](figures/cnn_1d_residuel.png)
+
+*Figure 19. Le raccourci résiduel additionne l’entrée du bloc à la sortie des convolutions avant l’activation et le max pooling.*
+
+La moyenne globale résume chaque canal indépendamment de la position temporelle exacte d’une réponse. Elle peut aussi réduire l’influence d’un motif très bref et perdre une partie de l’information sur l’ordre de motifs éloignés. Les deux réseaux produisent cinq scores bruts et prédisent la classe au score maximal. Ils utilisent l’entropie croisée, des lots de 256, Adam avec un taux d’apprentissage de 0,001, et le GPU NVIDIA GeForce RTX 4060 Laptop via PyTorch et CUDA. Le réglage pondéré module la contribution de chaque observation à la perte. [Réglages et environnement][nb04]
+
+### 5.2 Sélection des époques et résultats du CNN 1D
+
+Sur chaque pli interne, le F1 macro de validation est suivi jusqu’à 20 époques, avec un arrêt après quatre époques consécutives sans amélioration. La médiane des trois meilleures époques fixe le nombre d’époques de réentraînement de la configuration sur la partie d’apprentissage externe. Le protocole est identique pour les deux architectures et les trois stratégies. Il produit 30 évaluations externes, avec des battements et des variantes identiques à stratégie égale. [Protocole des CNN 1D][nb04]
+
+![Courbes de perte et de F1 macro des deux CNN 1D](../results/cnn_1d_learning_curves.png)
+
+**Figure 20. Apprentissage sur le premier pli interne du premier tour externe.** Avec les données d’origine, le résiduel atteint 0,918 de F1 macro de validation à la 15e époque et le compact 0,809 à la 19e. Avec augmentation, le résiduel atteint 0,880 dès la troisième époque, puis son F1 d’apprentissage continue de progresser tandis que le F1 de validation recule. Ce comportement est compatible avec un surajustement sur le pli illustré. La sélection fondée sur les trois plis internes réduit la dépendance à cette seule courbe. [Courbes et interprétation][nb04]
+
+| Architecture | Stratégie | F1 macro | Écart-type | Rappel S | Rappel F | Temps par pli (s) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| CNN 1D résiduel | Origine | 0,923 | 0,009 | 83,5 % | 76,3 % | 227,5 |
+| CNN 1D résiduel | Augmentation | 0,901 | 0,017 | 87,6 % | 84,4 % | 922,8 |
+| CNN 1D compact | Origine | 0,832 | 0,020 | 51,5 % | 56,3 % | 160,5 |
+| CNN 1D résiduel | Pondération | 0,779 | 0,046 | 90,3 % | 89,1 % | 175,3 |
+| CNN 1D compact | Augmentation | 0,739 | 0,049 | 68,2 % | 85,0 % | 384,7 |
+| CNN 1D compact | Pondération | 0,596 | 0,066 | 82,3 % | 83,3 % | 101,7 |
+
+*Tableau 10. Les six configurations du CNN 1D en validation externe. Le temps par pli inclut les entraînements internes, leur validation et le réentraînement externe.* [Synthèse CNN 1D][cnn1-cv]
+
+Le CNN résiduel dépasse le compact en F1 macro sur chacun des cinq plis et pour chacune des trois stratégies. Sur les données d’origine, le F1 macro moyen passe de 0,832 à 0,923 et l’écart-type passe de 0,020 à 0,009. Les rappels de S et F passent respectivement de 51,5 % à 83,5 % et de 56,3 % à 76,3 %. L’abaissement de la résolution, la profondeur et le raccourci changent ensemble entre les deux réseaux. Le résultat mesure donc l’effet de cette combinaison architecturale dans le protocole étudié. [Résultats par pli][cnn1-folds] · [Interprétation du benchmark][nb04]
+
+Pour le résiduel, l’augmentation porte le rappel S à 87,6 % et le rappel F à 84,4 %. Les précisions correspondantes reculent de 89,0 % à 70,3 % et de 85,9 % à 75,0 %. La pondération augmente encore les rappels, mais fait chuter les précisions à 40,8 % et 29,5 %. L’augmentation porte aussi la durée moyenne du résiduel de 3 min 47 s à 15 min 23 s par pli, soit environ quatre fois plus. Le résiduel sur données d’origine est retenu pour le test sur la base de son F1 macro externe. [Scores par classe et coûts][cnn1-cv-class] · [Temps par architecture][cnn1-cv]
+
+Le réglage final retient 14 époques, médiane des trois valeurs 8, 16 et 14. Le modèle réentraîné sur l’ensemble de la partition d’apprentissage est conservé avec ses poids. Son encodeur fournit 32 variables par battement. Les résultats du test sont consolidés à la section 6. [Configuration et évaluation finales][cnn1-test] · [Notebook de référence][nb04]
+
+### 5.3 Représentation temps-fréquence et CNN 2D
+
+La transformée en ondelettes continue (CWT) calcule la réponse du signal à une ondelette centrée aux différentes positions du battement, pour plusieurs échelles. Une ondelette resserrée répond à des variations plus rapides qu’une ondelette étirée. Le chapeau mexicain est retenu comme point de départ à la suite de Wang et al., dont le modèle combine les scalogrammes et des descripteurs des intervalles R-R. Dans l’expérience du projet, le CNN 2D reçoit exclusivement la carte du battement, calculée avec 16 pseudo-fréquences de 3 à 15 Hz espacées logarithmiquement. Chaque carte contient donc 16 lignes de fréquences et 187 positions temporelles. La valeur transmise est `log(1 + |C|²)`, où `C` est le coefficient d’ondelette. La transformation comprime la dynamique des réponses et conserve leur intensité locale, tandis que le signe des coefficients disparaît. [Wang et al.][wang] · [PyWavelets, transformée continue][cwt] · [Choix de la bande et des échelles][nb05]
+
+![Signaux ECG et scalogrammes pour les cinq classes MIT-BIH](figures/scalogrammes_mit_bih.png)
+
+**Figure 21. Signal d’origine et scalogramme par classe.** Une couleur claire indique une réponse forte sur l’échelle commune. Le trait pointillé marque le début des zéros terminaux. Pour les exemples V et F, une zone claire sur plusieurs fréquences apparaît autour de cette frontière. L’ondelette peut réagir à la fois à la fin du battement et à sa transition vers les zéros. [Lecture des scalogrammes][nb05]
+
+La transformation est fixée avant l’entraînement et calculée séparément pour chaque battement. Les cartes d’apprentissage peuvent donc être calculées une fois sur CPU et conservées en mémoire centrale en `float32`. Les lots sont ensuite transférés au GPU. Les cartes de test sont calculées séparément avec les paramètres enregistrés du modèle. La comparaison du notebook 05 découpe les battements selon les mêmes règles et conserve les données d’origine, qui correspondent à la meilleure stratégie du résiduel 1D. [Construction des scalogrammes et protocole][nb05] · [Implémentation de la chaîne 2D][cnn2-code]
+
+Le CNN 2D utilise trois blocs de 8, 16 et 32 canaux. Le premier filtre couvre 3 lignes de fréquence et 5 positions temporelles. Les deux suivants couvrent des voisinages de 3 × 3. Le max pooling 2 × 2 des deux premiers blocs fait passer la carte de 16 × 187 à 4 × 46. La moyenne adaptative résume l’axe temporel et conserve deux bandes fréquentielles par canal. Le classifieur exploite 64 variables et le réseau compte 6 317 paramètres entraînables. Les réglages de l’optimiseur, la taille des lots, l’arrêt anticipé et le dropout suivent le protocole des CNN 1D. [Architecture et réglages][nb05]
+
+![Étapes de traitement d’un scalogramme par le CNN 2D](figures/cnn_2d.png)
+
+*Figure 22. Des coefficients d’ondelettes aux cinq scores de classification du CNN 2D.*
+
+### 5.4 Évaluation du CNN 2D
+
+![Courbes d’entraînement et de validation du CNN 2D sur un pli interne](../results/cnn_2d_learning_curves.png)
+
+**Figure 23. Courbes sur le premier pli interne du premier tour externe.** La perte d’apprentissage passe de 0,595 à 0,140. Le F1 macro de validation atteint 0,781 à la 18e époque, tombe à 0,506 puis remonte à 0,772. Les trois meilleures époques du premier tour sont 18, 19 et 20. Leur médiane fixe le réentraînement à 19 époques pour ce tour. Les valeurs retenues sur les cinq tours vont de 14 à 19 époques. [Courbes et scores des plis][nb05] · [Détail des plis 2D][cnn2-folds]
+
+| Pli externe | CNN 1D compact | CNN 1D résiduel | CNN 2D |
+| --- | ---: | ---: | ---: |
+| 1 | 0,820 | 0,930 | 0,786 |
+| 2 | 0,827 | 0,920 | 0,732 |
+| 3 | 0,850 | 0,932 | 0,784 |
+| 4 | 0,855 | 0,910 | 0,804 |
+| 5 | 0,808 | 0,922 | 0,759 |
+
+*Tableau 11. Comparaison appariée des CNN sur les mêmes plis externes, à données d’origine.* [Plis CNN 1D][cnn1-folds] · [Plis CNN 2D][cnn2-folds]
+
+Le CNN 2D obtient **0,773 ± 0,028** de F1 macro en validation, contre **0,832 ± 0,020** pour le CNN 1D compact et **0,923 ± 0,009** pour le résiduel. Son F1 macro est inférieur sur chacun des cinq plis. Sur les prédictions hors pli, sa précision atteint 78,3 % pour S et 87,6 % pour F, avec des rappels de 51,3 % et 30,7 %. Le profil est donc celui d’un modèle qui prédit ces classes relativement peu souvent, en particulier F. [Comparaison des CNN en validation][cnn2-cv] · [Métriques du CNN 2D par classe][cnn2-cv-class]
+
+Dans l’expérience archivée, les cinq plis 2D occupent 25 min 39 s de calcul avec le prétraitement, contre 18 min 57 s pour le résiduel. Les 9,2 s mesurées pour la CWT de l’entraînement dans ce relevé expliquent une faible part de l’écart. La durée de conversion varie d’une exécution à l’autre et l’essentiel du coût observé vient des entraînements. Le réseau 2D final a été entraîné pendant 16 époques. Ses résultats au test sont détaillés à la section 6. La bande fréquentielle, la transformation en puissance et l’architecture variant ensemble, la comparaison évalue ces deux chaînes complètes. [Temps archivés de validation][cnn2-cv] · [Score et paramètres du test 2D][cnn2-test]
+
+## 6. Comparaison des modèles et interprétabilité
+
+### 6.1 Comparaison sur le test commun
+
+| Modèle | F1 macro | Exactitude | Rappel S | Précision S | Rappel F | Précision F |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| XGBoost avec MiniRocket | 0,876 | 97,69 % | 60,4 % | 93,9 % | 65,4 % | 85,5 % |
+| CNN 1D résiduel | 0,901 | 98,22 % | 66,9 % | 98,2 % | 71,0 % | 87,1 % |
+| CNN 2D avec scalogrammes | 0,748 | 95,59 % | 43,2 % | 89,2 % | 28,4 % | 82,1 % |
+
+*Tableau 12. Scores sur les mêmes 21 892 battements de test, dont 556 S et 162 F. Les trois chaînes utilisent les données d’origine.* [Scores globaux, classique et 1D][test1] · [Scores globaux, 1D et 2D][test2] · [Rapports par classe][class-ml] · [CNN 1D][class-1d] · [CNN 2D][class-2d]
+
+Le passage de XGBoost avec MiniRocket au résiduel 1D améliore le F1 macro de **2,5 points sur une échelle de 0 à 100**. L’écart global reste modeste et montre que les motifs locaux de MiniRocket constituent une représentation compétitive dans cette comparaison. À l’échelle des battements, le résiduel reconnaît **36 S et 9 F supplémentaires**. Le nombre de S mal classés passe de 220 à 184 et celui des F de 56 à 47. Le rappel atteint 66,9 % pour S et 71,0 % pour F, avec des précisions plus élevées que celles de la référence dans les deux classes. Pour S, l’écart entre 83,5 % de rappel sur les prédictions hors pli et 66,9 % sur le test montre l’intérêt d’examiner séparément la validation et le test. [Scores de validation et de test du CNN résiduel][nb04]
+
+Le CNN 2D atteint 95,59 % d’exactitude avec un F1 macro de 0,748. Le rappel N reste voisin de 99,5 %, alors que celui de S est de 43,2 %, celui de F de 28,4 % et celui de V de 72,9 %. Le poids de N parmi les battements explique pourquoi une exactitude élevée coexiste avec ces résultats par classe. Le tableau détaillé des cinq classes figure en annexe C. [Métriques du CNN 2D au test][class-2d] · [Interprétation des confusions][nb05]
+
+### 6.2 Lecture des erreurs
+
+![Matrice de confusion au test du CNN 1D résiduel](../results/cnn_1d_test_confusion.png)
+
+**Figure 24. Matrice de confusion du CNN 1D résiduel.** Environ 30 % des S et 19 % des F sont prédits N. Environ 10 % des F sont prédits V. Le résiduel améliore le rappel de ces classes tout en conservant des erreurs vers N et vers d’autres classes. [Comparaison avec la référence classique][nb04] · [Matrice de XGBoost avec MiniRocket](../results/ml_test_confusion.png)
+
+![Matrice de confusion au test du CNN 2D](../results/cnn_2d_test_confusion.png)
+
+**Figure 25. Matrice de confusion du CNN 2D.** Environ 55 % des S et 51 % des F sont prédits N. La perte de rappel touche aussi V. L’ampleur et la direction des confusions expliquent l’écart de F1 macro entre les deux CNN sur ce test. [Comparaison des matrices au test][nb05]
+
+### 6.3 Interprétabilité à l’échelle du battement
+
+Les matrices identifient les classes confondues et leur fréquence. Elles ne localisent pas les portions du signal qui influencent une prédiction particulière. La suite de l’analyse pourra prendre des S prédits N et des F prédits V, les comparer à des battements correctement reconnus et examiner pour chaque cas le tracé, la prédiction et la position du remplissage. Une perturbation localisée du signal, appliquée aussi bien à des motifs qu’à la frontière des zéros terminaux, permettra de vérifier si le score varie de manière cohérente avec l’interprétation du tracé. Les réponses d’ondelettes observées près du remplissage fournissent une hypothèse à examiner par cette méthode. [Confusions et exemples temps-fréquence du notebook 05][nb05]
+
+## 7. Difficultés rencontrées
+
+### 7.1 Déséquilibre, hétérogénéité et validité des variantes
+
+La rareté de F limite le nombre de formes disponibles à l’apprentissage. L’augmentation produit de nouvelles combinaisons donneur–longueur à partir des longueurs déjà observées. Les répétitions de ces couples et la modification des variations locales montrent que des effectifs égaux ne garantissent pas une diversité équivalente. La lecture conjointe du F1 macro et des métriques par classe a permis de mesurer les gains de rappel et leurs contreparties en précision. Les tracés atypiques et les annotations hétérogènes de Q illustrent une autre source de variabilité. [Contrôles des variantes][nb02] · [Tracés atypiques et classe Q][nb01] · [Compromis du CNN 1D][nb04]
+
+### 7.2 Coût des calculs et reprise des expériences
+
+Le pilote de parallélisme porte sur 1 000 battements. Le meilleur temps y est observé avec trois plis simultanés et quatre threads par pli. Sur l’ensemble des données, des violations d’accès natives sous Windows sont apparues lors d’ajustements concurrents. Le benchmark a repris avec un seul pli externe à la fois et six threads pour les calculs compatibles. Les ajustements utilisant `liblinear` sont sérialisés. XGBoost utilise le GPU pour l’apprentissage, tandis que la préparation des données, les transformations du benchmark classique et les prédictions restent sur CPU. Les CNN utilisent le GPU pour les convolutions et l’apprentissage. [Bilan du pilote et reprise][nb03] · [Environnement du CNN 1D][nb04]
+
+La sauvegarde progressive conserve, selon le benchmark, les hyperparamètres, les scores, les prédictions, les temps et les courbes internes. Le dernier passage du benchmark classique a duré 3 h 24 min pour terminer 48 évaluations, dont 44 avec augmentation. Les 132 précédentes avaient été relues depuis les sauvegardes. Le pic de mémoire résidente Python du passage documenté est de 4,29 Gio. Les temps détaillés du pilote et l’extrapolation figurent en annexe B. [Chronométrage et sauvegardes][nb03]
+
+### 7.3 Reproductibilité et portée du découpage
+
+Les pipelines classiques sont enregistrés avec leur représentation et leurs réglages. Pour les CNN, les notebooks chargent les poids de l’expérience publiée pour reproduire les scores du test. Le notebook 05 conserve aussi les paramètres de la transformée. Un réentraînement est possible et ses résultats peuvent différer de ceux présentés. Les durées de calcul se rapportent aux mesures de l’environnement utilisé. [Sélection et artefacts classiques][ml-selection] · [Test et poids du CNN 1D][nb04] · [Test et poids du CNN 2D][nb05]
+
+La validation stratifiée conserve approximativement les proportions des classes et compare les modèles sur les mêmes battements. Une validation par sujet demanderait les identifiants absents des CSV. Cette limite empêche de quantifier directement la généralisation à des patients nouveaux. [Contrôle de recouvrement][nb01] · [Évaluation intra- et interpatients][interpatient]
+
+## 8. Conclusion, limites et perspectives
+
+Sur le protocole commun MIT-BIH, le CNN 1D résiduel obtient la meilleure performance globale parmi les chaînes testées et relève le rappel des deux classes les plus difficiles. XGBoost avec MiniRocket reste proche en F1 macro, ce qui confirme l’intérêt expérimental d’une représentation par motifs locaux pour ces battements. La chaîne CNN 2D étudiée est moins performante, en particulier sur F, avec un coût de calcul supérieur dans l’expérience mesurée. La comparaison à données et plis communs rend ces écarts interprétables pour les chaînes étudiées. [Métriques de test][test1] · [Comparaison CNN au test][test2] · [Comparaison CNN en validation][cnn2-cv]
+
+Le résultat principal appelle un arbitrage sur les erreurs. L’augmentation et la pondération améliorent le rappel de S et F en validation, avec davantage de prédictions erronées dans ces classes. Le résiduel sur données d’origine offre le meilleur F1 macro mesuré, mais une part substantielle de S et F reste manquée au test. Si la priorité est de limiter les omissions dans chaque classe, un niveau de rappel minimal par classe peut servir de critère de sélection en validation, avec la précision pour apprécier le coût des erreurs supplémentaires. Les modèles rééquilibrés sont documentés sur les plis de validation. [Résultats des stratégies][cnn1-cv] · [Scores par classe en validation][cnn1-cv-class] · [Rapport du test][class-1d]
+
+La priorité pour étendre la portée de l’étude est une évaluation sur des partitions séparées par sujet. Une analyse des prédictions individuelles permettrait d’examiner les motifs associés aux confusions et la possible influence du remplissage. Des plages plus restreintes de déformation, un élargissement ciblé des grilles classiques et une comparaison à architecture mieux contrôlée pour les scalogrammes permettraient d’isoler des effets suggérés par les expériences actuelles. [Protocole et limites exploratoires][nb01] · [Bornes des grilles][nb03] · [Chaîne 2D][nb05]
+
+## 9. Bibliographie
+
+1. Moody, G. et Mark, R. (2005). [*MIT-BIH Arrhythmia Database*, version 1.0.0][mitdb]. PhysioNet.
+2. Bousseljot, R.-D. (2004). [*PTB Diagnostic ECG Database*, version 1.0.0][ptbdb]. PhysioNet.
+3. Fazeli, S. [*ECG Heartbeat Categorization Dataset*][kaggle]. Kaggle.
+4. Kachuee, M., Fazeli, S. et Sarrafzadeh, M. (2018). [*ECG Heartbeat Classification: A Deep Transferable Representation*][kachuee]. IEEE ICHI.
+5. Dempster, A., Schmidt, D. F. et Webb, G. I. (2021). [*MiniRocket: A Very Fast (Almost) Deterministic Transform for Time Series Classification*][minirocket]. ACM SIGKDD.
+6. Chen, T. et Guestrin, C. (2016). [*XGBoost: A Scalable Tree Boosting System*][xgboost]. ACM SIGKDD.
+7. Chawla, N. V., Bowyer, K. W., Hall, L. O. et Kegelmeyer, W. P. (2002). [*SMOTE: Synthetic Minority Over-sampling Technique*][smote]. Journal of Artificial Intelligence Research.
+8. Wang, T., Lu, C., Sun, Y., Yang, M., Liu, C. et Ou, C. (2021). [*Automatic ECG Classification Using Continuous Wavelet Transform and Convolutional Neural Network*][wang]. Entropy, 23(1), 119.
+9. Mousavi, S. et Afghah, F. (2019). [*Inter- and intra-patient ECG heartbeat classification for arrhythmia detection: A sequence to sequence deep learning approach*][interpatient]. IEEE ICASSP.
+10. Scikit-learn. [*Nested versus non-nested cross-validation*][nested].
+11. Imbalanced-learn. [*Common pitfalls and recommended practices*][leakage].
+12. PyWavelets. [*Continuous Wavelet Transform*][cwt].
+
+## Annexe A. Résultats détaillés du benchmark classique
+
+Les tableaux A.1 à A.4 couvrent les 36 configurations. Les écarts-types décrivent les cinq scores externes. Le temps affiché est celui du réajustement externe enregistré dans le CSV, après choix du réglage. Les rappels N, S, V, F et Q et les précisions par classe sont disponibles dans les exports détaillés. [Synthèse des configurations][ml-cv] · [Métriques par classe][ml-cv-class] · [Scores et paramètres par pli][ml-folds]
+
+### A.1 Régression logistique
+
+| Représentation | Stratégie | F1 macro | Écart-type | Exactitude | Rappel S | Rappel F | Précision F | Durée (s) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Signal ECG | Origine | 0,6602 | 0,0056 | 91,49 % | 45,9 % | 29,3 % | 58,9 % | 65,00 |
+| Signal ECG | Pondération | 0,4839 | 0,0042 | 67,49 % | 70,9 % | 86,1 % | 8,1 % | 19,17 |
+| Signal ECG | Augmentation | 0,4649 | 0,0030 | 64,86 % | 58,6 % | 86,6 % | 6,4 % | 63,09 |
+| ACP | Origine | 0,4985 | 0,0139 | 89,40 % | 7,7 % | 12,3 % | 58,1 % | 31,79 |
+| ACP | Pondération | 0,4362 | 0,0066 | 60,19 % | 66,9 % | 85,8 % | 6,4 % | 37,66 |
+| ACP | Augmentation | 0,4233 | 0,0046 | 60,11 % | 50,7 % | 87,4 % | 5,4 % | 50,42 |
+| MiniRocket | Origine | 0,8722 | 0,0102 | 97,33 % | 62,5 % | 66,0 % | 87,2 % | 17,72 |
+| MiniRocket | Pondération | 0,6979 | 0,0071 | 88,75 % | 84,9 % | 84,2 % | 23,4 % | 44,59 |
+| MiniRocket | Augmentation | 0,7085 | 0,0044 | 90,99 % | 67,0 % | 84,9 % | 24,8 % | 61,71 |
+
+### A.2 Forêt aléatoire
+
+| Représentation | Stratégie | F1 macro | Écart-type | Exactitude | Rappel S | Rappel F | Précision F | Durée (s) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Signal ECG | Origine | 0,8539 | 0,0106 | 97,16 % | 61,1 % | 50,7 % | 92,3 % | 13,68 |
+| Signal ECG | Pondération | 0,8600 | 0,0034 | 97,27 % | 77,5 % | 75,2 % | 51,1 % | 7,10 |
+| Signal ECG | Augmentation | 0,8098 | 0,0068 | 95,61 % | 82,7 % | 83,2 % | 36,4 % | 36,78 |
+| ACP | Origine | 0,8331 | 0,0097 | 96,51 % | 55,5 % | 50,2 % | 88,5 % | 8,53 |
+| ACP | Pondération | 0,8455 | 0,0061 | 96,70 % | 73,5 % | 75,2 % | 51,7 % | 3,00 |
+| ACP | Augmentation | 0,7867 | 0,0050 | 94,18 % | 83,2 % | 84,6 % | 38,9 % | 23,74 |
+| MiniRocket | Origine | 0,8576 | 0,0120 | 97,22 % | 60,7 % | 52,9 % | 91,9 % | 10,29 |
+| MiniRocket | Pondération | 0,8721 | 0,0059 | 97,36 % | 75,6 % | 79,4 % | 59,2 % | 5,41 |
+| MiniRocket | Augmentation | 0,8470 | 0,0047 | 96,44 % | 80,4 % | 82,5 % | 54,8 % | 28,91 |
+
+### A.3 SVM RBF approché
+
+| Représentation | Stratégie | F1 macro | Écart-type | Exactitude | Rappel S | Rappel F | Précision F | Durée (s) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Signal ECG | Origine | 0,7137 | 0,0148 | 94,06 % | 42,0 % | 24,5 % | 76,2 % | 18,23 |
+| Signal ECG | Pondération | 0,5692 | 0,0053 | 78,09 % | 76,0 % | 88,0 % | 11,6 % | 25,83 |
+| Signal ECG | Augmentation | 0,5354 | 0,0062 | 74,49 % | 67,4 % | 87,7 % | 8,4 % | 65,57 |
+| ACP | Origine | 0,7268 | 0,0038 | 94,76 % | 47,1 % | 20,7 % | 69,3 % | 24,01 |
+| ACP | Pondération | 0,5995 | 0,0063 | 81,13 % | 80,1 % | 89,4 % | 11,1 % | 41,31 |
+| ACP | Augmentation | 0,5616 | 0,0056 | 77,68 % | 71,6 % | 88,5 % | 8,9 % | 93,39 |
+| MiniRocket | Origine | 0,8045 | 0,0185 | 95,62 % | 50,2 % | 49,3 % | 88,0 % | 18,61 |
+| MiniRocket | Pondération | 0,6339 | 0,0101 | 84,17 % | 81,4 % | 89,1 % | 15,9 % | 15,91 |
+| MiniRocket | Augmentation | 0,6300 | 0,0099 | 85,40 % | 67,4 % | 87,8 % | 16,0 % | 45,57 |
+
+### A.4 XGBoost
+
+| Représentation | Stratégie | F1 macro | Écart-type | Exactitude | Rappel S | Rappel F | Précision F | Durée (s) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Signal ECG | Origine | 0,8712 | 0,0110 | 97,25 % | 63,3 % | 62,7 % | 88,5 % | 3,69 |
+| Signal ECG | Pondération | 0,7587 | 0,0085 | 93,03 % | 83,8 % | 85,2 % | 28,7 % | 3,63 |
+| Signal ECG | Augmentation | 0,6783 | 0,0043 | 88,92 % | 72,7 % | 85,3 % | 17,5 % | 7,33 |
+| ACP | Origine | 0,8351 | 0,0122 | 96,32 % | 56,9 % | 57,6 % | 80,2 % | 1,64 |
+| ACP | Pondération | 0,7177 | 0,0016 | 90,83 % | 80,1 % | 85,0 % | 26,3 % | 1,36 |
+| ACP | Augmentation | 0,6313 | 0,0032 | 85,16 % | 75,2 % | 86,0 % | 15,8 % | 2,08 |
+| MiniRocket | Origine | 0,8904 | 0,0096 | 97,79 % | 66,2 % | 67,9 % | 89,0 % | 3,95 |
+| MiniRocket | Pondération | 0,8165 | 0,0068 | 95,36 % | 85,9 % | 86,0 % | 42,9 % | 3,10 |
+| MiniRocket | Augmentation | 0,7764 | 0,0054 | 94,25 % | 76,2 % | 85,0 % | 33,4 % | 8,26 |
+
+Les trois planches de matrices par représentation complètent les tableaux. Chaque planche compare quatre classifieurs et trois conditions d’apprentissage. Les lignes des matrices sont normalisées par classe réelle, sur les mêmes prédictions hors pli qui servent à calculer les rappels. [Matrices sur les amplitudes](../results/ml_validation_confusions_samples.png) · [Matrices sur l’ACP](../results/ml_validation_confusions_samples_pca.png) · [Matrices sur MiniRocket](../results/ml_validation_confusions_minirocket.png)
+
+![Matrices des douze configurations classiques sur les amplitudes ECG](../results/ml_validation_confusions_samples.png)
+
+*Figure A.1. Matrices de validation des configurations classiques sur les amplitudes.*
+
+![Matrices des douze configurations classiques sur les composantes de l’ACP](../results/ml_validation_confusions_samples_pca.png)
+
+*Figure A.2. Matrices de validation des configurations classiques sur les composantes de l’ACP.*
+
+![Matrices des douze configurations classiques avec MiniRocket](../results/ml_validation_confusions_minirocket.png)
+
+*Figure A.3. Matrices de validation des configurations classiques avec MiniRocket.*
+
+### A.5 Réglages finaux et contrôle des bornes
+
+| Modèle | Paramètre | Valeurs | Min. | Max. | Au min. | Intérieur | Au max. |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Régression logistique | C | 3 | 0,1 | 10,0 | 3 | 1 | 5 |
+| Forêt aléatoire | max_depth | 2 | 12 | 20 | 0 | 0 | 9 |
+| Forêt aléatoire | min_samples_leaf | 2 | 2 | 5 | 9 | 0 | 0 |
+| SVM RBF approché | C | 2 | 0,1 | 1,0 | 0 | 0 | 9 |
+| SVM RBF approché | n_components | 2 | 128 | 256 | 0 | 0 | 9 |
+| XGBoost | max_depth | 2 | 3 | 5 | 0 | 0 | 9 |
+| XGBoost | learning_rate | 2 | 0,1 | 0,15 | 9 | 0 | 0 |
+| XGBoost | n_estimators | 2 | 60 | 100 | 0 | 0 | 9 |
+
+Pour la régression logistique, le réglage intérieur est obtenu avec MiniRocket sur données d’origine. La forêt aléatoire retient une profondeur de 20 et deux battements minimum par feuille. Le SVM retient une régularisation de 1,0 et 256 variables. XGBoost retient une profondeur de 5, un taux de 0,10 et 100 arbres. L’indicateur de réglage dans l’export concerne la sélection interne du pipeline final. Le classement des configurations repose sur les scores externes. [Pipeline réentraîné, paramètres et fichier associé][ml-selection]
+
+### A.6 Métriques par classe
+
+Chaque cellule indique **précision / rappel / F1**. La précision et le rappel sont exprimés en pourcentage. Les cinq classes ont les mêmes effectifs de référence pour toutes les configurations, soit 72 471 N, 2 223 S, 5 788 V, 641 F et 6 431 Q. [Prédictions hors pli, métriques par classe][ml-cv-class]
+
+#### Régression logistique
+
+| Représentation | Stratégie | N | S | V | F | Q |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Signal ECG | Origine | 92,6 / 98,2 / 0,953 | 81,7 / 45,9 / 0,588 | 64,5 / 34,7 / 0,451 | 58,9 / 29,3 / 0,392 | 95,2 / 88,4 / 0,917 |
+| Signal ECG | Pondération | 97,3 / 64,5 / 0,776 | 15,5 / 70,9 / 0,254 | 29,7 / 74,4 / 0,424 | 8,1 / 86,1 / 0,148 | 73,7 / 91,6 / 0,817 |
+| Signal ECG | Augmentation | 96,8 / 62,9 / 0,762 | 9,3 / 58,6 / 0,160 | 34,0 / 61,5 / 0,438 | 6,4 / 86,6 / 0,119 | 79,6 / 89,9 / 0,844 |
+| ACP | Origine | 90,4 / 98,2 / 0,942 | 47,5 / 7,7 / 0,133 | 58,9 / 23,9 / 0,340 | 58,1 / 12,3 / 0,203 | 91,0 / 84,5 / 0,876 |
+| ACP | Pondération | 95,8 / 57,1 / 0,716 | 9,4 / 66,9 / 0,166 | 30,7 / 61,3 / 0,409 | 6,4 / 85,8 / 0,119 | 68,2 / 88,9 / 0,772 |
+| ACP | Augmentation | 95,7 / 58,5 / 0,726 | 7,2 / 50,7 / 0,126 | 32,2 / 50,1 / 0,392 | 5,4 / 87,4 / 0,103 | 68,4 / 88,3 / 0,771 |
+| MiniRocket | Origine | 97,7 / 99,3 / 0,985 | 88,8 / 62,5 / 0,733 | 94,3 / 89,1 / 0,917 | 87,2 / 66,0 / 0,751 | 97,9 / 97,3 / 0,976 |
+| MiniRocket | Pondération | 99,2 / 87,8 / 0,931 | 25,7 / 84,9 / 0,394 | 76,6 / 92,7 / 0,839 | 23,4 / 84,2 / 0,366 | 93,4 / 98,2 / 0,958 |
+| MiniRocket | Augmentation | 98,3 / 91,5 / 0,948 | 29,4 / 67,0 / 0,409 | 82,6 / 87,9 / 0,851 | 24,8 / 84,9 / 0,384 | 93,2 / 96,9 / 0,950 |
+
+#### Forêt aléatoire
+
+| Représentation | Stratégie | N | S | V | F | Q |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Signal ECG | Origine | 97,0 / 99,8 / 0,984 | 97,8 / 61,1 / 0,752 | 97,4 / 86,2 / 0,915 | 92,3 / 50,7 / 0,655 | 99,4 / 93,8 / 0,965 |
+| Signal ECG | Pondération | 98,6 / 98,4 / 0,985 | 82,2 / 77,5 / 0,798 | 93,3 / 93,5 / 0,934 | 51,1 / 75,2 / 0,608 | 98,2 / 97,0 / 0,976 |
+| Signal ECG | Augmentation | 99,1 / 96,2 / 0,976 | 60,3 / 82,7 / 0,698 | 85,3 / 93,8 / 0,893 | 36,4 / 83,2 / 0,506 | 98,3 / 96,8 / 0,976 |
+| ACP | Origine | 96,3 / 99,8 / 0,980 | 97,9 / 55,5 / 0,709 | 96,2 / 82,1 / 0,886 | 88,5 / 50,2 / 0,641 | 99,4 / 91,1 / 0,951 |
+| ACP | Pondération | 98,4 / 98,0 / 0,982 | 79,0 / 73,5 / 0,761 | 88,7 / 91,4 / 0,900 | 51,7 / 75,2 / 0,612 | 97,7 / 96,6 / 0,972 |
+| ACP | Augmentation | 99,2 / 94,5 / 0,968 | 49,2 / 83,2 / 0,619 | 77,8 / 93,4 / 0,849 | 38,9 / 84,6 / 0,532 | 96,7 / 96,4 / 0,966 |
+| MiniRocket | Origine | 97,0 / 99,9 / 0,984 | 98,2 / 60,7 / 0,750 | 97,5 / 86,2 / 0,915 | 91,9 / 52,9 / 0,671 | 99,8 / 94,1 / 0,969 |
+| MiniRocket | Pondération | 98,6 / 98,5 / 0,985 | 83,6 / 75,6 / 0,794 | 91,8 / 93,4 / 0,926 | 59,2 / 79,4 / 0,678 | 98,2 / 97,2 / 0,977 |
+| MiniRocket | Augmentation | 99,0 / 97,2 / 0,981 | 65,6 / 80,4 / 0,722 | 85,7 / 94,2 / 0,898 | 54,8 / 82,5 / 0,659 | 98,1 / 96,9 / 0,975 |
+
+#### SVM RBF approché
+
+| Représentation | Stratégie | N | S | V | F | Q |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Signal ECG | Origine | 94,3 / 99,2 / 0,967 | 89,6 / 42,0 / 0,572 | 85,9 / 63,1 / 0,727 | 76,2 / 24,5 / 0,371 | 98,1 / 89,1 / 0,934 |
+| Signal ECG | Pondération | 98,2 / 76,2 / 0,858 | 18,9 / 76,0 / 0,303 | 48,1 / 82,0 / 0,607 | 11,6 / 88,0 / 0,205 | 80,3 / 95,5 / 0,873 |
+| Signal ECG | Augmentation | 97,8 / 73,0 / 0,836 | 14,0 / 67,4 / 0,232 | 49,4 / 74,0 / 0,592 | 8,4 / 87,7 / 0,154 | 80,2 / 93,1 / 0,862 |
+| ACP | Origine | 95,0 / 99,2 / 0,971 | 89,0 / 47,1 / 0,616 | 88,9 / 71,7 / 0,794 | 69,3 / 20,7 / 0,319 | 97,9 / 89,4 / 0,934 |
+| ACP | Pondération | 98,5 / 79,5 / 0,880 | 22,2 / 80,1 / 0,348 | 60,1 / 84,1 / 0,701 | 11,1 / 89,4 / 0,197 | 79,5 / 96,1 / 0,870 |
+| ACP | Augmentation | 98,1 / 76,5 / 0,860 | 16,7 / 71,6 / 0,270 | 58,6 / 74,9 / 0,658 | 8,9 / 88,5 / 0,161 | 79,0 / 94,1 / 0,859 |
+| MiniRocket | Origine | 96,0 / 99,2 / 0,976 | 86,9 / 50,2 / 0,637 | 89,8 / 76,7 / 0,828 | 88,0 / 49,3 / 0,632 | 97,7 / 93,0 / 0,953 |
+| MiniRocket | Pondération | 98,9 / 82,8 / 0,901 | 23,6 / 81,4 / 0,366 | 60,8 / 88,6 / 0,721 | 15,9 / 89,1 / 0,270 | 86,0 / 96,3 / 0,908 |
+| MiniRocket | Augmentation | 98,3 / 85,4 / 0,914 | 22,0 / 67,4 / 0,332 | 64,1 / 81,7 / 0,718 | 16,0 / 87,8 / 0,270 | 88,7 / 94,4 / 0,914 |
+
+#### XGBoost
+
+| Représentation | Stratégie | N | S | V | F | Q |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Signal ECG | Origine | 97,4 / 99,6 / 0,985 | 94,4 / 63,3 / 0,758 | 95,6 / 87,5 / 0,914 | 88,5 / 62,7 / 0,734 | 98,7 / 94,6 / 0,966 |
+| Signal ECG | Pondération | 99,0 / 93,0 / 0,959 | 45,6 / 83,8 / 0,591 | 81,8 / 93,3 / 0,872 | 28,7 / 85,2 / 0,430 | 91,0 / 97,4 / 0,941 |
+| Signal ECG | Augmentation | 98,2 / 89,0 / 0,934 | 31,4 / 72,7 / 0,439 | 73,9 / 87,5 / 0,802 | 17,5 / 85,3 / 0,291 | 90,2 / 95,1 / 0,926 |
+| ACP | Origine | 96,5 / 99,5 / 0,980 | 94,0 / 56,9 / 0,709 | 93,8 / 80,1 / 0,864 | 80,2 / 57,6 / 0,670 | 98,2 / 92,8 / 0,954 |
+| ACP | Pondération | 98,7 / 90,8 / 0,946 | 36,0 / 80,1 / 0,497 | 75,7 / 89,5 / 0,820 | 26,3 / 85,0 / 0,402 | 88,4 / 96,5 / 0,923 |
+| ACP | Augmentation | 98,6 / 84,9 / 0,912 | 23,4 / 75,2 / 0,356 | 64,4 / 83,4 / 0,727 | 15,8 / 86,0 / 0,266 | 85,8 / 93,5 / 0,895 |
+| MiniRocket | Origine | 97,9 / 99,7 / 0,988 | 95,2 / 66,2 / 0,781 | 96,6 / 90,9 / 0,937 | 89,0 / 67,9 / 0,770 | 99,2 / 96,5 / 0,978 |
+| MiniRocket | Pondération | 99,2 / 95,5 / 0,973 | 54,2 / 85,9 / 0,664 | 85,6 / 95,1 / 0,901 | 42,9 / 86,0 / 0,572 | 96,3 / 97,9 / 0,971 |
+| MiniRocket | Augmentation | 98,7 / 94,9 / 0,968 | 50,0 / 76,2 / 0,604 | 82,6 / 91,7 / 0,869 | 33,4 / 85,0 / 0,480 | 96,3 / 95,8 / 0,961 |
+
+## Annexe B. Mesures de calcul et parallélisme
+
+### B.1 Pilote de parallélisme
+
+Le pilote compare neuf réglages sur le même échantillon stratifié de 1 000 battements, avec augmentation et cinq plis externes. Le protocole utilise un réglage par classifieur pour cette mesure et conserve les trois représentations. Le temps de référence pour un pli augmenté, exécuté seul avec six threads, est de 22,74 s. À six threads par pli, trois plis traités en parallèle donnent 45,44 s pour les cinq plis, soit une accélération d’environ 2,50 si les coûts des plis isolés sont comparables. Sur le jeu complet, les essais concurrents avec cinq puis trois plis ont été interrompus par des violations d’accès, d’où le passage à un pli à la fois. [Pilote, référence séquentielle et décision][nb03]
+
+| Plis en parallèle | Threads par pli | Durée (s) | CPU moyen (%) | GPU moyen (%) | Pic RAM Python (Gio) | RAM libre min. (Gio) |
+| --- | --- | --- | --- | --- | --- | --- |
+| 3 | 4 | 43,94 | 20,92 | 36,66 | 0,62 | 11,01 |
+| 5 | 2 | 44,48 | 17,05 | 35,50 | 0,68 | 11,06 |
+| 3 | 6 | 45,44 | 24,70 | 37,12 | 0,63 | 11,05 |
+| 4 | 4 | 46,97 | 20,48 | 36,44 | 0,64 | 11,03 |
+| 2 | 8 | 51,15 | 23,67 | 33,84 | 0,59 | 11,08 |
+| 5 | 4 | 52,26 | 23,41 | 31,47 | 0,69 | 11,03 |
+| 5 | 6 | 56,98 | 25,46 | 29,58 | 0,70 | 10,57 |
+| 4 | 6 | 57,70 | 24,27 | 32,99 | 0,65 | 11,07 |
+| 5 | 8 | 59,61 | 27,41 | 30,40 | 0,70 | 10,34 |
+
+### B.2 Mesures sur les données d’origine
+
+Le second pilote distingue le coût de la préparation des données et des représentations du coût de l’ajustement et de la prédiction. Sur un essai déjà représenté, la régression logistique et le SVM demandent de 0,02 à 0,07 s, la forêt aléatoire de 0,13 à 0,20 s et XGBoost de 0,34 à 0,38 s. Le pic de mémoire est de 0,62 Gio à l’arrondi près et inclut les objets déjà chargés par Python. Certaines mesures GPU manquent car l’intervalle entre relevés est de 200 ms, parfois plus long que l’essai. Un relevé GPU décrit l’activité de la carte entière. [Chronométrage sur le pilote][nb03]
+
+| Représentation | Modèle | Durée (s) | CPU (%) | GPU (%) | Pic RAM (Gio) |
+| --- | --- | --- | --- | --- | --- |
+| Signal ECG | Régression logistique | 0,07 | 9,95 | — | 0,62 |
+| Signal ECG | Forêt aléatoire | 0,16 | 7,27 | 17,0 | 0,62 |
+| Signal ECG | SVM RBF approché | 0,02 | 4,25 | — | 0,62 |
+| Signal ECG | XGBoost | 0,38 | 15,83 | 8,5 | 0,62 |
+| ACP | Régression logistique | 0,05 | 6,22 | 0,0 | 0,62 |
+| ACP | Forêt aléatoire | 0,13 | 9,86 | — | 0,62 |
+| ACP | SVM RBF approché | 0,02 | 4,60 | — | 0,62 |
+| ACP | XGBoost | 0,34 | 16,01 | 0,0 | 0,62 |
+| MiniRocket | Régression logistique | 0,05 | 13,82 | — | 0,62 |
+| MiniRocket | Forêt aléatoire | 0,20 | 14,93 | 4,0 | 0,62 |
+| MiniRocket | SVM RBF approché | 0,03 | 6,12 | — | 0,62 |
+| MiniRocket | XGBoost | 0,38 | 16,29 | 4,0 | 0,62 |
+
+Ces durées sur échantillon éclairent la charge de chaque opération. Sur le jeu complet, les coûts relatifs changent. Avec MiniRocket sur données d’origine, le réajustement externe demande en moyenne 3,95 s pour XGBoost et 17,72 s pour la régression logistique, hors calcul partagé de la représentation et recherche interne. [Temps moyens des réajustements][ml-cv]
+
+### B.3 Extrapolation et mesures observées
+
+L’estimation du notebook extrapole l’ajustement selon l’effectif d’apprentissage après préparation, et la prédiction selon l’effectif de validation. La préparation commune ajoute le coût des stratégies et des représentations partagées. Le tableau considère le réglage à un seul pli à la fois. Les coûts de la sélection et de l’ajustement finaux des 36 modèles s’ajoutent au temps de validation estimé. [Hypothèses et résultats de l’extrapolation][nb03]
+
+| Stratégie | Configurations | Battements après préparation | Préparation (min/pli) | Estimation (min/pli) | Estimation sur cinq plis (h) |
+| --- | --- | --- | --- | --- | --- |
+| Données d’origine | 12 | 87 554 | 0,23 | 28,30 | 2,36 |
+| Pondération | 12 | 87 554 | 0,24 | 28,30 | 2,36 |
+| Augmentation | 12 | 362 355 | 0,97 | 114,18 | 9,51 |
+| Total | 36 | — | 1,45 | 170,78 | 14,23 |
+
+Le total de 14,23 h est une estimation à partir d’un pilote, sensible au matériel, à la taille des données et à la durée des opérations extrapolées. Les 3 h 24 min mentionnées en section 7 correspondent aux seules évaluations encore à calculer lors de la reprise du benchmark. [Mesures de reprise][nb03]
+
+## Annexe C. Résultats par classe des CNN et des modèles finaux
+
+### C.1 Validation externe du CNN 1D
+
+Les cellules du tableau indiquent **précision / rappel / F1**. La précision et le rappel sont exprimés en pourcentage. Les effectifs correspondent aux battements d’entraînement qui ont reçu une prédiction hors pli. [Résultats CNN 1D par classe][cnn1-cv-class] · [Matrice des six configurations](../results/cnn_1d_validation_confusions.png)
+
+![Matrices en validation pour les deux CNN 1D sous trois stratégies](../results/cnn_1d_validation_confusions.png)
+
+*Figure C.1. Comparaison des erreurs des CNN 1D par architecture et condition d’apprentissage.*
+
+#### CNN 1D compact
+
+| Classe | Effectif | Origine | Pondération | Augmentation |
+| --- | --- | --- | --- | --- |
+| N | 72 471 | 97,4 / 99,2 / 0,983 | 98,9 / 67,5 / 0,802 | 98,3 / 91,9 / 0,950 |
+| S | 2 223 | 85,4 / 51,5 / 0,643 | 9,9 / 82,3 / 0,176 | 29,5 / 68,2 / 0,412 |
+| V | 5 788 | 92,7 / 89,5 / 0,911 | 73,4 / 87,6 / 0,799 | 88,2 / 85,9 / 0,870 |
+| F | 641 | 83,0 / 56,3 / 0,671 | 15,0 / 83,3 / 0,254 | 23,2 / 85,0 / 0,365 |
+| Q | 6 431 | 96,8 / 96,4 / 0,966 | 69,5 / 97,9 / 0,813 | 93,9 / 97,1 / 0,954 |
+
+#### CNN 1D résiduel
+
+| Classe | Effectif | Origine | Pondération | Augmentation |
+| --- | --- | --- | --- | --- |
+| N | 72 471 | 99,1 / 99,4 / 0,993 | 99,4 / 93,1 / 0,961 | 99,3 / 98,3 / 0,988 |
+| S | 2 223 | 89,0 / 83,5 / 0,862 | 40,8 / 90,3 / 0,562 | 70,3 / 87,6 / 0,780 |
+| V | 5 788 | 96,0 / 96,5 / 0,963 | 87,3 / 93,8 / 0,904 | 95,2 / 95,6 / 0,954 |
+| F | 641 | 85,9 / 76,3 / 0,808 | 29,5 / 89,1 / 0,443 | 75,0 / 84,4 / 0,794 |
+| Q | 6 431 | 99,4 / 98,6 / 0,990 | 95,8 / 98,5 / 0,971 | 97,9 / 99,2 / 0,986 |
+
+### C.2 Validation externe du CNN 2D
+
+| Classe | Effectif | Précision | Rappel | F1 |
+| --- | --- | --- | --- | --- |
+| N | 72 471 | 96,7 % | 99,1 % | 0,979 |
+| S | 2 223 | 78,3 % | 51,3 % | 0,620 |
+| V | 5 788 | 89,1 % | 86,6 % | 0,878 |
+| F | 641 | 87,6 % | 30,7 % | 0,455 |
+| Q | 6 431 | 98,4 % | 92,2 % | 0,952 |
+
+*Bilan du CNN 2D sur les prédictions hors pli, à données d’origine.* [Scores du CNN 2D par classe][cnn2-cv-class] · [Matrice du CNN 2D en validation](../results/cnn_2d_validation_confusion.png)
+
+![Matrice de confusion du CNN 2D sur les prédictions hors pli](../results/cnn_2d_validation_confusion.png)
+
+*Figure C.2. Confusions hors pli observées pour le CNN 2D.*
+
+### C.3 Test commun
+
+| Classe | Effectif | XGBoost avec MiniRocket | CNN 1D résiduel | CNN 2D avec scalogrammes |
+| --- | --- | --- | --- | --- |
+| N | 18 118 | 97,8 / 99,7 / 0,988 | 98,6 / 99,6 / 0,991 | 96,2 / 99,5 / 0,979 |
+| S | 556 | 93,9 / 60,4 / 0,735 | 98,2 / 66,9 / 0,796 | 89,2 / 43,2 / 0,582 |
+| V | 1 448 | 95,9 / 91,4 / 0,936 | 93,9 / 96,5 / 0,952 | 97,2 / 72,9 / 0,833 |
+| F | 162 | 85,5 / 65,4 / 0,741 | 87,1 / 71,0 / 0,782 | 82,1 / 28,4 / 0,422 |
+| Q | 1 608 | 99,5 / 96,3 / 0,979 | 98,5 / 98,4 / 0,984 | 89,1 / 96,3 / 0,926 |
+
+*Les cellules indiquent précision / rappel / F1. La précision et le rappel sont exprimés en pourcentage.* [Rapports de test par classe][class-ml] · [CNN 1D][class-1d] · [CNN 2D][class-2d]
+
+![Matrice de confusion de XGBoost avec MiniRocket sur le test commun](../results/ml_test_confusion.png)
+
+*Figure C.3. Confusions de la référence classique au test. Les matrices des deux CNN sont présentées en section 6.*
+
+## Annexe D. Descripteurs des données augmentées
+
+Le tableau reprend les premier quartile, médiane et troisième quartile sur les battements d’origine et sur les variantes. Pour les deux descripteurs, seuls les échantillons de la longueur effective estimée entrent dans le calcul. Le détail complète la figure 17 et permet de distinguer le déplacement de la médiane de celui des quartiles. [Comparaison des descripteurs du notebook 02][nb02]
+
+| Classe | Descripteur | Origine · Q1 / médiane / Q3 | Variantes · Q1 / médiane / Q3 |
+| --- | --- | --- | --- |
+| S | Amplitude moyenne | 0,2730 / 0,3344 / 0,3740 | 0,2692 / 0,3342 / 0,3746 |
+| S | Variation absolue moyenne | 0,0332 / 0,0422 / 0,0475 | 0,0263 / 0,0338 / 0,0435 |
+| V | Amplitude moyenne | 0,2729 / 0,3342 / 0,5449 | 0,2724 / 0,3344 / 0,5457 |
+| V | Variation absolue moyenne | 0,0228 / 0,0271 / 0,0326 | 0,0198 / 0,0250 / 0,0309 |
+| F | Amplitude moyenne | 0,2203 / 0,2424 / 0,2650 | 0,2204 / 0,2425 / 0,2653 |
+| F | Variation absolue moyenne | 0,0371 / 0,0405 / 0,0443 | 0,0335 / 0,0381 / 0,0430 |
+| Q | Amplitude moyenne | 0,2695 / 0,4162 / 0,5178 | 0,2697 / 0,4176 / 0,5182 |
+| Q | Variation absolue moyenne | 0,0320 / 0,0341 / 0,0362 | 0,0282 / 0,0313 / 0,0339 |
+
+## Annexe E. Correspondance avec les notebooks et les résultats
+
+| Notebook | Contenu exploité dans le rapport | Sorties de référence |
+| --- | --- | --- |
+| [01 · Exploration][nb01] | Bases et format, extraction des segments, intégrité, classes, profils et descripteurs MIT-BIH, exploration PTB | Figures 1 à 14 et tableaux 1 à 4 |
+| [02 · Augmentation][nb02] | Alternatives, choix du rééchantillonnage, quotas et donneurs, contrôles et utilisation dans les plis | Figures 15 à 17, tableau 5, annexe D |
+| [03 · Machine learning][nb03] | MiniRocket et ACP, classifieurs, validation imbriquée, benchmark, sélection, limites des grilles et test | [Synthèse des configurations][ml-cv], [sélection][ml-selection], annexes A et B |
+| [04 · CNN 1D][nb04] | Architectures, réglage des époques, stratégies, courbes, validation, test et encodeur | [Synthèse CNN 1D][cnn1-cv], [test][cnn1-test], figures 18 à 20 et 24 |
+| [05 · CNN 2D][nb05] | CWT, scalogrammes, architecture, validation appariée, temps et test | [Comparaison en validation][cnn2-cv], [test][cnn2-test], figures 21 à 23 et 25 |
+
+Les images du dossier [figures](figures/) reprennent les sorties ou les schémas intégrés aux notebooks 02, 04 et 05. Les autres illustrations sont liées dans les répertoires [exploration](../visualizations/eda/) et [résultats](../results/). [Installation et organisation du dépôt](../README.md)
+
+Les rapports de référence des CNN indiquent PyTorch avec CUDA 12.8 sur une GeForce RTX 4060 Laptop GPU. Les fichiers `ml_benchmark_folds.csv`, `cnn_1d_benchmark_folds.csv` et `cnn_2d_benchmark_folds.csv` conservent les scores par pli. Le dossier `models/classical_ml/` contient les pipelines classiques et leurs transformations. Les fichiers `models/cnn_1d.pt` et `models/cnn_2d.pt` fournissent les poids utilisés pour les scores publiés. [Sélection et chemin des pipelines classiques][ml-selection] · [Configuration du CNN 1D][cnn1-test] · [Configuration du CNN 2D][cnn2-test]
+
+[mitdb]: https://physionet.org/content/mitdb/1.0.0/
+[ptbdb]: https://physionet.org/content/ptbdb/1.0.0/
+[kaggle]: https://www.kaggle.com/datasets/shayanfazeli/heartbeat
+[kachuee]: https://arxiv.org/abs/1805.00794
+[kachuee-data]: https://arxiv.org/html/1805.00794#S2
+[kachuee-prep]: https://arxiv.org/html/1805.00794#S3.SS1
+[kachuee-model]: https://arxiv.org/html/1805.00794#S3.SS2
+[kachuee-test]: https://arxiv.org/html/1805.00794#S4.SS1
+[minirocket]: https://arxiv.org/abs/2012.08791
+[xgboost]: https://arxiv.org/abs/1603.02754
+[smote]: https://doi.org/10.1613/jair.953
+[wang]: https://www.mdpi.com/1099-4300/23/1/119
+[interpatient]: https://pmc.ncbi.nlm.nih.gov/articles/PMC7570975/
+[nested]: https://scikit-learn.org/stable/auto_examples/model_selection/plot_nested_cross_validation_iris.html
+[leakage]: https://imbalanced-learn.org/stable/common_pitfalls.html
+[cwt]: https://pywavelets.readthedocs.io/en/stable/ref/cwt.html
+[nb01]: ../notebooks/01_EDA.ipynb
+[nb02]: ../notebooks/02_Preprocessing.ipynb
+[nb03]: ../notebooks/03_Machine_Learning.ipynb
+[nb04]: ../notebooks/04_CNN_1D.ipynb
+[nb05]: ../notebooks/05_CNN_2D.ipynb
+[preprocessing-code]: ../scripts/preprocessing.py
+[features-code]: ../scripts/features.py
+[models-code]: ../scripts/models.py
+[cnn-code]: ../scripts/cnn.py
+[cnn2-code]: ../scripts/cnn_2d.py
+[ml-cv]: ../results/ml_benchmark_summary.csv
+[ml-cv-class]: ../results/ml_validation_per_class.csv
+[ml-folds]: ../results/ml_benchmark_folds.csv
+[ml-selection]: ../results/ml_model_selection.csv
+[cnn1-cv]: ../results/cnn_1d_benchmark_summary.csv
+[cnn1-cv-class]: ../results/cnn_1d_validation_per_class.csv
+[cnn1-folds]: ../results/cnn_1d_benchmark_folds.csv
+[cnn1-test]: ../results/cnn_1d_test_summary.csv
+[cnn2-cv]: ../results/cnn_2d_vs_1d_validation.csv
+[cnn2-cv-class]: ../results/cnn_2d_validation_per_class.csv
+[cnn2-folds]: ../results/cnn_2d_benchmark_folds.csv
+[cnn2-test]: ../results/cnn_2d_test_summary.csv
+[test1]: ../results/cnn_1d_vs_classical_test.csv
+[test2]: ../results/cnn_2d_vs_1d_test.csv
+[class-ml]: ../results/ml_test_per_class.csv
+[class-1d]: ../results/cnn_1d_test_per_class.csv
+[class-2d]: ../results/cnn_2d_test_per_class.csv
