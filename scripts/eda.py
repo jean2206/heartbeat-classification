@@ -74,11 +74,11 @@ def plot_ecg_components() -> Figure:
             arrowprops={"arrowstyle": "-", "color": "#475569", "linewidth": 0.9},
         )
 
-    ax.text(0.385, -0.59, "QRS complex", ha="center", color="#1e40a5")
-    ax.text(0.885, 0.04, "Baseline", ha="right", color="#475569")
+    ax.text(0.385, -0.59, "Complexe QRS", ha="center", color="#1e40a5")
+    ax.text(0.885, 0.04, "Ligne de base", ha="right", color="#475569")
     ax.set(
         xlim=(0, 0.9), ylim=(-0.7, 1.36), xticks=[], yticks=[],
-        xlabel="Time", ylabel="Relative amplitude", title="Schematic ECG waveform",
+        xlabel="Temps", ylabel="Amplitude relative", title="Schéma d’un battement ECG",
     )
     ax.spines[["left", "bottom"]].set_visible(False)
     return figure
@@ -121,11 +121,11 @@ def plot_class_profiles(
         example_ax.grid(axis="y")
         mean_ax.grid(axis="y")
 
-    axes[0, 0].set_title("Individual beats")
-    axes[0, 1].set_title("Mean ± 1 SD (padding included)")
+    axes[0, 0].set_title("Battements individuels")
+    axes[0, 1].set_title("Moyenne ± 1 écart-type (zéros inclus)")
     for ax in axes[-1, :]:
-        ax.set(xlabel="Time from first sample (ms)", xlim=(0, time_ms[-1]))
-    figure.supylabel("Normalized amplitude")
+        ax.set(xlabel="Temps depuis le premier échantillon (ms)", xlim=(0, time_ms[-1]))
+    figure.supylabel("Amplitude normalisée")
     return figure
 
 
@@ -142,10 +142,10 @@ def export_figure(figure: Figure, path: Path, *, show: bool = True) -> None:
 
 
 def format_count(value: int) -> str:
-    """Formater un effectif entier avec une virgule comme séparateur des milliers."""
-    return f"{value:,}"
+    """Formater un effectif entier avec une espace insécable comme séparateur des milliers."""
+    return f"{value:,}".replace(",", "\u202f")
 
 
 def format_percent(value: float) -> str:
     """Afficher à deux décimales une valeur déjà exprimée en pourcentage."""
-    return f"{value:.2f}%"
+    return f"{value:.2f}\u202f%".replace(".", ",")

@@ -31,9 +31,9 @@ def plot_resampling(
         visible = (times >= 0.31) & (times <= 0.46)
         ax.plot(1000 * times[visible], samples[visible], color=color, marker="o", markersize=marker_size)
         ax.grid(axis="y")
-    raw_ax.set(title="Original sampling (360 Hz)", ylabel="Illustrative amplitude")
-    normalized_ax.set(title="Resampled and normalized (125 Hz)", ylabel="Normalized amplitude", ylim=(-0.05, 1.05))
-    figure.supxlabel("Time within the window (ms)")
+    raw_ax.set(title="Échantillonnage d’origine (360 Hz)", ylabel="Amplitude relative")
+    normalized_ax.set(title="Rééchantillonné et normalisé (125 Hz)", ylabel="Amplitude normalisée", ylim=(-0.05, 1.05))
+    figure.supxlabel("Temps dans la fenêtre (ms)")
     return figure
 
 
@@ -57,21 +57,21 @@ def plot_extraction(
 
     figure, ax = plt.subplots(figsize=(8, 4), layout="constrained")
     ax.plot(time[visible], normalized_signal[visible], color="#2563eb", linewidth=1.5)
-    ax.axhline(R_PEAK_THRESHOLD, color="#64748b", linestyle="--", linewidth=1, label="0.9 threshold")
+    ax.axhline(R_PEAK_THRESHOLD, color="#64748b", linestyle="--", linewidth=1, label="Seuil de 0,9")
     ax.scatter(
         time[visible_peaks], normalized_signal[visible_peaks], color="#b45309",
-        zorder=3, label="R-peak candidates",
+        zorder=3, label="Pics R candidats",
     )
-    ax.axvspan(start, stop, color="#2563eb", alpha=0.13, label=f"Extracted segment ({stop - start:.2f} s)")
+    ax.axvspan(start, stop, color="#2563eb", alpha=0.13, label=f"Segment extrait ({stop - start:.2f} s)")
     ax.annotate(
         "", xy=(peak_times[1], 1.08), xytext=(peak_times[0], 1.08),
         arrowprops={"arrowstyle": "<->", "color": "#334155"},
     )
-    ax.text(np.mean(peak_times[:2]), 1.11, f"R–R interval ({interval:.2f} s)", ha="center", color="#334155")
+    ax.text(np.mean(peak_times[:2]), 1.11, f"Intervalle R–R ({interval:.2f} s)", ha="center", color="#334155")
     ax.set(
         xlim=(0, 2.4), ylim=(-0.04, 1.21),
-        xlabel="Time within the window (s)", ylabel="Normalized amplitude",
-        title="From R-peak candidates to an extracted segment",
+        xlabel="Temps dans la fenêtre (s)", ylabel="Amplitude normalisée",
+        title="Des pics R candidats au segment extrait",
     )
     ax.grid(axis="y")
     ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.21), ncols=3, frameon=False)
@@ -89,17 +89,17 @@ def plot_zero_padding(segment: np.ndarray) -> Figure:
     figure, ax = plt.subplots(figsize=(8, 4), layout="constrained")
     ax.plot(
         samples, padded_signal, color="#2563eb", linewidth=1.5,
-        label=f"Extracted segment ({extracted_count} samples)",
+        label=f"Segment extrait ({extracted_count} échantillons)",
     )
     ax.axvspan(
         boundary, N_SAMPLES, color="#64748b", alpha=0.15,
-        label=f"Added zeros ({padding_count} samples)",
+        label=f"Zéros ajoutés ({padding_count} échantillons)",
     )
     ax.axvline(boundary, color="#64748b", linestyle="--", linewidth=1)
     ax.set(
         xlim=(1, N_SAMPLES), ylim=(-0.04, 1.12),
-        xlabel="Sample number", ylabel="Normalized amplitude",
-        title=f"Zero padding to {N_SAMPLES} samples",
+        xlabel="Numéro d’échantillon", ylabel="Amplitude normalisée",
+        title=f"Remplissage à {N_SAMPLES} échantillons",
         xticks=[1, 40, 80, 120, 160, N_SAMPLES],
     )
     ax.grid(axis="y")
