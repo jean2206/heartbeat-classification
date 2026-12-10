@@ -30,6 +30,9 @@ LABELS = {
     "mean_accuracy": "Exactitude moyenne",
     "mean_f1": "F1 macro moyen",
     "std_f1": "Écart-type du F1 macro",
+    "Recall min S/F": "Rappel minimal de S et F",
+    "Mean F2 S/F": "F2 moyen sur S et F",
+    "False alerts per 1000 N": "Fausses alertes pour 1 000 N",
     "mean_fit_seconds": "Réentraînement moyen (s)",
     "mean_training_seconds": "Entraînement moyen par pli (s)",
     "median_epochs": "Époques (médiane)",
@@ -80,7 +83,7 @@ def result_table(table: pd.DataFrame) -> pd.DataFrame:
             shown[column] = shown[column].replace(LABELS)
         elif field.startswith(("Recall", "Precision")) or field in {"Accuracy", "mean_accuracy"}:
             shown[column] = table[column].map(lambda value: f"{100 * value:.1f} %".replace(".", ","))
-        elif field.endswith(" (s)") or field in {"mean_fit_seconds", "mean_training_seconds"}:
+        elif field.endswith(" (s)") or field in {"mean_fit_seconds", "mean_training_seconds", "False alerts per 1000 N"}:
             shown[column] = table[column].round(1)
 
     shown = shown.rename(index=LABELS, columns=LABELS)

@@ -5,8 +5,8 @@ __pycache__/
 /results/.ml_benchmark_checkpoints/
 /results/.cnn_1d_checkpoints/
 /results/.cnn_2d_checkpoints/
-/output/latex/
-/output/pdf/
+/reports/latex/heartbeat_classification.*
+/reports/pdf/
 /models/classical_ml/**/*
 !/models/classical_ml/**/
 !/models/classical_ml/**/*.joblib

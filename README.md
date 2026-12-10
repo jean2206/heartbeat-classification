@@ -22,10 +22,10 @@ Les notebooks 04 et 05 utilisent PyTorch avec CUDA. La commande de vérification
 
 - `datasets/` contient les quatre CSV MIT-BIH et PTBDB suivis avec Git LFS.
 - `notebooks/` contient les six canevas de travail, de l’exploration à la comparaison finale.
-- `notebooks/references/` regroupe les notebooks d’origine, qui utilisent leurs chemins de données Kaggle.
+- `references/` rassemble les articles, les fiches de données et la documentation cités dans les notebooks.
 - `scripts/` contient les modules prévus pour le code partagé entre les notebooks.
 - `models/`, `results/` et `visualizations/` accueillent les modèles entraînés, les métriques et les figures.
-- `reports/` contient les documents de référence et les livrables du projet.
+- `reports/` contient le rapport, ses figures et ses exports LaTeX et PDF.
 
 ## Export LaTeX du rapport
 
@@ -35,4 +35,4 @@ Avec Pandoc et XeLaTeX, lancer l’export sous PowerShell depuis la racine.
 powershell -ExecutionPolicy Bypass -File reports/latex/export.ps1
 ```
 
-Le rapport est édité dans le fichier Markdown. La commande génère le `.tex` dans `output/latex/` et le PDF dans `output/pdf/`. L’option `-TexOnly` produit le `.tex` seul. Le nom, la cohorte et la date sont définis dans les paramètres de la page de garde. Les options `-Author` et `-Date` permettent de remplacer les valeurs de l’auteur et de la date pour un export. [Source du rapport](reports/heartbeat_classification.md) · [Paramètres de la page de garde](reports/latex/cover.yaml)
+Le rapport est édité dans le fichier Markdown. La commande génère le `.tex` et les fichiers de compilation dans `reports/latex/`, puis publie le PDF dans `reports/pdf/`. L’option `-TexOnly` produit le `.tex` seul. Le nom, la cohorte et la date sont définis dans les paramètres de la page de garde. Les options `-Author` et `-Date` permettent de remplacer les valeurs de l’auteur et de la date pour un export. [Source du rapport](reports/heartbeat_classification.md) · [Paramètres de la page de garde](reports/latex/cover.yaml)
