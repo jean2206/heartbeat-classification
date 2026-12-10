@@ -1,0 +1,774 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PyWavelets, transformée en ondelettes continue et choix des échelles</title>
+<style>
+body { font: 16px/1.6 system-ui, sans-serif; color: #202630; margin: 20px auto; max-width: 76rem; padding: 0 1.25rem 3rem; }
+a { color: #185493; }
+header.archive { padding: .5rem 1rem; border: 1px solid #ccd5dc; background: #f5f8fa; margin-bottom: 2rem; }
+img, video, svg { max-width: 100%; }
+pre { background: #f5f8fa; overflow: auto; padding: .8rem; }
+table { display: block; max-width: 100%; overflow: auto; border-collapse: collapse; }
+td, th { text-align: left; vertical-align: top; border: 1px solid #ccd5dc; padding: .35rem .65rem; }
+</style>
+</head>
+<body>
+<header class="archive" lang="fr">
+<p>Copie locale du contenu consulté le 10 décembre 2026.
+<a href="https://pywavelets.readthedocs.io/en/stable/ref/cwt.html#choosing-the-scales-for-cwt">Source citée</a>.
+<a href="https://pywavelets.readthedocs.io/en/stable/ref/cwt.html">Page archivée</a>.
+<a href="../README.md">Index des références</a>.</p>
+</header>
+<main class="bd-main" id="main-content" role="main">
+<div class="bd-content">
+<div class="bd-article-container">
+<div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+<div class="header-article-items__start">
+<div class="header-article-item">
+<nav aria-label="Breadcrumb" class="d-print-none">
+<ul class="bd-breadcrumbs">
+<li class="breadcrumb-item breadcrumb-home">
+<a aria-label="Home" class="nav-link" href="https://pywavelets.readthedocs.io/en/stable/index.html">
+<i class="fa-solid fa-home"></i>
+</a>
+</li>
+<li class="breadcrumb-item"><a class="nav-link" href="https://pywavelets.readthedocs.io/en/stable/ref/index.html">API Reference</a></li>
+<li aria-current="page" class="breadcrumb-item active"><span class="ellipsis">Continuous Wavelet Transform (CWT)</span></li>
+</ul>
+</nav>
+</div>
+</div>
+</div>
+</div>
+<div id="searchbox"></div>
+<article class="bd-article">
+<section id="continuous-wavelet-transform-cwt">
+<span id="ref-cwt"></span><h1>Continuous Wavelet Transform (CWT)<a class="headerlink" href="#continuous-wavelet-transform-cwt" title="Link to this heading">#</a></h1>
+<p>This section focuses on the one-dimensional Continuous Wavelet Transform. It
+introduces the main function <code class="docutils literal notranslate"><span class="pre">cwt</span></code> alongside several helper function, and
+also gives an overview over the available wavelets for this transfom.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p><code class="docutils literal notranslate"><span class="pre">cwt</span></code> and related functions in PyWavelets have some known issues;
+you may be interested in trying the <code class="docutils literal notranslate"><span class="pre">cwt</span></code> implementation in
+<a class="reference external" href="https://pypi.org/project/ssqueezepy/">ssqueezepy</a>,
+which is substantially faster and may also be more accurate.</p>
+</div>
+<section id="introduction">
+<h2>Introduction<a class="headerlink" href="#introduction" title="Link to this heading">#</a></h2>
+<p>In simple terms, the Continuous Wavelet Transform is an analysis tool similar
+to the Fourier Transform, in that it takes a time-domain signal and returns
+the signal’s components in the frequency domain. However, in contrast to the
+Fourier Transform, the Continuous Wavelet Transform returns a two-dimensional
+result, providing information in the frequency- as well as in time-domain.
+Therefore, it is useful for periodic signals which change over time, such as
+audio, seismic signals and many others (see below for examples).</p>
+<p>For more background and an in-depth guide to the application of the Continuous
+Wavelet Transform, including topics such as statistical significance, the
+following well-known article is highly recommended:</p>
+<p><a class="reference external" href="https://paos.colorado.edu/research/wavelets/bams_79_01_0061.pdf">C. Torrence and G. Compo: “A Practical Guide to Wavelet Analysis”, Bulletin of the American Meteorological Society, vol. 79, no. 1, pp. 61-78, January 1998</a></p>
+</section>
+<section id="the-cwt-function">
+<h2>The <code class="docutils literal notranslate"><span class="pre">cwt</span></code> Function<a class="headerlink" href="#the-cwt-function" title="Link to this heading">#</a></h2>
+<p>This is the main function, which calculates the Continuous Wavelet Transform
+of a one-dimensional signal.</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="pywt.cwt">
+<span class="sig-prename descclassname"><span class="pre">pywt.</span></span><span class="sig-name descname"><span class="pre">cwt</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">scales</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">wavelet</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sampling_period</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">method</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'conv'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">axis</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">-1</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">precision</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">12</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pywt.cwt" title="Link to this definition">#</a></dt>
+<dd><p>One dimensional Continuous Wavelet Transform.</p>
+<dl class="field-list">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><dl>
+<dt><strong>data</strong><span class="classifier">array_like</span></dt><dd><p>Input signal</p>
+</dd>
+<dt><strong>scales</strong><span class="classifier">array_like</span></dt><dd><p>The wavelet scales to use. One can use
+<code class="docutils literal notranslate"><span class="pre">f</span> <span class="pre">=</span> <span class="pre">scale2frequency(wavelet,</span> <span class="pre">scale)/sampling_period</span></code> to determine
+what physical frequency, <code class="docutils literal notranslate"><span class="pre">f</span></code>. Here, <code class="docutils literal notranslate"><span class="pre">f</span></code> is in hertz when the
+<code class="docutils literal notranslate"><span class="pre">sampling_period</span></code> is given in seconds.</p>
+</dd>
+<dt><strong>wavelet</strong><span class="classifier">Wavelet object or name</span></dt><dd><p>Wavelet to use</p>
+</dd>
+<dt><strong>sampling_period</strong><span class="classifier">float</span></dt><dd><p>Sampling period for the frequencies output (optional).
+The values computed for <code class="docutils literal notranslate"><span class="pre">coefs</span></code> are independent of the choice of
+<code class="docutils literal notranslate"><span class="pre">sampling_period</span></code> (i.e. <code class="docutils literal notranslate"><span class="pre">scales</span></code> is not scaled by the sampling
+period).</p>
+</dd>
+<dt><strong>method</strong><span class="classifier">{‘conv’, ‘fft’}, optional</span></dt><dd><dl class="simple">
+<dt>The method used to compute the CWT. Can be any of:</dt><dd><ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">conv</span></code> uses <code class="docutils literal notranslate"><span class="pre">numpy.convolve</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">fft</span></code> uses frequency domain convolution.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">auto</span></code> uses automatic selection based on an estimate of the
+computational complexity at each scale.</p></li>
+</ul>
+</dd>
+</dl>
+<p>The <code class="docutils literal notranslate"><span class="pre">conv</span></code> method complexity is <code class="docutils literal notranslate"><span class="pre">O(len(scale)</span> <span class="pre">*</span> <span class="pre">len(data))</span></code>.
+The <code class="docutils literal notranslate"><span class="pre">fft</span></code> method is <code class="docutils literal notranslate"><span class="pre">O(N</span> <span class="pre">*</span> <span class="pre">log2(N))</span></code> with
+<code class="docutils literal notranslate"><span class="pre">N</span> <span class="pre">=</span> <span class="pre">len(scale)</span> <span class="pre">+</span> <span class="pre">len(data)</span> <span class="pre">-</span> <span class="pre">1</span></code>. It is well suited for large size
+signals but slightly slower than <code class="docutils literal notranslate"><span class="pre">conv</span></code> on small ones.</p>
+</dd>
+<dt><strong>axis: int, optional</strong></dt><dd><p>Axis over which to compute the CWT. If not given, the last axis is
+used.</p>
+</dd>
+<dt><strong>precision: int, optional</strong></dt><dd><p>Length of wavelet (<code class="docutils literal notranslate"><span class="pre">2</span> <span class="pre">**</span> <span class="pre">precision</span></code>) used to compute the CWT. Greater
+will increase resolution, especially for higher scales, but will
+compute a bit slower. Too low will distort coefficients and their
+norms, with a zipper-like effect. The default is 12, it’s recommended
+to use &gt;=12.</p>
+</dd>
+</dl>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><dl class="simple">
+<dt><strong>coefs</strong><span class="classifier">array_like</span></dt><dd><p>Continuous wavelet transform of the input signal for the given scales
+and wavelet. The first axis of <code class="docutils literal notranslate"><span class="pre">coefs</span></code> corresponds to the scales.
+The remaining axes match the shape of <code class="docutils literal notranslate"><span class="pre">data</span></code>.</p>
+</dd>
+<dt><strong>frequencies</strong><span class="classifier">array_like</span></dt><dd><p>If the unit of sampling period are seconds and given, then frequencies
+are in hertz. Otherwise, a sampling period of 1 is assumed.</p>
+</dd>
+</dl>
+</dd>
+</dl>
+<p class="rubric">Notes</p>
+<p>Size of coefficients arrays depends on the length of the input array and
+the length of given scales.</p>
+<p>The transform is computed entirely in units of samples. With the scale
+<code class="docutils literal notranslate"><span class="pre">a</span></code> and the translation <code class="docutils literal notranslate"><span class="pre">b</span></code> both expressed in samples, the returned
+coefficients are:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">C</span><span class="p">[</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">]</span> <span class="o">=</span> <span class="mi">1</span><span class="o">/</span><span class="n">sqrt</span><span class="p">(</span><span class="n">a</span><span class="p">)</span> <span class="o">*</span> <span class="n">sum_n</span> <span class="n">data</span><span class="p">[</span><span class="n">n</span><span class="p">]</span> <span class="o">*</span> <span class="n">conj</span><span class="p">(</span><span class="n">psi</span><span class="p">((</span><span class="n">n</span> <span class="o">-</span> <span class="n">b</span><span class="p">)</span><span class="o">/</span><span class="n">a</span><span class="p">))</span>
+</pre></div>
+</div>
+<p>No sampling interval enters this expression, which is why <code class="docutils literal notranslate"><span class="pre">coefs</span></code> does
+not depend on <code class="docutils literal notranslate"><span class="pre">sampling_period</span></code>. To express the coefficients in
+physical-time units instead, multiply them by <code class="docutils literal notranslate"><span class="pre">sqrt(dt)</span></code> (equivalently,
+divide by <code class="docutils literal notranslate"><span class="pre">sqrt(fs)</span></code>); that factor comes from approximating the integral
+of the continuous-time transform by a Riemann sum. See the
+<a class="reference internal" href="#cwt-normalization"><span class="std std-ref">Normalization of the CWT coefficients</span></a> section of the documentation for details.</p>
+<p class="rubric">Examples</p>
+<div class="try_examples_outer_container docutils container" id="e7deed51-29b1-49a9-82f0-43e24edccea4">
+<div class="try_examples_button_container"><button class="try_examples_button">Try it in your browser!</button></div><div class="try_examples_content docutils container">
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">pywt</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">512</span><span class="p">))</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">y</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="mi">2</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="o">*</span><span class="n">x</span><span class="p">)</span>  <span class="c1"># exponential chirp</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">scales</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">logspace</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">log10</span><span class="p">(</span><span class="mi">1</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">log10</span><span class="p">(</span><span class="mi">128</span><span class="p">),</span> <span class="mi">128</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">coef</span><span class="p">,</span> <span class="n">freqs</span> <span class="o">=</span> <span class="n">pywt</span><span class="o">.</span><span class="n">cwt</span><span class="p">(</span><span class="n">y</span><span class="p">,</span> <span class="n">scales</span><span class="p">,</span> <span class="s1">'gaus1'</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">plt</span><span class="o">.</span><span class="n">matshow</span><span class="p">(</span><span class="n">coef</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div>
+</div>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">pywt</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">t</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">200</span><span class="p">,</span> <span class="n">endpoint</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">sig</span>  <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="mi">7</span> <span class="o">*</span> <span class="n">t</span><span class="p">)</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">real</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="mi">7</span><span class="o">*</span><span class="p">(</span><span class="n">t</span><span class="o">-</span><span class="mf">0.4</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="mi">1</span><span class="n">j</span><span class="o">*</span><span class="mi">2</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="o">*</span><span class="mi">2</span><span class="o">*</span><span class="p">(</span><span class="n">t</span><span class="o">-</span><span class="mf">0.4</span><span class="p">)))</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">widths</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">logspace</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">log10</span><span class="p">(</span><span class="mi">1</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">log10</span><span class="p">(</span><span class="mi">30</span><span class="p">),</span> <span class="mi">30</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">cwtmatr</span><span class="p">,</span> <span class="n">freqs</span> <span class="o">=</span> <span class="n">pywt</span><span class="o">.</span><span class="n">cwt</span><span class="p">(</span><span class="n">sig</span><span class="p">,</span> <span class="n">widths</span><span class="p">,</span> <span class="s1">'mexh'</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">plt</span><span class="o">.</span><span class="n">imshow</span><span class="p">(</span><span class="n">cwtmatr</span><span class="p">,</span> <span class="n">extent</span><span class="o">=</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">31</span><span class="p">],</span> <span class="n">cmap</span><span class="o">=</span><span class="s1">'PRGn'</span><span class="p">,</span> <span class="n">aspect</span><span class="o">=</span><span class="s1">'auto'</span><span class="p">,</span>
+<span class="gp">... </span>           <span class="n">vmax</span><span class="o">=</span><span class="nb">abs</span><span class="p">(</span><span class="n">cwtmatr</span><span class="p">)</span><span class="o">.</span><span class="n">max</span><span class="p">(),</span> <span class="n">vmin</span><span class="o">=-</span><span class="nb">abs</span><span class="p">(</span><span class="n">cwtmatr</span><span class="p">)</span><span class="o">.</span><span class="n">max</span><span class="p">())</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="try_examples_outer_iframe hidden" id="b73fb54e-e2e5-4a6f-a543-ec5bcac761a6"><div class="try_examples_button_container"><button class="try_examples_button">Go Back</button><button class="try_examples_button">Open In Tab</button></div><div class="jupyterlite_sphinx_iframe_container" id="26e8fa4a-e50d-4f8c-b0eb-7a67f81e786d"></div></div></dd></dl>
+</section>
+<section id="a-comprehensive-example-of-the-cwt">
+<h2>A comprehensive example of the CWT<a class="headerlink" href="#a-comprehensive-example-of-the-cwt" title="Link to this heading">#</a></h2>
+<p>Here is a simple end-to-end example of how to calculate the CWT of a simple
+signal, and how to plot it using <code class="docutils literal notranslate"><span class="pre">matplotlib</span></code>.</p>
+<p>First, we generate an artificial signal to be analyzed. We are
+using the sum of two sine functions with increasing frequency, known as “chirp”.
+For reference, we also generate a plot of the signal and the two time-dependent
+frequency components it contains.</p>
+<p>We then apply the Continuous Wavelet Transform
+using a complex Morlet wavlet with a given center frequency and bandwidth
+(namely <code class="docutils literal notranslate"><span class="pre">cmor1.5-1.0</span></code>). We then plot the so-called “scaleogram”, which is the
+2D plot of the signal strength vs. time and frequency.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">pywt</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">gaussian</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">x0</span><span class="p">,</span> <span class="n">sigma</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="n">np</span><span class="o">.</span><span class="n">power</span><span class="p">((</span><span class="n">x</span> <span class="o">-</span> <span class="n">x0</span><span class="p">)</span> <span class="o">/</span> <span class="n">sigma</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">)</span> <span class="o">/</span> <span class="mf">2.0</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">make_chirp</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="n">t0</span><span class="p">,</span> <span class="n">a</span><span class="p">):</span>
+    <span class="n">frequency</span> <span class="o">=</span> <span class="p">(</span><span class="n">a</span> <span class="o">*</span> <span class="p">(</span><span class="n">t</span> <span class="o">+</span> <span class="n">t0</span><span class="p">))</span> <span class="o">**</span> <span class="mi">2</span>
+    <span class="n">chirp</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="n">frequency</span> <span class="o">*</span> <span class="n">t</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">chirp</span><span class="p">,</span> <span class="n">frequency</span>
+
+
+<span class="c1"># generate signal</span>
+<span class="n">time</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2000</span><span class="p">)</span>
+<span class="n">chirp1</span><span class="p">,</span> <span class="n">frequency1</span> <span class="o">=</span> <span class="n">make_chirp</span><span class="p">(</span><span class="n">time</span><span class="p">,</span> <span class="mf">0.2</span><span class="p">,</span> <span class="mi">9</span><span class="p">)</span>
+<span class="n">chirp2</span><span class="p">,</span> <span class="n">frequency2</span> <span class="o">=</span> <span class="n">make_chirp</span><span class="p">(</span><span class="n">time</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">,</span> <span class="mi">5</span><span class="p">)</span>
+<span class="n">chirp</span> <span class="o">=</span> <span class="n">chirp1</span> <span class="o">+</span> <span class="mf">0.6</span> <span class="o">*</span> <span class="n">chirp2</span>
+<span class="n">chirp</span> <span class="o">*=</span> <span class="n">gaussian</span><span class="p">(</span><span class="n">time</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">,</span> <span class="mf">0.2</span><span class="p">)</span>
+
+<span class="c1"># plot signal</span>
+<span class="n">fig</span><span class="p">,</span> <span class="n">axs</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="n">sharex</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">axs</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">time</span><span class="p">,</span> <span class="n">chirp</span><span class="p">)</span>
+<span class="n">axs</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">time</span><span class="p">,</span> <span class="n">frequency1</span><span class="p">)</span>
+<span class="n">axs</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">time</span><span class="p">,</span> <span class="n">frequency2</span><span class="p">)</span>
+<span class="n">axs</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">set_yscale</span><span class="p">(</span><span class="s2">"log"</span><span class="p">)</span>
+<span class="n">axs</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">set_xlabel</span><span class="p">(</span><span class="s2">"Time (s)"</span><span class="p">)</span>
+<span class="n">axs</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="s2">"Signal"</span><span class="p">)</span>
+<span class="n">axs</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="s2">"True frequency (Hz)"</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">suptitle</span><span class="p">(</span><span class="s2">"Input signal"</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div>
+</div>
+<figure class="align-default">
+<img alt="../_images/plot_cwt_scaleogram_00_00.png" class="plot-directive" src="https://pywavelets.readthedocs.io/en/stable/_images/plot_cwt_scaleogram_00_00.png"/>
+</figure>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># perform CWT</span>
+<span class="n">wavelet</span> <span class="o">=</span> <span class="s2">"cmor1.5-1.0"</span>
+<span class="c1"># logarithmic scale for scales, as suggested by Torrence &amp; Compo:</span>
+<span class="n">widths</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">geomspace</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1024</span><span class="p">,</span> <span class="n">num</span><span class="o">=</span><span class="mi">100</span><span class="p">)</span>
+<span class="n">sampling_period</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">diff</span><span class="p">(</span><span class="n">time</span><span class="p">)</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span>
+<span class="n">cwtmatr</span><span class="p">,</span> <span class="n">freqs</span> <span class="o">=</span> <span class="n">pywt</span><span class="o">.</span><span class="n">cwt</span><span class="p">(</span><span class="n">chirp</span><span class="p">,</span> <span class="n">widths</span><span class="p">,</span> <span class="n">wavelet</span><span class="p">,</span> <span class="n">sampling_period</span><span class="o">=</span><span class="n">sampling_period</span><span class="p">)</span>
+<span class="c1"># absolute take absolute value of complex result</span>
+<span class="n">cwtmatr</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">cwtmatr</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="p">:</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span>
+
+<span class="c1"># plot result using matplotlib's pcolormesh (image with annoted axes)</span>
+<span class="n">fig</span><span class="p">,</span> <span class="n">axs</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+<span class="n">pcm</span> <span class="o">=</span> <span class="n">axs</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">pcolormesh</span><span class="p">(</span><span class="n">time</span><span class="p">,</span> <span class="n">freqs</span><span class="p">,</span> <span class="n">cwtmatr</span><span class="p">)</span>
+<span class="n">axs</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">set_yscale</span><span class="p">(</span><span class="s2">"log"</span><span class="p">)</span>
+<span class="n">axs</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">set_xlabel</span><span class="p">(</span><span class="s2">"Time (s)"</span><span class="p">)</span>
+<span class="n">axs</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="s2">"Frequency (Hz)"</span><span class="p">)</span>
+<span class="n">axs</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="s2">"Continuous Wavelet Transform (Scaleogram)"</span><span class="p">)</span>
+<span class="n">fig</span><span class="o">.</span><span class="n">colorbar</span><span class="p">(</span><span class="n">pcm</span><span class="p">,</span> <span class="n">ax</span><span class="o">=</span><span class="n">axs</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+
+<span class="c1"># plot fourier transform for comparison</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">numpy.fft</span><span class="w"> </span><span class="kn">import</span> <span class="n">rfft</span><span class="p">,</span> <span class="n">rfftfreq</span>
+
+<span class="n">yf</span> <span class="o">=</span> <span class="n">rfft</span><span class="p">(</span><span class="n">chirp</span><span class="p">)</span>
+<span class="n">xf</span> <span class="o">=</span> <span class="n">rfftfreq</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">chirp</span><span class="p">),</span> <span class="n">sampling_period</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">semilogx</span><span class="p">(</span><span class="n">xf</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">yf</span><span class="p">))</span>
+<span class="n">axs</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">set_xlabel</span><span class="p">(</span><span class="s2">"Frequency (Hz)"</span><span class="p">)</span>
+<span class="n">axs</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="s2">"Fourier Transform"</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">()</span>
+</pre></div>
+</div>
+<figure class="align-default">
+<img alt="../_images/plot_cwt_scaleogram_01_00.png" class="plot-directive" src="https://pywavelets.readthedocs.io/en/stable/_images/plot_cwt_scaleogram_01_00.png"/>
+</figure>
+<p>The Continuous Wavelet Transform can resolve the two frequency components clearly,
+which is an obvious advantage over the Fourier Transform in this case. The scales
+(widths) are given on a logarithmic scale in the example. The scales determine the
+frequency resolution of the scaleogram. However, it is not straightforward to
+convert them to frequencies, but luckily, <code class="docutils literal notranslate"><span class="pre">cwt</span></code> calculates the correct frequencies
+for us. There are also helper functions, that perform this conversion in both ways.
+For more information, see <a class="reference internal" href="#choosing-scales"><span class="std std-ref">Choosing the scales for cwt</span></a> and <a class="reference internal" href="#converting-frequency"><span class="std std-ref">Converting frequency to scale for cwt</span></a>.</p>
+<p>Also note, that the raw output of <code class="docutils literal notranslate"><span class="pre">cwt</span></code> is complex if a complex wavelet is used.
+For visualization, it is therefore necessary to use the absolute value.</p>
+<section id="wavelet-bandwidth-and-center-frequencies">
+<h3>Wavelet bandwidth and center frequencies<a class="headerlink" href="#wavelet-bandwidth-and-center-frequencies" title="Link to this heading">#</a></h3>
+<p>This example shows how the Complex Morlet Wavelet can be configured for optimum
+results using the <code class="docutils literal notranslate"><span class="pre">center_frequency</span></code> and <code class="docutils literal notranslate"><span class="pre">bandwidth_frequency</span></code> parameters,
+which can simply be appended to the wavelet’s string identifier <code class="docutils literal notranslate"><span class="pre">cmor</span></code> for
+convenience. It also demonstrates the importance of choosing appropriate values
+for the wavelet’s center frequency and bandwidth. The right values will depend
+on the signal being analyzed. As shown below, bad values may lead to poor
+resolution or artifacts.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">pywt</span>
+
+<span class="c1"># plot complex morlet wavelets with different center frequencies and bandwidths</span>
+<span class="n">wavelets</span> <span class="o">=</span> <span class="p">[</span><span class="sa">f</span><span class="s2">"cmor</span><span class="si">{</span><span class="n">x</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">-</span><span class="si">{</span><span class="n">y</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="p">[</span><span class="mf">0.5</span><span class="p">,</span> <span class="mf">1.5</span><span class="p">,</span> <span class="mf">2.5</span><span class="p">]</span> <span class="k">for</span> <span class="n">y</span> <span class="ow">in</span> <span class="p">[</span><span class="mf">0.5</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="mf">1.5</span><span class="p">]]</span>
+<span class="n">fig</span><span class="p">,</span> <span class="n">axs</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="mi">10</span><span class="p">),</span> <span class="n">sharex</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">sharey</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">ax</span><span class="p">,</span> <span class="n">wavelet</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">axs</span><span class="o">.</span><span class="n">flatten</span><span class="p">(),</span> <span class="n">wavelets</span><span class="p">):</span>
+    <span class="p">[</span><span class="n">psi</span><span class="p">,</span> <span class="n">x</span><span class="p">]</span> <span class="o">=</span> <span class="n">pywt</span><span class="o">.</span><span class="n">ContinuousWavelet</span><span class="p">(</span><span class="n">wavelet</span><span class="p">)</span><span class="o">.</span><span class="n">wavefun</span><span class="p">(</span><span class="mi">10</span><span class="p">)</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">real</span><span class="p">(</span><span class="n">psi</span><span class="p">),</span> <span class="n">label</span><span class="o">=</span><span class="s2">"real"</span><span class="p">)</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">imag</span><span class="p">(</span><span class="n">psi</span><span class="p">),</span> <span class="n">label</span><span class="o">=</span><span class="s2">"imag"</span><span class="p">)</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="n">wavelet</span><span class="p">)</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">set_xlim</span><span class="p">([</span><span class="o">-</span><span class="mi">5</span><span class="p">,</span> <span class="mi">5</span><span class="p">])</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">set_ylim</span><span class="p">([</span><span class="o">-</span><span class="mf">0.8</span><span class="p">,</span> <span class="mi">1</span><span class="p">])</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">legend</span><span class="p">()</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">suptitle</span><span class="p">(</span><span class="s2">"Complex Morlet Wavelets with different center frequencies and bandwidths"</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div>
+</div>
+<figure class="align-default">
+<img alt="../_images/cwt_wavelet_frequency_bandwidth_demo_00_00.png" class="plot-directive" src="https://pywavelets.readthedocs.io/en/stable/_images/cwt_wavelet_frequency_bandwidth_demo_00_00.png"/>
+</figure>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">gaussian</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">x0</span><span class="p">,</span> <span class="n">sigma</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="n">np</span><span class="o">.</span><span class="n">power</span><span class="p">((</span><span class="n">x</span> <span class="o">-</span> <span class="n">x0</span><span class="p">)</span> <span class="o">/</span> <span class="n">sigma</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">)</span> <span class="o">/</span> <span class="mf">2.0</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">make_chirp</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="n">t0</span><span class="p">,</span> <span class="n">a</span><span class="p">):</span>
+    <span class="n">frequency</span> <span class="o">=</span> <span class="p">(</span><span class="n">a</span> <span class="o">*</span> <span class="p">(</span><span class="n">t</span> <span class="o">+</span> <span class="n">t0</span><span class="p">))</span> <span class="o">**</span> <span class="mi">2</span>
+    <span class="n">chirp</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="n">frequency</span> <span class="o">*</span> <span class="n">t</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">chirp</span><span class="p">,</span> <span class="n">frequency</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">plot_wavelet</span><span class="p">(</span><span class="n">time</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">wavelet</span><span class="p">,</span> <span class="n">title</span><span class="p">,</span> <span class="n">ax</span><span class="p">):</span>
+    <span class="n">widths</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">geomspace</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1024</span><span class="p">,</span> <span class="n">num</span><span class="o">=</span><span class="mi">75</span><span class="p">)</span>
+    <span class="n">cwtmatr</span><span class="p">,</span> <span class="n">freqs</span> <span class="o">=</span> <span class="n">pywt</span><span class="o">.</span><span class="n">cwt</span><span class="p">(</span>
+        <span class="n">data</span><span class="p">,</span> <span class="n">widths</span><span class="p">,</span> <span class="n">wavelet</span><span class="p">,</span> <span class="n">sampling_period</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">diff</span><span class="p">(</span><span class="n">time</span><span class="p">)</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span>
+    <span class="p">)</span>
+    <span class="n">cwtmatr</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">cwtmatr</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="p">:</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span>
+    <span class="n">pcm</span> <span class="o">=</span> <span class="n">ax</span><span class="o">.</span><span class="n">pcolormesh</span><span class="p">(</span><span class="n">time</span><span class="p">,</span> <span class="n">freqs</span><span class="p">,</span> <span class="n">cwtmatr</span><span class="p">)</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">set_yscale</span><span class="p">(</span><span class="s2">"log"</span><span class="p">)</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">set_xlabel</span><span class="p">(</span><span class="s2">"Time (s)"</span><span class="p">)</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="s2">"Frequency (Hz)"</span><span class="p">)</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="n">title</span><span class="p">)</span>
+    <span class="n">plt</span><span class="o">.</span><span class="n">colorbar</span><span class="p">(</span><span class="n">pcm</span><span class="p">,</span> <span class="n">ax</span><span class="o">=</span><span class="n">ax</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">ax</span>
+
+
+<span class="c1"># generate signal</span>
+<span class="n">time</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1000</span><span class="p">)</span>
+<span class="n">chirp1</span><span class="p">,</span> <span class="n">frequency1</span> <span class="o">=</span> <span class="n">make_chirp</span><span class="p">(</span><span class="n">time</span><span class="p">,</span> <span class="mf">0.2</span><span class="p">,</span> <span class="mi">9</span><span class="p">)</span>
+<span class="n">chirp2</span><span class="p">,</span> <span class="n">frequency2</span> <span class="o">=</span> <span class="n">make_chirp</span><span class="p">(</span><span class="n">time</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">,</span> <span class="mi">5</span><span class="p">)</span>
+<span class="n">chirp</span> <span class="o">=</span> <span class="n">chirp1</span> <span class="o">+</span> <span class="mf">0.6</span> <span class="o">*</span> <span class="n">chirp2</span>
+<span class="n">chirp</span> <span class="o">*=</span> <span class="n">gaussian</span><span class="p">(</span><span class="n">time</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">,</span> <span class="mf">0.2</span><span class="p">)</span>
+
+<span class="c1"># perform CWT with different wavelets on same signal and plot results</span>
+<span class="n">wavelets</span> <span class="o">=</span> <span class="p">[</span><span class="sa">f</span><span class="s2">"cmor</span><span class="si">{</span><span class="n">x</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">-</span><span class="si">{</span><span class="n">y</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="p">[</span><span class="mf">0.5</span><span class="p">,</span> <span class="mf">1.5</span><span class="p">,</span> <span class="mf">2.5</span><span class="p">]</span> <span class="k">for</span> <span class="n">y</span> <span class="ow">in</span> <span class="p">[</span><span class="mf">0.5</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="mf">1.5</span><span class="p">]]</span>
+<span class="n">fig</span><span class="p">,</span> <span class="n">axs</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="mi">10</span><span class="p">),</span> <span class="n">sharex</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">ax</span><span class="p">,</span> <span class="n">wavelet</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">axs</span><span class="o">.</span><span class="n">flatten</span><span class="p">(),</span> <span class="n">wavelets</span><span class="p">):</span>
+    <span class="n">plot_wavelet</span><span class="p">(</span><span class="n">time</span><span class="p">,</span> <span class="n">chirp</span><span class="p">,</span> <span class="n">wavelet</span><span class="p">,</span> <span class="n">wavelet</span><span class="p">,</span> <span class="n">ax</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">(</span><span class="n">rect</span><span class="o">=</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mf">0.03</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mf">0.95</span><span class="p">])</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">suptitle</span><span class="p">(</span><span class="s2">"Scaleograms of the same signal with different wavelets"</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div>
+</div>
+<figure class="align-default">
+<img alt="../_images/cwt_wavelet_frequency_bandwidth_demo_01_00.png" class="plot-directive" src="https://pywavelets.readthedocs.io/en/stable/_images/cwt_wavelet_frequency_bandwidth_demo_01_00.png"/>
+</figure>
+</section>
+</section>
+<section id="continuous-wavelet-families">
+<h2>Continuous Wavelet Families<a class="headerlink" href="#continuous-wavelet-families" title="Link to this heading">#</a></h2>
+<p>A variety of continuous wavelets have been implemented. A list of the available
+wavelet names compatible with <code class="docutils literal notranslate"><span class="pre">cwt</span></code> can be obtained by:</p>
+<div class="try_examples_outer_container docutils container" id="c41148a3-f071-414f-8827-811b5e6cece7">
+<div class="try_examples_button_container"><button class="try_examples_button">Try it in your browser!</button></div><div class="try_examples_content docutils container">
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">pywt</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">wavelist</span> <span class="o">=</span> <span class="n">pywt</span><span class="o">.</span><span class="n">wavelist</span><span class="p">(</span><span class="n">kind</span><span class="o">=</span><span class="s1">'continuous'</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="try_examples_outer_iframe hidden" id="e1bb4008-01c3-4fec-91db-483fae50af49"><div class="try_examples_button_container"><button class="try_examples_button">Go Back</button><button class="try_examples_button">Open In Tab</button></div><div class="jupyterlite_sphinx_iframe_container" id="7ed51c58-f241-4fbe-96ab-87af015be73f"></div></div><p>Here is an overview of all available wavelets for <code class="docutils literal notranslate"><span class="pre">cwt</span></code>. Note, that they can be
+customized by passing parameters such as <code class="docutils literal notranslate"><span class="pre">center_frequency</span></code> and <code class="docutils literal notranslate"><span class="pre">bandwidth_frequency</span></code>
+(see <a class="reference internal" href="https://pywavelets.readthedocs.io/en/stable/ref/wavelets.html#continuouswavelet"><span class="std std-ref">ContinuousWavelet object</span></a> for details).</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">pywt</span>
+
+<span class="n">wavlist</span> <span class="o">=</span> <span class="n">pywt</span><span class="o">.</span><span class="n">wavelist</span><span class="p">(</span><span class="n">kind</span><span class="o">=</span><span class="s2">"continuous"</span><span class="p">)</span>
+<span class="n">cols</span> <span class="o">=</span> <span class="mi">3</span>
+<span class="n">rows</span> <span class="o">=</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">wavlist</span><span class="p">)</span> <span class="o">+</span> <span class="n">cols</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">//</span> <span class="n">cols</span>
+<span class="n">fig</span><span class="p">,</span> <span class="n">axs</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="n">rows</span><span class="p">,</span> <span class="n">cols</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="mi">10</span><span class="p">),</span>
+                        <span class="n">sharex</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">sharey</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">ax</span><span class="p">,</span> <span class="n">wavelet</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">axs</span><span class="o">.</span><span class="n">flatten</span><span class="p">(),</span> <span class="n">wavlist</span><span class="p">):</span>
+    <span class="c1"># A few wavelet families require parameters in the string name</span>
+    <span class="k">if</span> <span class="n">wavelet</span> <span class="ow">in</span> <span class="p">[</span><span class="s1">'cmor'</span><span class="p">,</span> <span class="s1">'shan'</span><span class="p">]:</span>
+        <span class="n">wavelet</span> <span class="o">+=</span> <span class="s1">'1-1'</span>
+    <span class="k">elif</span> <span class="n">wavelet</span> <span class="o">==</span> <span class="s1">'fbsp'</span><span class="p">:</span>
+        <span class="n">wavelet</span> <span class="o">+=</span> <span class="s1">'1-1.5-1.0'</span>
+
+    <span class="p">[</span><span class="n">psi</span><span class="p">,</span> <span class="n">x</span><span class="p">]</span> <span class="o">=</span> <span class="n">pywt</span><span class="o">.</span><span class="n">ContinuousWavelet</span><span class="p">(</span><span class="n">wavelet</span><span class="p">)</span><span class="o">.</span><span class="n">wavefun</span><span class="p">(</span><span class="mi">10</span><span class="p">)</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">real</span><span class="p">(</span><span class="n">psi</span><span class="p">),</span> <span class="n">label</span><span class="o">=</span><span class="s2">"real"</span><span class="p">)</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">imag</span><span class="p">(</span><span class="n">psi</span><span class="p">),</span> <span class="n">label</span><span class="o">=</span><span class="s2">"imag"</span><span class="p">)</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="n">wavelet</span><span class="p">)</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">set_xlim</span><span class="p">([</span><span class="o">-</span><span class="mi">5</span><span class="p">,</span> <span class="mi">5</span><span class="p">])</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">set_ylim</span><span class="p">([</span><span class="o">-</span><span class="mf">0.8</span><span class="p">,</span> <span class="mi">1</span><span class="p">])</span>
+
+<span class="n">ax</span><span class="o">.</span><span class="n">legend</span><span class="p">(</span><span class="n">loc</span><span class="o">=</span><span class="s2">"upper right"</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">suptitle</span><span class="p">(</span><span class="s2">"Available wavelets for CWT"</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">()</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div>
+</div>
+<figure class="align-default">
+<img alt="../_images/plot_wavelets.png" class="plot-directive" src="https://pywavelets.readthedocs.io/en/stable/_images/plot_wavelets.png"/>
+</figure>
+<section id="mexican-hat-wavelet">
+<h3>Mexican Hat Wavelet<a class="headerlink" href="#mexican-hat-wavelet" title="Link to this heading">#</a></h3>
+<p>The mexican hat wavelet <code class="docutils literal notranslate"><span class="pre">"mexh"</span></code> is given by:</p>
+<div class="math notranslate nohighlight">
+\[\psi(t) = \frac{2}{\sqrt{3} \sqrt[4]{\pi}} \exp^{-\frac{t^2}{2}}
+          \left( 1 - t^2 \right)\]</div>
+<p>where the constant out front is a normalization factor so that the wavelet has
+unit energy.</p>
+</section>
+<section id="morlet-wavelet">
+<h3>Morlet Wavelet<a class="headerlink" href="#morlet-wavelet" title="Link to this heading">#</a></h3>
+<p>The Morlet wavelet <code class="docutils literal notranslate"><span class="pre">"morl"</span></code> is given by:</p>
+<div class="math notranslate nohighlight">
+\[\psi(t) = \exp^{-\frac{t^2}{2}} \cos(5t)\]</div>
+</section>
+<section id="complex-morlet-wavelets">
+<h3>Complex Morlet Wavelets<a class="headerlink" href="#complex-morlet-wavelets" title="Link to this heading">#</a></h3>
+<p>The complex Morlet wavelet (<code class="docutils literal notranslate"><span class="pre">"cmorB-C"</span></code> with floating point values B, C) is
+given by:</p>
+<div class="math notranslate nohighlight">
+\[\psi(t) = \frac{1}{\sqrt{\pi B}} \exp^{-\frac{t^2}{B}}
+          \exp^{\mathrm{j} 2\pi C t}\]</div>
+<p>where <span class="math notranslate nohighlight">\(B\)</span> is the bandwidth and <span class="math notranslate nohighlight">\(C\)</span> is the center frequency.</p>
+</section>
+<section id="gaussian-derivative-wavelets">
+<h3>Gaussian Derivative Wavelets<a class="headerlink" href="#gaussian-derivative-wavelets" title="Link to this heading">#</a></h3>
+<p>The Gaussian wavelets (<code class="docutils literal notranslate"><span class="pre">"gausP"</span></code> where P is an integer between 1 and and 8)
+correspond to the Pth order derivatives of the function:</p>
+<div class="math notranslate nohighlight">
+\[\psi(t) = C \exp^{-t^2}\]</div>
+<p>where <span class="math notranslate nohighlight">\(C\)</span> is an order-dependent normalization constant.</p>
+</section>
+<section id="complex-gaussian-derivative-wavelets">
+<h3>Complex Gaussian Derivative Wavelets<a class="headerlink" href="#complex-gaussian-derivative-wavelets" title="Link to this heading">#</a></h3>
+<p>The complex Gaussian wavelets (<code class="docutils literal notranslate"><span class="pre">"cgauP"</span></code> where P is an integer between 1 and
+8) correspond to the Pth order derivatives of the function:</p>
+<div class="math notranslate nohighlight">
+\[\psi(t) = C \exp^{-\mathrm{j} t}\exp^{-t^2}\]</div>
+<p>where <span class="math notranslate nohighlight">\(C\)</span> is an order-dependent normalization constant.</p>
+</section>
+<section id="shannon-wavelets">
+<h3>Shannon Wavelets<a class="headerlink" href="#shannon-wavelets" title="Link to this heading">#</a></h3>
+<p>The Shannon wavelets (<code class="docutils literal notranslate"><span class="pre">"shanB-C"</span></code> with floating point values B and C)
+correspond to the following wavelets:</p>
+<div class="math notranslate nohighlight">
+\[\psi(t) = \sqrt{B} \frac{\sin(\pi B t)}{\pi B t} \exp^{\mathrm{j}2 \pi C t}\]</div>
+<p>where <span class="math notranslate nohighlight">\(B\)</span> is the bandwidth and <span class="math notranslate nohighlight">\(C\)</span> is the center frequency.</p>
+</section>
+<section id="frequency-b-spline-wavelets">
+<h3>Frequency B-Spline Wavelets<a class="headerlink" href="#frequency-b-spline-wavelets" title="Link to this heading">#</a></h3>
+<p>The frequency B-spline wavelets (<code class="docutils literal notranslate"><span class="pre">"fbspM-B-C"</span></code> with integer M and floating
+point B, C) correspond to the following wavelets:</p>
+<div class="math notranslate nohighlight">
+\[\psi(t) = \sqrt{B}
+          \left[\frac{\sin(\pi B \frac{t}{M})}{\pi B \frac{t}{M}}\right]^M
+          \exp^{2\mathrm{j} \pi C t}\]</div>
+<p>where <span class="math notranslate nohighlight">\(M\)</span> is the spline order, <span class="math notranslate nohighlight">\(B\)</span> is the bandwidth and <span class="math notranslate nohighlight">\(C\)</span> is
+the center frequency.</p>
+</section>
+</section>
+<section id="choosing-the-scales-for-cwt">
+<span id="choosing-scales"></span><h2>Choosing the scales for <code class="docutils literal notranslate"><span class="pre">cwt</span></code><a class="headerlink" href="#choosing-the-scales-for-cwt" title="Link to this heading">#</a></h2>
+<p>For each of the wavelets described below, the implementation in PyWavelets
+evaluates the wavelet function for <span class="math notranslate nohighlight">\(t\)</span> over the range
+<code class="docutils literal notranslate"><span class="pre">[wavelet.lower_bound,</span> <span class="pre">wavelet.upper_bound]</span></code> (with default range
+<span class="math notranslate nohighlight">\([-8, 8]\)</span>). <code class="docutils literal notranslate"><span class="pre">scale</span> <span class="pre">=</span> <span class="pre">1</span></code> corresponds to the case where the extent of the
+wavelet is <code class="docutils literal notranslate"><span class="pre">(wavelet.upper_bound</span> <span class="pre">-</span> <span class="pre">wavelet.lower_bound</span> <span class="pre">+</span> <span class="pre">1)</span></code> samples of the
+digital signal being analyzed. Larger scales correspond to stretching of the
+wavelet. For example, at <code class="docutils literal notranslate"><span class="pre">scale=10</span></code> the wavelet is stretched by a factor of
+10, making it sensitive to lower frequencies in the signal.</p>
+<p>To relate a given scale to a specific signal frequency, the sampling period
+of the signal must be known. <a class="reference internal" href="https://pywavelets.readthedocs.io/en/stable/ref/other-functions.html#pywt.scale2frequency" title="pywt.scale2frequency"><code class="xref py py-func docutils literal notranslate"><span class="pre">pywt.scale2frequency()</span></code></a> can be used to
+convert a list of scales to their corresponding frequencies. The proper choice
+of scales depends on the chosen wavelet, so <a class="reference internal" href="https://pywavelets.readthedocs.io/en/stable/ref/other-functions.html#pywt.scale2frequency" title="pywt.scale2frequency"><code class="xref py py-func docutils literal notranslate"><span class="pre">pywt.scale2frequency()</span></code></a> should
+be used to get an idea of an appropriate range for the signal of interest.</p>
+<p>For the <code class="docutils literal notranslate"><span class="pre">cmor</span></code>, <code class="docutils literal notranslate"><span class="pre">fbsp</span></code> and <code class="docutils literal notranslate"><span class="pre">shan</span></code> wavelets, the user can specify a
+specific a normalized center frequency. A value of 1.0 corresponds to 1/dt
+where dt is the sampling period. In other words, when analyzing a signal
+sampled at 100 Hz, a center frequency of 1.0 corresponds to ~100 Hz at
+<code class="docutils literal notranslate"><span class="pre">scale</span> <span class="pre">=</span> <span class="pre">1</span></code>. This is above the Nyquist rate of 50 Hz, so for this
+particular wavelet, one would analyze a signal using <code class="docutils literal notranslate"><span class="pre">scales</span> <span class="pre">&gt;=</span> <span class="pre">2</span></code>.</p>
+<div class="try_examples_outer_container docutils container" id="6f0bb3bf-7069-4ea4-942e-b64f9be7cb1a">
+<div class="try_examples_button_container"><button class="try_examples_button">Try it in your browser!</button></div><div class="try_examples_content docutils container">
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">pywt</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">dt</span> <span class="o">=</span> <span class="mf">0.01</span>  <span class="c1"># 100 Hz sampling</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">frequencies</span> <span class="o">=</span> <span class="n">pywt</span><span class="o">.</span><span class="n">scale2frequency</span><span class="p">(</span><span class="s1">'cmor1.5-1.0'</span><span class="p">,</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">4</span><span class="p">])</span> <span class="o">/</span> <span class="n">dt</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">frequencies</span>
+<span class="go">array([ 100.        ,   50.        ,   33.33333333,   25.        ])</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="try_examples_outer_iframe hidden" id="e0b845e3-0c68-4943-af2b-b9602ca25fa6"><div class="try_examples_button_container"><button class="try_examples_button">Go Back</button><button class="try_examples_button">Open In Tab</button></div><div class="jupyterlite_sphinx_iframe_container" id="0338cd6c-0f1b-4b09-af06-53cd3a161453"></div></div><p>The CWT in PyWavelets is applied to discrete data by convolution with samples
+of the integral of the wavelet. If <code class="docutils literal notranslate"><span class="pre">scale</span></code> is too low, this will result in
+a discrete filter that is inadequately sampled leading to aliasing as shown
+in the example below. Here the wavelet is <code class="docutils literal notranslate"><span class="pre">'cmor1.5-1.0'</span></code>. The left column of
+the figure shows the discrete filters used in the convolution at various
+scales. The right column are the corresponding Fourier power spectra of each
+filter.. For scales 1 and 2 it can be seen that aliasing due to violation of
+the Nyquist limit occurs.</p>
+</section>
+<section id="converting-frequency-to-scale-for-cwt">
+<span id="converting-frequency"></span><h2>Converting frequency to scale for <code class="docutils literal notranslate"><span class="pre">cwt</span></code><a class="headerlink" href="#converting-frequency-to-scale-for-cwt" title="Link to this heading">#</a></h2>
+<p>To convert frequency to scale for use in the wavelet transform the function
+<a class="reference internal" href="https://pywavelets.readthedocs.io/en/stable/ref/other-functions.html#pywt.frequency2scale" title="pywt.frequency2scale"><code class="xref py py-func docutils literal notranslate"><span class="pre">pywt.frequency2scale()</span></code></a> can be used. This is the complement of the
+<a class="reference internal" href="https://pywavelets.readthedocs.io/en/stable/ref/other-functions.html#pywt.scale2frequency" title="pywt.scale2frequency"><code class="xref py py-func docutils literal notranslate"><span class="pre">pywt.scale2frequency()</span></code></a> function as seen in the previous section. Note that
+the input frequency in this function is normalized by 1/dt, or the sampling
+frequency fs. This function is useful for specifying the transform as a function
+of frequency directly.</p>
+<div class="try_examples_outer_container docutils container" id="0442d626-eda2-4e74-86bd-3a03a37abcef">
+<div class="try_examples_button_container"><button class="try_examples_button">Try it in your browser!</button></div><div class="try_examples_content docutils container">
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">pywt</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">dt</span> <span class="o">=</span> <span class="mf">0.01</span>  <span class="c1"># 100 Hz sampling</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">fs</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">/</span> <span class="n">dt</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">frequencies</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">100</span><span class="p">,</span> <span class="mi">50</span><span class="p">,</span> <span class="mf">33.33333333</span><span class="p">,</span> <span class="mi">25</span><span class="p">])</span> <span class="o">/</span> <span class="n">fs</span> <span class="c1"># normalize</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">scale</span> <span class="o">=</span> <span class="n">pywt</span><span class="o">.</span><span class="n">frequency2scale</span><span class="p">(</span><span class="s1">'cmor1.5-1.0'</span><span class="p">,</span> <span class="n">frequencies</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">scale</span>
+<span class="go">array([ 1.,  2.,  3.,  4.])</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="try_examples_outer_iframe hidden" id="ab59994a-8e4d-4b22-a483-359e149aad97"><div class="try_examples_button_container"><button class="try_examples_button">Go Back</button><button class="try_examples_button">Open In Tab</button></div><div class="jupyterlite_sphinx_iframe_container" id="9b8a3b52-e77c-4f57-a65a-44fde4b28916"></div></div><div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">pywt</span>
+
+<span class="n">wav</span> <span class="o">=</span> <span class="n">pywt</span><span class="o">.</span><span class="n">ContinuousWavelet</span><span class="p">(</span><span class="s1">'cmor1.5-1.0'</span><span class="p">)</span>
+
+<span class="c1"># print the range over which the wavelet will be evaluated</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Continuous wavelet will be evaluated over the range "</span>
+      <span class="sa">f</span><span class="s2">"[</span><span class="si">{</span><span class="n">wav</span><span class="o">.</span><span class="n">lower_bound</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="n">wav</span><span class="o">.</span><span class="n">upper_bound</span><span class="si">}</span><span class="s2">]"</span><span class="p">)</span>
+
+<span class="n">width</span> <span class="o">=</span> <span class="n">wav</span><span class="o">.</span><span class="n">upper_bound</span> <span class="o">-</span> <span class="n">wav</span><span class="o">.</span><span class="n">lower_bound</span>
+
+<span class="n">scales</span> <span class="o">=</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">15</span><span class="p">]</span>
+
+<span class="n">max_len</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">scales</span><span class="p">)</span><span class="o">*</span><span class="n">width</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
+<span class="n">t</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">max_len</span><span class="p">)</span>
+<span class="n">fig</span><span class="p">,</span> <span class="n">axes</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">scales</span><span class="p">),</span> <span class="mi">2</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">12</span><span class="p">,</span> <span class="mi">6</span><span class="p">))</span>
+<span class="k">for</span> <span class="n">n</span><span class="p">,</span> <span class="n">scale</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">scales</span><span class="p">):</span>
+
+    <span class="c1"># The following code is adapted from the internals of cwt</span>
+    <span class="n">int_psi</span><span class="p">,</span> <span class="n">x</span> <span class="o">=</span> <span class="n">pywt</span><span class="o">.</span><span class="n">integrate_wavelet</span><span class="p">(</span><span class="n">wav</span><span class="p">,</span> <span class="n">precision</span><span class="o">=</span><span class="mi">10</span><span class="p">)</span>
+    <span class="n">step</span> <span class="o">=</span> <span class="n">x</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">x</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="n">j</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">floor</span><span class="p">(</span>
+        <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">scale</span> <span class="o">*</span> <span class="n">width</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">scale</span> <span class="o">*</span> <span class="n">step</span><span class="p">))</span>
+    <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">j</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="n">np</span><span class="o">.</span><span class="n">size</span><span class="p">(</span><span class="n">int_psi</span><span class="p">):</span>
+        <span class="n">j</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">delete</span><span class="p">(</span><span class="n">j</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">j</span> <span class="o">&gt;=</span> <span class="n">np</span><span class="o">.</span><span class="n">size</span><span class="p">(</span><span class="n">int_psi</span><span class="p">))[</span><span class="mi">0</span><span class="p">])</span>
+    <span class="n">j</span> <span class="o">=</span> <span class="n">j</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">int_</span><span class="p">)</span>
+
+    <span class="c1"># normalize int_psi for easier plotting</span>
+    <span class="n">int_psi</span> <span class="o">/=</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">int_psi</span><span class="p">)</span><span class="o">.</span><span class="n">max</span><span class="p">()</span>
+
+    <span class="c1"># discrete samples of the integrated wavelet</span>
+    <span class="n">filt</span> <span class="o">=</span> <span class="n">int_psi</span><span class="p">[</span><span class="n">j</span><span class="p">][::</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+
+    <span class="c1"># The CWT consists of convolution of filt with the signal at this scale</span>
+    <span class="c1"># Here we plot this discrete convolution kernel at each scale.</span>
+
+    <span class="n">nt</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">filt</span><span class="p">)</span>
+    <span class="n">t</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="o">-</span><span class="n">nt</span><span class="o">//</span><span class="mi">2</span><span class="p">,</span> <span class="n">nt</span><span class="o">//</span><span class="mi">2</span><span class="p">,</span> <span class="n">nt</span><span class="p">)</span>
+    <span class="n">axes</span><span class="p">[</span><span class="n">n</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="n">filt</span><span class="o">.</span><span class="n">real</span><span class="p">,</span> <span class="n">t</span><span class="p">,</span> <span class="n">filt</span><span class="o">.</span><span class="n">imag</span><span class="p">)</span>
+    <span class="n">axes</span><span class="p">[</span><span class="n">n</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">set_xlim</span><span class="p">([</span><span class="o">-</span><span class="n">max_len</span><span class="o">//</span><span class="mi">2</span><span class="p">,</span> <span class="n">max_len</span><span class="o">//</span><span class="mi">2</span><span class="p">])</span>
+    <span class="n">axes</span><span class="p">[</span><span class="n">n</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">set_ylim</span><span class="p">([</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">])</span>
+    <span class="n">axes</span><span class="p">[</span><span class="n">n</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">text</span><span class="p">(</span><span class="mi">50</span><span class="p">,</span> <span class="mf">0.35</span><span class="p">,</span> <span class="sa">f</span><span class="s1">'scale = </span><span class="si">{</span><span class="n">scale</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+
+    <span class="n">f</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="o">-</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="p">,</span> <span class="n">max_len</span><span class="p">)</span>
+    <span class="n">filt_fft</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">fft</span><span class="o">.</span><span class="n">fftshift</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">fft</span><span class="o">.</span><span class="n">fft</span><span class="p">(</span><span class="n">filt</span><span class="p">,</span> <span class="n">n</span><span class="o">=</span><span class="n">max_len</span><span class="p">))</span>
+    <span class="n">filt_fft</span> <span class="o">/=</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">filt_fft</span><span class="p">)</span><span class="o">.</span><span class="n">max</span><span class="p">()</span>
+    <span class="n">axes</span><span class="p">[</span><span class="n">n</span><span class="p">,</span> <span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">f</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">filt_fft</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span>
+    <span class="n">axes</span><span class="p">[</span><span class="n">n</span><span class="p">,</span> <span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">set_xlim</span><span class="p">([</span><span class="o">-</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="p">])</span>
+    <span class="n">axes</span><span class="p">[</span><span class="n">n</span><span class="p">,</span> <span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">set_ylim</span><span class="p">([</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">])</span>
+    <span class="n">axes</span><span class="p">[</span><span class="n">n</span><span class="p">,</span> <span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">set_xticks</span><span class="p">([</span><span class="o">-</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="p">])</span>
+    <span class="n">axes</span><span class="p">[</span><span class="n">n</span><span class="p">,</span> <span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">set_xticklabels</span><span class="p">([</span><span class="sa">r</span><span class="s1">'$-\pi$'</span><span class="p">,</span> <span class="s1">'0'</span><span class="p">,</span> <span class="sa">r</span><span class="s1">'$\pi$'</span><span class="p">])</span>
+    <span class="n">axes</span><span class="p">[</span><span class="n">n</span><span class="p">,</span> <span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">grid</span><span class="p">(</span><span class="kc">True</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="s1">'x'</span><span class="p">)</span>
+    <span class="n">axes</span><span class="p">[</span><span class="n">n</span><span class="p">,</span> <span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">text</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="o">/</span><span class="mi">2</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">,</span> <span class="sa">f</span><span class="s1">'scale = </span><span class="si">{</span><span class="n">scale</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+
+<span class="n">axes</span><span class="p">[</span><span class="n">n</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">set_xlabel</span><span class="p">(</span><span class="s1">'time (samples)'</span><span class="p">)</span>
+<span class="n">axes</span><span class="p">[</span><span class="n">n</span><span class="p">,</span> <span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">set_xlabel</span><span class="p">(</span><span class="s1">'frequency (radians)'</span><span class="p">)</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">legend</span><span class="p">([</span><span class="s1">'real'</span><span class="p">,</span> <span class="s1">'imaginary'</span><span class="p">],</span> <span class="n">loc</span><span class="o">=</span><span class="s1">'upper left'</span><span class="p">)</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">legend</span><span class="p">([</span><span class="s1">'Power'</span><span class="p">],</span> <span class="n">loc</span><span class="o">=</span><span class="s1">'upper left'</span><span class="p">)</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="s1">'filter'</span><span class="p">)</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="sa">r</span><span class="s1">'|FFT(filter)|$^2$'</span><span class="p">)</span>
+</pre></div>
+</div>
+<figure class="align-default">
+<img alt="../_images/cwt_scaling_demo.png" class="plot-directive" src="https://pywavelets.readthedocs.io/en/stable/_images/cwt_scaling_demo.png"/>
+</figure>
+</section>
+<section id="normalization-of-the-cwt-coefficients">
+<span id="cwt-normalization"></span><h2>Normalization of the CWT coefficients<a class="headerlink" href="#normalization-of-the-cwt-coefficients" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">cwt</span></code> works entirely in units of samples. Writing <span class="math notranslate nohighlight">\(x[n]\)</span> for the input
+signal and taking both the scale <span class="math notranslate nohighlight">\(a\)</span> and the translation <span class="math notranslate nohighlight">\(b\)</span> to be
+expressed in samples, the returned coefficients are</p>
+<div class="math notranslate nohighlight">
+\[C[a, b] = \frac{1}{\sqrt{a}}\sum_n x[n]\,
+          \psi^*\!\left(\frac{n - b}{a}\right).\]</div>
+<p>No sampling interval appears in this expression. In particular, the
+<code class="docutils literal notranslate"><span class="pre">sampling_period</span></code> argument of <a class="reference internal" href="#pywt.cwt" title="pywt.cwt"><code class="xref py py-func docutils literal notranslate"><span class="pre">pywt.cwt()</span></code></a> rescales only the returned
+<code class="docutils literal notranslate"><span class="pre">frequencies</span></code>; the coefficients themselves do not depend on it.</p>
+<section id="relation-to-the-continuous-time-transform">
+<h3>Relation to the continuous-time transform<a class="headerlink" href="#relation-to-the-continuous-time-transform" title="Link to this heading">#</a></h3>
+<p>The continuous-time definition of the CWT, with a scale <span class="math notranslate nohighlight">\(a_s\)</span> and a
+translation <span class="math notranslate nohighlight">\(b_s\)</span> in seconds, is</p>
+<div class="math notranslate nohighlight">
+\[W_x(a_s, b_s) = \frac{1}{\sqrt{a_s}}
+    \int x(t)\,\psi^*\!\left(\frac{t - b_s}{a_s}\right)\,\mathrm{d}t.\]</div>
+<p>For data sampled at <span class="math notranslate nohighlight">\(t_n = n\,\mathrm{d}t\)</span>, approximating that integral by
+a Riemann sum introduces a factor <span class="math notranslate nohighlight">\(\mathrm{d}t\)</span>. Substituting
+<span class="math notranslate nohighlight">\(a_s = a\,\mathrm{d}t\)</span> and <span class="math notranslate nohighlight">\(b_s = b\,\mathrm{d}t\)</span> then gives</p>
+<div class="math notranslate nohighlight">
+\[W_x(a_s, b_s) \approx \frac{\mathrm{d}t}{\sqrt{a\,\mathrm{d}t}}
+    \sum_n x[n]\,\psi^*\!\left(\frac{n - b}{a}\right)
+    = \sqrt{\mathrm{d}t}\, C[a, b].\]</div>
+<p>So the coefficients returned by <code class="docutils literal notranslate"><span class="pre">cwt</span></code> have to be <strong>multiplied</strong> by
+<span class="math notranslate nohighlight">\(\sqrt{\mathrm{d}t}\)</span> (equivalently, divided by <span class="math notranslate nohighlight">\(\sqrt{f_s}\)</span>) to be
+expressed in physical-time units. PyWavelets does not apply that factor,
+because doing so would make the coefficients depend on <code class="docutils literal notranslate"><span class="pre">sampling_period</span></code>.</p>
+</section>
+<section id="a-common-source-of-confusion">
+<h3>A common source of confusion<a class="headerlink" href="#a-common-source-of-confusion" title="Link to this heading">#</a></h3>
+<p>A frequent mistake when comparing a hand-written convolution against <code class="docutils literal notranslate"><span class="pre">cwt</span></code> is
+to <em>mix</em> the two conventions above: to use a scale in seconds,
+<span class="math notranslate nohighlight">\(a_s = a\,\mathrm{d}t\)</span>, in the <span class="math notranslate nohighlight">\(1/\sqrt{a_s}\)</span> prefactor, while
+summing over raw samples without the <span class="math notranslate nohighlight">\(\mathrm{d}t\)</span> coming from the
+integral. Such a result is too large by a factor
+<span class="math notranslate nohighlight">\(1/\sqrt{\mathrm{d}t} = \sqrt{f_s}\)</span>, and an otherwise unexplained factor
+<span class="math notranslate nohighlight">\(1/\sqrt{f_s}\)</span> then has to be inserted by hand to make the amplitudes
+agree with <code class="docutils literal notranslate"><span class="pre">cwt</span></code>. Either keep everything in samples, as <span class="math notranslate nohighlight">\(C[a, b]\)</span> does,
+or write out the full Riemann sum including <span class="math notranslate nohighlight">\(\mathrm{d}t\)</span> — but do not
+combine the two.</p>
+<p>The example below evaluates <span class="math notranslate nohighlight">\(C[a, b]\)</span> directly and compares it to
+<code class="docutils literal notranslate"><span class="pre">cwt</span></code>:</p>
+<div class="try_examples_outer_container docutils container" id="ff164f39-decd-46de-8fec-6ba2a8c0d99d">
+<div class="try_examples_button_container"><button class="try_examples_button">Try it in your browser!</button></div><div class="try_examples_content docutils container">
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">pywt</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">fs</span> <span class="o">=</span> <span class="mf">3000.0</span>  <span class="c1"># sampling rate in Hz</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">t</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">3000</span><span class="p">)</span> <span class="o">/</span> <span class="n">fs</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="mi">40</span> <span class="o">*</span> <span class="n">t</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">wavelet</span> <span class="o">=</span> <span class="n">pywt</span><span class="o">.</span><span class="n">ContinuousWavelet</span><span class="p">(</span><span class="s1">'cmor14-2'</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">a</span> <span class="o">=</span> <span class="n">pywt</span><span class="o">.</span><span class="n">frequency2scale</span><span class="p">(</span><span class="n">wavelet</span><span class="p">,</span> <span class="mi">40</span> <span class="o">/</span> <span class="n">fs</span><span class="p">)</span>  <span class="c1"># scale, in samples</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">coefs</span><span class="p">,</span> <span class="n">freqs</span> <span class="o">=</span> <span class="n">pywt</span><span class="o">.</span><span class="n">cwt</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">a</span><span class="p">,</span> <span class="n">wavelet</span><span class="p">,</span> <span class="n">sampling_period</span><span class="o">=</span><span class="mi">1</span> <span class="o">/</span> <span class="n">fs</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Now the same transform, written out as a convolution over samples. <code class="docutils literal notranslate"><span class="pre">Fb</span></code> and
+<code class="docutils literal notranslate"><span class="pre">Fc</span></code> are the bandwidth and center frequency of <code class="docutils literal notranslate"><span class="pre">'cmor14-2'</span></code>:</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">Fb</span><span class="p">,</span> <span class="n">Fc</span> <span class="o">=</span> <span class="mf">14.0</span><span class="p">,</span> <span class="mf">2.0</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">lb</span><span class="p">,</span> <span class="n">ub</span> <span class="o">=</span> <span class="n">wavelet</span><span class="o">.</span><span class="n">lower_bound</span><span class="p">,</span> <span class="n">wavelet</span><span class="o">.</span><span class="n">upper_bound</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">k</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">a</span> <span class="o">*</span> <span class="p">(</span><span class="n">ub</span> <span class="o">-</span> <span class="n">lb</span><span class="p">))</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">u</span> <span class="o">=</span> <span class="n">lb</span> <span class="o">+</span> <span class="p">(</span><span class="n">k</span> <span class="o">+</span> <span class="mf">0.5</span><span class="p">)</span> <span class="o">/</span> <span class="n">a</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">psi</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="mi">2</span><span class="n">j</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="o">*</span><span class="n">Fc</span><span class="o">*</span><span class="n">u</span><span class="p">)</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="n">u</span><span class="o">**</span><span class="mi">2</span> <span class="o">/</span> <span class="n">Fb</span><span class="p">)</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="n">Fb</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">conv</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">convolve</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">conj</span><span class="p">(</span><span class="n">psi</span><span class="p">)[::</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">a</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">trim</span> <span class="o">=</span> <span class="p">(</span><span class="n">conv</span><span class="o">.</span><span class="n">size</span> <span class="o">-</span> <span class="n">x</span><span class="o">.</span><span class="n">size</span><span class="p">)</span> <span class="o">//</span> <span class="mi">2</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">manual</span> <span class="o">=</span> <span class="n">conv</span><span class="p">[</span><span class="n">trim</span><span class="p">:</span><span class="n">trim</span> <span class="o">+</span> <span class="n">x</span><span class="o">.</span><span class="n">size</span><span class="p">]</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">rel</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">manual</span> <span class="o">-</span> <span class="n">coefs</span><span class="p">[</span><span class="mi">0</span><span class="p">]))</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">coefs</span><span class="p">[</span><span class="mi">0</span><span class="p">]))</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">bool</span><span class="p">(</span><span class="n">rel</span> <span class="o">&lt;</span> <span class="mf">1e-3</span><span class="p">)</span>
+<span class="go">True</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="try_examples_outer_iframe hidden" id="07b22423-bf61-4b4e-abf4-4d2f92492ed8"><div class="try_examples_button_container"><button class="try_examples_button">Go Back</button><button class="try_examples_button">Open In Tab</button></div><div class="jupyterlite_sphinx_iframe_container" id="cfda7831-b61f-43da-88af-19988894713d"></div></div><p>Note that <span class="math notranslate nohighlight">\(\psi\)</span> is conjugated <em>and</em> reversed before the convolution, and
+that it is evaluated at bin midpoints, <code class="docutils literal notranslate"><span class="pre">(k</span> <span class="pre">+</span> <span class="pre">0.5)</span> <span class="pre">/</span> <span class="pre">a</span></code>. The half-sample offset
+is there because <code class="docutils literal notranslate"><span class="pre">cwt</span></code> convolves with the integral of <span class="math notranslate nohighlight">\(\psi\)</span> and then
+differences the result, which effectively averages <span class="math notranslate nohighlight">\(\psi\)</span> over each
+sample bin rather than sampling it pointwise.</p>
+</section>
+<section id="limits-of-the-agreement">
+<h3>Limits of the agreement<a class="headerlink" href="#limits-of-the-agreement" title="Link to this heading">#</a></h3>
+<p><span class="math notranslate nohighlight">\(C[a, b]\)</span> is what <code class="docutils literal notranslate"><span class="pre">cwt</span></code> computes in the limit of a finely sampled
+wavelet. Two discretization effects prevent an analytic implementation from
+reproducing it exactly:</p>
+<ul class="simple">
+<li><p><span class="math notranslate nohighlight">\(\psi\)</span> is only evaluated over
+<code class="docutils literal notranslate"><span class="pre">[wavelet.lower_bound,</span> <span class="pre">wavelet.upper_bound]</span></code>, so its tails are truncated
+(see <a class="reference internal" href="#choosing-scales"><span class="std std-ref">Choosing the scales for cwt</span></a>). With the default bounds of <span class="math notranslate nohighlight">\([-8, 8]\)</span>,
+<code class="docutils literal notranslate"><span class="pre">cmor14-2</span></code> still retains about 1% of its peak amplitude at the edges, and
+that truncation dominates the residual in the example above.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">cwt</span></code> resamples the precomputed integral of <span class="math notranslate nohighlight">\(\psi\)</span> onto the grid for a
+given scale by truncated indexing rather than by interpolation. The resulting
+jitter grows with the scale and is reduced by raising <code class="docutils literal notranslate"><span class="pre">precision</span></code>; it is the
+“zipper-like” effect mentioned in the <code class="docutils literal notranslate"><span class="pre">precision</span></code> documentation of
+<a class="reference internal" href="#pywt.cwt" title="pywt.cwt"><code class="xref py py-func docutils literal notranslate"><span class="pre">pywt.cwt()</span></code></a>. It largely averages out for narrowband signals such as the
+one above, but is clearly visible for broadband input.</p></li>
+</ul>
+<p>Finally, note that the amplitude of the wavelets themselves does not follow a
+single convention across families — <code class="docutils literal notranslate"><span class="pre">mexh</span></code> and <code class="docutils literal notranslate"><span class="pre">gaus</span></code> are normalized to unit
+energy, <code class="docutils literal notranslate"><span class="pre">morl</span></code> carries no normalization constant at all, and <code class="docutils literal notranslate"><span class="pre">cmor</span></code>,
+<code class="docutils literal notranslate"><span class="pre">shan</span></code> and <code class="docutils literal notranslate"><span class="pre">fbsp</span></code> use yet other conventions (see the formulas above). CWT
+coefficient magnitudes are therefore not directly comparable between wavelet
+families.</p>
+</section>
+</section>
+</section>
+</article>
+<footer class="prev-next-footer d-print-none">
+<div class="prev-next-area">
+<a class="left-prev" href="https://pywavelets.readthedocs.io/en/stable/ref/wavelet-packets.html" title="previous page">
+<i class="fa-solid fa-angle-left"></i>
+<div class="prev-next-info">
+<p class="prev-next-subtitle">previous</p>
+<p class="prev-next-title">Wavelet Packets</p>
+</div>
+</a>
+<a class="right-next" href="https://pywavelets.readthedocs.io/en/stable/ref/thresholding-functions.html" title="next page">
+<div class="prev-next-info">
+<p class="prev-next-subtitle">next</p>
+<p class="prev-next-title">Thresholding functions</p>
+</div>
+<i class="fa-solid fa-angle-right"></i>
+</a>
+</div>
+</footer>
+</div>
+<dialog id="pst-secondary-sidebar-modal"></dialog>
+<div class="bd-sidebar-secondary bd-toc" id="pst-secondary-sidebar"><div class="sidebar-secondary-items sidebar-secondary__inner">
+<div class="sidebar-secondary-item">
+<div class="page-toc tocsection onthispage" id="pst-page-navigation-heading-2">
+<i class="fa-solid fa-list"></i> On this page
+  </div>
+<nav aria-labelledby="pst-page-navigation-heading-2" class="page-toc" id="pst-page-toc-nav">
+<ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#introduction">Introduction</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-cwt-function">The <code class="docutils literal notranslate"><span class="pre">cwt</span></code> Function</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pywt.cwt"><code class="docutils literal notranslate"><span class="pre">cwt()</span></code></a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#a-comprehensive-example-of-the-cwt">A comprehensive example of the CWT</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#wavelet-bandwidth-and-center-frequencies">Wavelet bandwidth and center frequencies</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#continuous-wavelet-families">Continuous Wavelet Families</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#mexican-hat-wavelet">Mexican Hat Wavelet</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#morlet-wavelet">Morlet Wavelet</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#complex-morlet-wavelets">Complex Morlet Wavelets</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#gaussian-derivative-wavelets">Gaussian Derivative Wavelets</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#complex-gaussian-derivative-wavelets">Complex Gaussian Derivative Wavelets</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#shannon-wavelets">Shannon Wavelets</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#frequency-b-spline-wavelets">Frequency B-Spline Wavelets</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#choosing-the-scales-for-cwt">Choosing the scales for <code class="docutils literal notranslate"><span class="pre">cwt</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#converting-frequency-to-scale-for-cwt">Converting frequency to scale for <code class="docutils literal notranslate"><span class="pre">cwt</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#normalization-of-the-cwt-coefficients">Normalization of the CWT coefficients</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#relation-to-the-continuous-time-transform">Relation to the continuous-time transform</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#a-common-source-of-confusion">A common source of confusion</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#limits-of-the-agreement">Limits of the agreement</a></li>
+</ul>
+</li>
+</ul>
+</nav></div>
+<div class="sidebar-secondary-item">
+<div class="tocsection editthispage">
+<a href="https://github.com/PyWavelets/pywt/edit/main/doc/source/ref/cwt.rst">
+<i class="fa-solid fa-pencil"></i>
+      
+      
+        
+          Edit on GitHub
+        
+      
+    </a>
+</div>
+</div>
+</div></div>
+</div>
+<footer class="bd-footer-content">
+</footer>
+</main>
+</body>
+</html>

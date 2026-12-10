@@ -1,0 +1,562 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MiniRocket - aeon 1.6.0 documentation</title>
+<style>
+body { font: 16px/1.6 system-ui, sans-serif; color: #202630; margin: 20px auto; max-width: 76rem; padding: 0 1.25rem 3rem; }
+a { color: #185493; }
+header.archive { padding: .5rem 1rem; border: 1px solid #ccd5dc; background: #f5f8fa; margin-bottom: 2rem; }
+img, video, svg { max-width: 100%; }
+pre { background: #f5f8fa; overflow: auto; padding: .8rem; }
+table { display: block; max-width: 100%; overflow: auto; border-collapse: collapse; }
+td, th { text-align: left; vertical-align: top; border: 1px solid #ccd5dc; padding: .35rem .65rem; }
+</style>
+</head>
+<body>
+<header class="archive" lang="fr">
+<p>Copie locale de la documentation aeon 1.6.0, consultée le 10 décembre 2026.
+<a href="https://www.aeon-toolkit.org/en/stable/api_reference/auto_generated/aeon.transformations.collection.convolution_based.MiniRocket.html">Page officielle</a>.
+<a href="../README.md">Index des références</a>.</p>
+</header>
+<main><article id="furo-main-content" role="main">
+<section id="minirocket">
+<h1>MiniRocket<a class="headerlink" href="#minirocket" title="Link to this heading">¶</a></h1>
+<dl class="py class">
+<dt class="sig sig-object py" id="aeon.transformations.collection.convolution_based.MiniRocket">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">MiniRocket</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">n_kernels</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">10000</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_dilations_per_kernel</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">32</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_jobs</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">random_state</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/aeon-toolkit/aeon/blob/v1.6.0/aeon/transformations/collection/convolution_based/_minirocket.py#L17-L164"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#aeon.transformations.collection.convolution_based.MiniRocket" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <a class="reference internal" href="https://www.aeon-toolkit.org/en/stable/api_reference/auto_generated/aeon.transformations.collection.base.BaseCollectionTransformer.html#aeon.transformations.collection.base.BaseCollectionTransformer" title="aeon.transformations.collection.base.BaseCollectionTransformer"><code class="xref py py-class docutils literal notranslate"><span class="pre">BaseCollectionTransformer</span></code></a></p>
+<p>MINImally RandOm Convolutional KErnel Transform (MiniRocket).</p>
+<p>MiniRocket <span id="id1">[Re89b2143325b-1]</span> is an almost deterministic version of Rocket. It creates
+convolutions of length 9 with weights restricted to two values, and uses 84 fixed
+convolutions with six of one weight, three of the second weight to seed dilations.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><dl class="simple">
+<dt><strong>n_kernels</strong><span class="classifier">int, default=10,000</span></dt><dd><p>Number of random convolutional kernels. The number of kernels used is rounded
+down to the nearest multiple of 84, unless a value of less than 84 is passec,
+in which case it is set to 84.</p>
+</dd>
+<dt><strong>max_dilations_per_kernel</strong><span class="classifier">int, default=32</span></dt><dd><p>Maximum number of dilations per kernel.</p>
+</dd>
+<dt><strong>n_jobs</strong><span class="classifier">int, default=1</span></dt><dd><p>The number of jobs to run in parallel for <cite>transform</cite>. <code class="docutils literal notranslate"><span class="pre">-1</span></code> means using all
+processors.</p>
+</dd>
+<dt><strong>random_state</strong><span class="classifier">int, RandomState instance or None, default=None</span></dt><dd><p>If <code class="docutils literal notranslate"><span class="pre">int</span></code>, seed the random number generator with <code class="docutils literal notranslate"><span class="pre">random_state</span></code>.
+If <code class="docutils literal notranslate"><span class="pre">RandomState</span></code> instance, use it as the random number generator.
+If <code class="docutils literal notranslate"><span class="pre">None</span></code>, use the global random state.</p>
+</dd>
+</dl>
+</dd>
+<dt class="field-even">Attributes<span class="colon">:</span></dt>
+<dd class="field-even"><dl class="simple">
+<dt><strong>self.parameters</strong><span class="classifier">Tuple (int32[:], int32[:], int32[:], int32[:], float32[:])</span></dt><dd><p>n_channels_per_comb, channel_indices, dilations, n_features_per_dilation,
+biases</p>
+</dd>
+</dl>
+</dd>
+</dl>
+<div class="admonition seealso">
+<p class="admonition-title">See also</p>
+<dl class="simple">
+<dt><a class="reference internal" href="https://www.aeon-toolkit.org/en/stable/api_reference/auto_generated/aeon.transformations.collection.convolution_based.Rocket.html#aeon.transformations.collection.convolution_based.Rocket" title="aeon.transformations.collection.convolution_based.Rocket"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Rocket</span></code></a>, <a class="reference internal" href="https://www.aeon-toolkit.org/en/stable/api_reference/auto_generated/aeon.transformations.collection.convolution_based.MultiRocket.html#aeon.transformations.collection.convolution_based.MultiRocket" title="aeon.transformations.collection.convolution_based.MultiRocket"><code class="xref py py-obj docutils literal notranslate"><span class="pre">MultiRocket</span></code></a>, <a class="reference internal" href="https://www.aeon-toolkit.org/en/stable/api_reference/auto_generated/aeon.transformations.collection.convolution_based.HydraTransformer.html#aeon.transformations.collection.convolution_based.HydraTransformer" title="aeon.transformations.collection.convolution_based.HydraTransformer"><code class="xref py py-obj docutils literal notranslate"><span class="pre">HydraTransformer</span></code></a></dt><dd></dd>
+</dl>
+</div>
+<p class="rubric">Notes</p>
+<div class="table-wrapper docutils container" id="id3">
+<table class="docutils align-default" id="id3">
+<caption>
+<span class="caption-text">Capabilities</span>
+<a class="headerlink" href="#id3" title="Link to this table">¶</a>
+</caption>
+<tbody>
+<tr class="row-odd">
+<th class="stub"><p>Missing Values</p></th>
+<td><p>No</p></td>
+</tr>
+<tr class="row-even">
+<th class="stub"><p>Multithreading</p></th>
+<td><p>Yes</p></td>
+</tr>
+<tr class="row-odd">
+<th class="stub"><p>Inverse Transform</p></th>
+<td><p>No</p></td>
+</tr>
+<tr class="row-even">
+<th class="stub"><p>Univariate</p></th>
+<td><p>Yes</p></td>
+</tr>
+<tr class="row-odd">
+<th class="stub"><p>Multivariate</p></th>
+<td><p>Yes</p></td>
+</tr>
+<tr class="row-even">
+<th class="stub"><p>Unequal Length</p></th>
+<td><p>No</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Directly adapted from the original implementation
+<a class="reference external" href="https://github.com/angus924/minirocket">https://github.com/angus924/minirocket</a> with owner permission.</p>
+<p class="rubric">Examples</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">aeon.transformations.collection.convolution_based</span><span class="w"> </span><span class="kn">import</span> <span class="n">MiniRocket</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">aeon.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_unit_test</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">X_train</span><span class="p">,</span> <span class="n">y_train</span> <span class="o">=</span> <span class="n">load_unit_test</span><span class="p">(</span><span class="n">split</span><span class="o">=</span><span class="s2">"train"</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">X_test</span><span class="p">,</span> <span class="n">y_test</span> <span class="o">=</span> <span class="n">load_unit_test</span><span class="p">(</span><span class="n">split</span><span class="o">=</span><span class="s2">"test"</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">trf</span> <span class="o">=</span> <span class="n">MiniRocket</span><span class="p">(</span><span class="n">n_kernels</span><span class="o">=</span><span class="mi">512</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">trf</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">X_train</span><span class="p">)</span>
+<span class="go">MiniRocket(n_kernels=512)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">X_train</span> <span class="o">=</span> <span class="n">trf</span><span class="o">.</span><span class="n">transform</span><span class="p">(</span><span class="n">X_train</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">X_test</span> <span class="o">=</span> <span class="n">trf</span><span class="o">.</span><span class="n">transform</span><span class="p">(</span><span class="n">X_test</span><span class="p">)</span>
+</pre></div>
+</div>
+<p class="rubric">Methods</p>
+<div class="table-wrapper autosummary longtable docutils container">
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#aeon.transformations.collection.convolution_based.MiniRocket.clone" title="aeon.transformations.collection.convolution_based.MiniRocket.clone"><code class="xref py py-obj docutils literal notranslate"><span class="pre">clone</span></code></a>([random_state])</p></td>
+<td><p>Obtain a clone of the object with the same hyperparameters.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#aeon.transformations.collection.convolution_based.MiniRocket.fit" title="aeon.transformations.collection.convolution_based.MiniRocket.fit"><code class="xref py py-obj docutils literal notranslate"><span class="pre">fit</span></code></a>(X[, y])</p></td>
+<td><p>Fit transformer to X, optionally using y if supervised.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#aeon.transformations.collection.convolution_based.MiniRocket.fit_transform" title="aeon.transformations.collection.convolution_based.MiniRocket.fit_transform"><code class="xref py py-obj docutils literal notranslate"><span class="pre">fit_transform</span></code></a>(X[, y])</p></td>
+<td><p>Fit to data, then transform it.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#aeon.transformations.collection.convolution_based.MiniRocket.get_class_tag" title="aeon.transformations.collection.convolution_based.MiniRocket.get_class_tag"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_class_tag</span></code></a>(tag_name[, raise_error, ...])</p></td>
+<td><p>Get tag value from estimator class (only class tags).</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#aeon.transformations.collection.convolution_based.MiniRocket.get_class_tags" title="aeon.transformations.collection.convolution_based.MiniRocket.get_class_tags"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_class_tags</span></code></a>()</p></td>
+<td><p>Get class tags from estimator class and all its parent classes.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#aeon.transformations.collection.convolution_based.MiniRocket.get_fitted_params" title="aeon.transformations.collection.convolution_based.MiniRocket.get_fitted_params"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_fitted_params</span></code></a>([deep])</p></td>
+<td><p>Get fitted parameters.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#aeon.transformations.collection.convolution_based.MiniRocket.get_params" title="aeon.transformations.collection.convolution_based.MiniRocket.get_params"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_params</span></code></a>([deep])</p></td>
+<td><p>Get parameters for this estimator.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#aeon.transformations.collection.convolution_based.MiniRocket.get_tag" title="aeon.transformations.collection.convolution_based.MiniRocket.get_tag"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_tag</span></code></a>(tag_name[, raise_error, ...])</p></td>
+<td><p>Get tag value from estimator class.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#aeon.transformations.collection.convolution_based.MiniRocket.get_tags" title="aeon.transformations.collection.convolution_based.MiniRocket.get_tags"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_tags</span></code></a>()</p></td>
+<td><p>Get tags from estimator.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#aeon.transformations.collection.convolution_based.MiniRocket.reset" title="aeon.transformations.collection.convolution_based.MiniRocket.reset"><code class="xref py py-obj docutils literal notranslate"><span class="pre">reset</span></code></a>([keep])</p></td>
+<td><p>Reset the object to a clean post-init state.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#aeon.transformations.collection.convolution_based.MiniRocket.set_params" title="aeon.transformations.collection.convolution_based.MiniRocket.set_params"><code class="xref py py-obj docutils literal notranslate"><span class="pre">set_params</span></code></a>(**params)</p></td>
+<td><p>Set the parameters of this estimator.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#aeon.transformations.collection.convolution_based.MiniRocket.set_tags" title="aeon.transformations.collection.convolution_based.MiniRocket.set_tags"><code class="xref py py-obj docutils literal notranslate"><span class="pre">set_tags</span></code></a>(**tag_dict)</p></td>
+<td><p>Set dynamic tags to given values.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#aeon.transformations.collection.convolution_based.MiniRocket.transform" title="aeon.transformations.collection.convolution_based.MiniRocket.transform"><code class="xref py py-obj docutils literal notranslate"><span class="pre">transform</span></code></a>(X[, y])</p></td>
+<td><p>Transform X and return a transformed version.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<dl class="py method">
+<dt class="sig sig-object py" id="aeon.transformations.collection.convolution_based.MiniRocket.clone">
+<span class="sig-name descname"><span class="pre">clone</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">random_state</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/aeon-toolkit/aeon/blob/v1.6.0/aeon/base/_base.py#L159-L187"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#aeon.transformations.collection.convolution_based.MiniRocket.clone" title="Link to this definition">¶</a></dt>
+<dd><p>Obtain a clone of the object with the same hyperparameters.</p>
+<p>A clone is a different object without shared references, in post-init state.
+This function is equivalent to returning <code class="docutils literal notranslate"><span class="pre">sklearn.clone</span></code> of <code class="docutils literal notranslate"><span class="pre">self</span></code>.
+Equal in value to <code class="docutils literal notranslate"><span class="pre">type(self)(**self.get_params(deep=False))</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><dl class="simple">
+<dt><strong>random_state</strong><span class="classifier">int, RandomState instance, or None, default=None</span></dt><dd><p>Sets the random state of the clone. If <code class="docutils literal notranslate"><span class="pre">None</span></code>, the random state is not
+set.
+If <code class="docutils literal notranslate"><span class="pre">int</span></code>, <code class="docutils literal notranslate"><span class="pre">random_state</span></code> is the seed used by the random number
+generator.
+If <code class="docutils literal notranslate"><span class="pre">RandomState</span></code> instance, <code class="docutils literal notranslate"><span class="pre">random_state</span></code> is the random number
+generator.</p>
+</dd>
+</dl>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><dl class="simple">
+<dt><strong>estimator</strong><span class="classifier">object</span></dt><dd><p>Instance of <code class="docutils literal notranslate"><span class="pre">type(self)</span></code>, clone of self (see above)</p>
+</dd>
+</dl>
+</dd>
+</dl>
+</dd></dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="aeon.transformations.collection.convolution_based.MiniRocket.fit">
+<span class="sig-name descname"><span class="pre">fit</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">X</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">y</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/aeon-toolkit/aeon/blob/v1.6.0/aeon/transformations/collection/base.py#L48-L101"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#aeon.transformations.collection.convolution_based.MiniRocket.fit" title="Link to this definition">¶</a></dt>
+<dd><p>Fit transformer to X, optionally using y if supervised.</p>
+<p>Writes to self:
+- is_fitted : flag is set to True.
+- model attributes (ending in “_”) : dependent on estimator</p>
+<dl class="field-list">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><dl>
+<dt><strong>X</strong><span class="classifier">np.ndarray or list</span></dt><dd><p>Data to fit transform to, of valid collection type. Input data,
+any number of channels, equal length series of shape <code class="docutils literal notranslate"><span class="pre">(</span>
+<span class="pre">n_cases,</span> <span class="pre">n_channels,</span> <span class="pre">n_timepoints)</span></code> or list of numpy arrays (number
+of channels, series length) of shape <code class="docutils literal notranslate"><span class="pre">[n_cases]</span></code>, 2D np.array
+<code class="docutils literal notranslate"><span class="pre">(n_channels,</span> <span class="pre">n_timepoints_i)</span></code>, where <code class="docutils literal notranslate"><span class="pre">n_timepoints_i</span></code> is length of
+series <code class="docutils literal notranslate"><span class="pre">i</span></code>. Other types are allowed and converted into one of the above.</p>
+<p>Different estimators have different capabilities to handle different
+types of input. If <code class="docutils literal notranslate"><span class="pre">self.get_tag("capability:multivariate")</span></code> is False,
+they cannot handle multivariate series. If <code class="docutils literal notranslate"><span class="pre">self.get_tag(</span>
+<span class="pre">"capability:unequal_length")</span></code> is False, they cannot handle unequal
+length input. In both situations, a <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> is raised if X has a
+characteristic that the estimator does not have the capability to handle.</p>
+</dd>
+<dt><strong>y</strong><span class="classifier">np.ndarray, default=None</span></dt><dd><p>1D np.array of float or str, of shape <code class="docutils literal notranslate"><span class="pre">(n_cases)</span></code> - class labels
+(ground truth) for fitting indices corresponding to instance indices in X.
+If None, no labels are used in fitting.</p>
+</dd>
+</dl>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><dl class="simple">
+<dt><strong>self</strong><span class="classifier">a fitted instance of the estimator</span></dt><dd></dd>
+</dl>
+</dd>
+</dl>
+</dd></dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="aeon.transformations.collection.convolution_based.MiniRocket.fit_transform">
+<span class="sig-name descname"><span class="pre">fit_transform</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">X</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">y</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/aeon-toolkit/aeon/blob/v1.6.0/aeon/transformations/collection/base.py#L155-L209"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#aeon.transformations.collection.convolution_based.MiniRocket.fit_transform" title="Link to this definition">¶</a></dt>
+<dd><p>Fit to data, then transform it.</p>
+<p>Fits the transformer to X and y and returns a transformed version of X.</p>
+<dl class="simple">
+<dt>State change:</dt><dd><p>Changes state to “fitted”.</p>
+</dd>
+</dl>
+<p>Writes to self:
+_is_fitted : flag is set to True.
+model attributes (ending in “_”) : dependent on estimator.</p>
+<dl class="field-list">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><dl>
+<dt><strong>X</strong><span class="classifier">np.ndarray or list</span></dt><dd><p>Data to fit transform to, of valid collection type. Input data,
+any number of channels, equal length series of shape <code class="docutils literal notranslate"><span class="pre">(</span>
+<span class="pre">n_cases,</span> <span class="pre">n_channels,</span> <span class="pre">n_timepoints)</span></code> or list of numpy arrays (number
+of channels, series length) of shape <code class="docutils literal notranslate"><span class="pre">[n_cases]</span></code>, 2D np.array
+<code class="docutils literal notranslate"><span class="pre">(n_channels,</span> <span class="pre">n_timepoints_i)</span></code>, where <code class="docutils literal notranslate"><span class="pre">n_timepoints_i</span></code> is length of
+series <code class="docutils literal notranslate"><span class="pre">i</span></code>. Other types are allowed and converted into one of the above.</p>
+<p>Different estimators have different capabilities to handle different
+types of input. If <code class="docutils literal notranslate"><span class="pre">self.get_tag("capability:multivariate")</span></code> is False,
+they cannot handle multivariate series. If <code class="docutils literal notranslate"><span class="pre">self.get_tag(</span>
+<span class="pre">"capability:unequal_length")</span></code> is False, they cannot handle unequal
+length input. In both situations, a <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> is raised if X has a
+characteristic that the estimator does not have the capability to handle.</p>
+</dd>
+<dt><strong>y</strong><span class="classifier">np.ndarray, default=None</span></dt><dd><p>1D np.array of float or str, of shape <code class="docutils literal notranslate"><span class="pre">(n_cases)</span></code> - class labels
+(ground truth) for fitting indices corresponding to instance indices in X.
+If None, no labels are used in fitting.</p>
+</dd>
+</dl>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><dl class="simple">
+<dt>transformed version of X</dt><dd></dd>
+</dl>
+</dd>
+</dl>
+</dd></dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="aeon.transformations.collection.convolution_based.MiniRocket.get_class_tag">
+<span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">get_class_tag</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tag_name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">raise_error</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tag_value_default</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/aeon-toolkit/aeon/blob/v1.6.0/aeon/base/_base.py#L214-L259"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#aeon.transformations.collection.convolution_based.MiniRocket.get_class_tag" title="Link to this definition">¶</a></dt>
+<dd><p>Get tag value from estimator class (only class tags).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><dl class="simple">
+<dt><strong>tag_name</strong><span class="classifier">str</span></dt><dd><p>Name of tag value.</p>
+</dd>
+<dt><strong>raise_error</strong><span class="classifier">bool, default=True</span></dt><dd><p>Whether a <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> is raised when the tag is not found.</p>
+</dd>
+<dt><strong>tag_value_default</strong><span class="classifier">any type, default=None</span></dt><dd><p>Default/fallback value if tag is not found and error is not raised.</p>
+</dd>
+</dl>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><dl class="simple">
+<dt>tag_value</dt><dd><p>Value of the <code class="docutils literal notranslate"><span class="pre">tag_name</span></code> tag in cls.
+If not found, returns an error if <code class="docutils literal notranslate"><span class="pre">raise_error</span></code> is <code class="docutils literal notranslate"><span class="pre">True</span></code>, otherwise it
+returns <code class="docutils literal notranslate"><span class="pre">tag_value_default</span></code>.</p>
+</dd>
+</dl>
+</dd>
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><dl class="simple">
+<dt>ValueError</dt><dd><p>if <code class="docutils literal notranslate"><span class="pre">raise_error</span></code> is <code class="docutils literal notranslate"><span class="pre">True</span></code> and <code class="docutils literal notranslate"><span class="pre">tag_name</span></code> is not in
+<code class="docutils literal notranslate"><span class="pre">self.get_tags().keys()</span></code></p>
+</dd>
+</dl>
+</dd>
+</dl>
+<p class="rubric">Examples</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">aeon.classification</span><span class="w"> </span><span class="kn">import</span> <span class="n">DummyClassifier</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">DummyClassifier</span><span class="o">.</span><span class="n">get_class_tag</span><span class="p">(</span><span class="s2">"capability:multivariate"</span><span class="p">)</span>
+<span class="go">True</span>
+</pre></div>
+</div>
+</dd></dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="aeon.transformations.collection.convolution_based.MiniRocket.get_class_tags">
+<span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">get_class_tags</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/aeon-toolkit/aeon/blob/v1.6.0/aeon/base/_base.py#L189-L212"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#aeon.transformations.collection.convolution_based.MiniRocket.get_class_tags" title="Link to this definition">¶</a></dt>
+<dd><p>Get class tags from estimator class and all its parent classes.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><dl class="simple">
+<dt><strong>collected_tags</strong><span class="classifier">dict</span></dt><dd><p>Dictionary of tag name and tag value pairs.
+Collected from <code class="docutils literal notranslate"><span class="pre">_tags</span></code> class attribute via nested inheritance.
+These are not overridden by dynamic tags set by <code class="docutils literal notranslate"><span class="pre">set_tags</span></code> or class
+<code class="docutils literal notranslate"><span class="pre">__init__</span></code> calls.</p>
+</dd>
+</dl>
+</dd>
+</dl>
+</dd></dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="aeon.transformations.collection.convolution_based.MiniRocket.get_fitted_params">
+<span class="sig-name descname"><span class="pre">get_fitted_params</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">deep</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/aeon-toolkit/aeon/blob/v1.6.0/aeon/base/_base.py#L340-L358"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#aeon.transformations.collection.convolution_based.MiniRocket.get_fitted_params" title="Link to this definition">¶</a></dt>
+<dd><p>Get fitted parameters.</p>
+<dl class="simple">
+<dt>State required:</dt><dd><p>Requires state to be “fitted”.</p>
+</dd>
+</dl>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><dl class="simple">
+<dt><strong>deep</strong><span class="classifier">bool, default=True</span></dt><dd><p>If <code class="docutils literal notranslate"><span class="pre">True</span></code>, will return the fitted parameters for this estimator and
+contained subobjects that are estimators.</p>
+</dd>
+</dl>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><dl class="simple">
+<dt><strong>fitted_params</strong><span class="classifier">dict</span></dt><dd><p>Fitted parameter names mapped to their values.</p>
+</dd>
+</dl>
+</dd>
+</dl>
+</dd></dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="aeon.transformations.collection.convolution_based.MiniRocket.get_params">
+<span class="sig-name descname"><span class="pre">get_params</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">deep</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#aeon.transformations.collection.convolution_based.MiniRocket.get_params" title="Link to this definition">¶</a></dt>
+<dd><p>Get parameters for this estimator.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><dl class="simple">
+<dt><strong>deep</strong><span class="classifier">bool, default=True</span></dt><dd><p>If True, will return the parameters for this estimator and
+contained subobjects that are estimators.</p>
+</dd>
+</dl>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><dl class="simple">
+<dt><strong>params</strong><span class="classifier">dict</span></dt><dd><p>Parameter names mapped to their values.</p>
+</dd>
+</dl>
+</dd>
+</dl>
+</dd></dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="aeon.transformations.collection.convolution_based.MiniRocket.get_tag">
+<span class="sig-name descname"><span class="pre">get_tag</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tag_name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">raise_error</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tag_value_default</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/aeon-toolkit/aeon/blob/v1.6.0/aeon/base/_base.py#L278-L320"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#aeon.transformations.collection.convolution_based.MiniRocket.get_tag" title="Link to this definition">¶</a></dt>
+<dd><p>Get tag value from estimator class.</p>
+<p>Includes dynamic and overridden tags.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><dl class="simple">
+<dt><strong>tag_name</strong><span class="classifier">str</span></dt><dd><p>Name of tag to be retrieved.</p>
+</dd>
+<dt><strong>raise_error</strong><span class="classifier">bool, default=True</span></dt><dd><p>Whether a <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> is raised when the tag is not found.</p>
+</dd>
+<dt><strong>tag_value_default</strong><span class="classifier">any type, default=None</span></dt><dd><p>Default/fallback value if tag is not found and error is not raised.</p>
+</dd>
+</dl>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><dl class="simple">
+<dt>tag_value</dt><dd><p>Value of the <code class="docutils literal notranslate"><span class="pre">tag_name</span></code> tag in self.
+If not found, returns an error if <code class="docutils literal notranslate"><span class="pre">raise_error</span></code> is <code class="docutils literal notranslate"><span class="pre">True</span></code>, otherwise it
+returns <code class="docutils literal notranslate"><span class="pre">tag_value_default</span></code>.</p>
+</dd>
+</dl>
+</dd>
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><dl class="simple">
+<dt>ValueError</dt><dd><p>if raise_error is <code class="docutils literal notranslate"><span class="pre">True</span></code> and <code class="docutils literal notranslate"><span class="pre">tag_name</span></code> is not in
+<code class="docutils literal notranslate"><span class="pre">self.get_tags().keys()</span></code></p>
+</dd>
+</dl>
+</dd>
+</dl>
+<p class="rubric">Examples</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">aeon.classification</span><span class="w"> </span><span class="kn">import</span> <span class="n">DummyClassifier</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">d</span> <span class="o">=</span> <span class="n">DummyClassifier</span><span class="p">()</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">d</span><span class="o">.</span><span class="n">get_tag</span><span class="p">(</span><span class="s2">"capability:multivariate"</span><span class="p">)</span>
+<span class="go">True</span>
+</pre></div>
+</div>
+</dd></dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="aeon.transformations.collection.convolution_based.MiniRocket.get_tags">
+<span class="sig-name descname"><span class="pre">get_tags</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/aeon-toolkit/aeon/blob/v1.6.0/aeon/base/_base.py#L261-L276"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#aeon.transformations.collection.convolution_based.MiniRocket.get_tags" title="Link to this definition">¶</a></dt>
+<dd><p>Get tags from estimator.</p>
+<p>Includes dynamic and overridden tags.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><dl class="simple">
+<dt><strong>collected_tags</strong><span class="classifier">dict</span></dt><dd><p>Dictionary of tag name and tag value pairs.
+Collected from <code class="docutils literal notranslate"><span class="pre">_tags</span></code> class attribute via nested inheritance and
+then any overridden and new tags from <code class="docutils literal notranslate"><span class="pre">__init__</span></code> or <code class="docutils literal notranslate"><span class="pre">set_tags</span></code>.</p>
+</dd>
+</dl>
+</dd>
+</dl>
+</dd></dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="aeon.transformations.collection.convolution_based.MiniRocket.reset">
+<span class="sig-name descname"><span class="pre">reset</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">keep</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/aeon-toolkit/aeon/blob/v1.6.0/aeon/base/_base.py#L90-L157"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#aeon.transformations.collection.convolution_based.MiniRocket.reset" title="Link to this definition">¶</a></dt>
+<dd><p>Reset the object to a clean post-init state.</p>
+<p>After a <code class="docutils literal notranslate"><span class="pre">self.reset()</span></code> call, <code class="docutils literal notranslate"><span class="pre">self</span></code> is equal or similar in value to
+<code class="docutils literal notranslate"><span class="pre">type(self)(**self.get_params(deep=False))</span></code>, assuming no other attributes
+were kept using <code class="docutils literal notranslate"><span class="pre">keep</span></code>.</p>
+<dl>
+<dt>Detailed behaviour:</dt><dd><dl class="simple">
+<dt>removes any object attributes, except:</dt><dd><p>hyper-parameters (arguments of <code class="docutils literal notranslate"><span class="pre">__init__</span></code>)
+object attributes containing double-underscores, i.e., the string “__”</p>
+</dd>
+</dl>
+<p>runs <code class="docutils literal notranslate"><span class="pre">__init__</span></code> with current values of hyperparameters (result of
+<code class="docutils literal notranslate"><span class="pre">get_params</span></code>)</p>
+</dd>
+<dt>Not affected by the reset are:</dt><dd><p>object attributes containing double-underscores
+class and object methods, class attributes
+any attributes specified in the <code class="docutils literal notranslate"><span class="pre">keep</span></code> argument
+temporary callback context attached by scikit-learn</p>
+</dd>
+</dl>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><dl class="simple">
+<dt><strong>keep</strong><span class="classifier">None, str, or list of str, default=None</span></dt><dd><p>If <code class="docutils literal notranslate"><span class="pre">None</span></code>, all attributes are removed except hyperparameters.
+If <code class="docutils literal notranslate"><span class="pre">str</span></code>, only the attribute with this name is kept.
+If <code class="docutils literal notranslate"><span class="pre">list</span></code> of <code class="docutils literal notranslate"><span class="pre">str</span></code>, only the attributes with these names are kept.</p>
+</dd>
+</dl>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><dl class="simple">
+<dt><strong>self</strong><span class="classifier">object</span></dt><dd><p>Reference to self.</p>
+</dd>
+</dl>
+</dd>
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><dl class="simple">
+<dt>TypeError</dt><dd><p>If ‘keep’ is not a string or a list of strings.</p>
+</dd>
+</dl>
+</dd>
+</dl>
+</dd></dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="aeon.transformations.collection.convolution_based.MiniRocket.set_params">
+<span class="sig-name descname"><span class="pre">set_params</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#aeon.transformations.collection.convolution_based.MiniRocket.set_params" title="Link to this definition">¶</a></dt>
+<dd><p>Set the parameters of this estimator.</p>
+<p>The method works on simple estimators as well as on nested objects
+(such as <a class="reference external" href="https://scikit-learn.org/stable/modules/generated/sklearn.pipeline.Pipeline.html#sklearn.pipeline.Pipeline" title="(in scikit-learn v1.9)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Pipeline</span></code></a>). The latter have
+parameters of the form <code class="docutils literal notranslate"><span class="pre">&lt;component&gt;__&lt;parameter&gt;</span></code> so that it’s
+possible to update each component of a nested object.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><dl class="simple">
+<dt><strong>**params</strong><span class="classifier">dict</span></dt><dd><p>Estimator parameters.</p>
+</dd>
+</dl>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><dl class="simple">
+<dt><strong>self</strong><span class="classifier">estimator instance</span></dt><dd><p>Estimator instance.</p>
+</dd>
+</dl>
+</dd>
+</dl>
+</dd></dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="aeon.transformations.collection.convolution_based.MiniRocket.set_tags">
+<span class="sig-name descname"><span class="pre">set_tags</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">tag_dict</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/aeon-toolkit/aeon/blob/v1.6.0/aeon/base/_base.py#L322-L338"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#aeon.transformations.collection.convolution_based.MiniRocket.set_tags" title="Link to this definition">¶</a></dt>
+<dd><p>Set dynamic tags to given values.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><dl class="simple">
+<dt><strong>**tag_dict</strong><span class="classifier">dict</span></dt><dd><p>Dictionary of tag name and tag value pairs.</p>
+</dd>
+</dl>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><dl class="simple">
+<dt><strong>self</strong><span class="classifier">object</span></dt><dd><p>Reference to <code class="docutils literal notranslate"><span class="pre">self</span></code>.</p>
+</dd>
+</dl>
+</dd>
+</dl>
+</dd></dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="aeon.transformations.collection.convolution_based.MiniRocket.transform">
+<span class="sig-name descname"><span class="pre">transform</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">X</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">y</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/aeon-toolkit/aeon/blob/v1.6.0/aeon/transformations/collection/base.py#L103-L153"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#aeon.transformations.collection.convolution_based.MiniRocket.transform" title="Link to this definition">¶</a></dt>
+<dd><p>Transform X and return a transformed version.</p>
+<dl class="simple">
+<dt>State required:</dt><dd><p>Requires state to be “fitted”.</p>
+</dd>
+</dl>
+<p>Accesses in self:
+_is_fitted : must be True
+fitted model attributes (ending in “_”) : must be set, accessed by _transform</p>
+<dl class="field-list">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><dl>
+<dt><strong>X</strong><span class="classifier">np.ndarray or list</span></dt><dd><p>Data to fit transform to, of valid collection type. Input data,
+any number of channels, equal length series of shape <code class="docutils literal notranslate"><span class="pre">(</span>
+<span class="pre">n_cases,</span> <span class="pre">n_channels,</span> <span class="pre">n_timepoints)</span></code> or list of numpy arrays (number
+of channels, series length) of shape <code class="docutils literal notranslate"><span class="pre">[n_cases]</span></code>, 2D np.array
+<code class="docutils literal notranslate"><span class="pre">(n_channels,</span> <span class="pre">n_timepoints_i)</span></code>, where <code class="docutils literal notranslate"><span class="pre">n_timepoints_i</span></code> is length of
+series <code class="docutils literal notranslate"><span class="pre">i</span></code>. Other types are allowed and converted into one of the above.</p>
+<p>Different estimators have different capabilities to handle different
+types of input. If <code class="docutils literal notranslate"><span class="pre">self.get_tag("capability:multivariate")</span></code> is False,
+they cannot handle multivariate series. If <code class="docutils literal notranslate"><span class="pre">self.get_tag(</span>
+<span class="pre">"capability:unequal_length")</span></code> is False, they cannot handle unequal
+length input. In both situations, a <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> is raised if X has a
+characteristic that the estimator does not have the capability to handle.</p>
+</dd>
+<dt><strong>y</strong><span class="classifier">np.ndarray, default=None</span></dt><dd><p>1D np.array of float or str, of shape <code class="docutils literal notranslate"><span class="pre">(n_cases)</span></code> - class labels
+(ground truth) for fitting indices corresponding to instance indices in X.
+If None, no labels are used in fitting.</p>
+</dd>
+</dl>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><dl class="simple">
+<dt>transformed version of X</dt><dd></dd>
+</dl>
+</dd>
+</dl>
+</dd></dl>
+</dd></dl>
+<section id="gallery-examples">
+<h2>Gallery Examples<a class="headerlink" href="#gallery-examples" title="Link to this heading">¶</a></h2>
+<div class="aeon-mini-gallery">
+<a class="aeon-mini-card" href="https://www.aeon-toolkit.org/en/stable/examples/transformations/minirocket.html">
+<div class="aeon-mini-image">
+<img alt="Minirocket" loading="lazy" src="https://www.aeon-toolkit.org/en/stable/_images/mini_rocket.png"/>
+</div>
+<div class="aeon-mini-title">
+                        Minirocket
+                    </div>
+</a>
+</div></section>
+</section>
+</article></main>
+</body>
+</html>

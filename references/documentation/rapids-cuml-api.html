@@ -1,0 +1,892 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NVIDIA RAPIDS, API cuML</title>
+<style>
+body { font: 16px/1.6 system-ui, sans-serif; color: #202630; margin: 20px auto; max-width: 76rem; padding: 0 1.25rem 3rem; }
+a { color: #185493; }
+header.archive { padding: .5rem 1rem; border: 1px solid #ccd5dc; background: #f5f8fa; margin-bottom: 2rem; }
+img, video, svg { max-width: 100%; }
+pre { background: #f5f8fa; overflow: auto; padding: .8rem; }
+table { display: block; max-width: 100%; overflow: auto; border-collapse: collapse; }
+td, th { text-align: left; vertical-align: top; border: 1px solid #ccd5dc; padding: .35rem .65rem; }
+</style>
+</head>
+<body>
+<header class="archive" lang="fr">
+<p>Copie locale du contenu consulté le 10 décembre 2026.
+<a href="https://docs.nvidia.com/cuml/latest/api/">Source citée</a>.
+<a href="https://docs.nvidia.com/cuml/latest/api/">Page archivée</a>.
+<a href="../README.md">Index des références</a>.</p>
+</header>
+<main class="bd-main" id="main-content" role="main">
+<div class="bd-content">
+<div class="bd-article-container">
+<div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+<div class="header-article-items__start">
+<div class="header-article-item">
+<nav aria-label="Breadcrumb" class="d-print-none">
+<ul class="bd-breadcrumbs">
+<li class="breadcrumb-item breadcrumb-home">
+<a aria-label="Home" class="nav-link" href="https://docs.nvidia.com/cuml/latest/">
+<i class="fa-solid fa-house"></i>
+</a>
+</li>
+<li aria-current="page" class="breadcrumb-item active"><span class="ellipsis">API Reference</span></li>
+</ul>
+</nav>
+</div>
+</div>
+<div class="header-article-items__end">
+<div class="header-article-item">
+<div class="header-article-item">
+<div class="d-flex justify-content-end w-100">
+<a href="https://surveys.hotjar.com/4904bf71-6484-47a7-83ff-4715cceabdb5" id="openPopupButton">Is this page helpful?</a>
+</div>
+</div></div>
+</div>
+</div>
+</div>
+<div id="searchbox"></div>
+<article class="bd-article">
+<section id="api-reference">
+<span id="api-ref"></span><h1>API Reference<a class="headerlink" href="#api-reference" title="Link to this heading">#</a></h1>
+<p>This is the class and function reference of cuML. Please refer to the
+<a class="reference internal" href="https://docs.nvidia.com/cuml/latest/user_guide/"><span class="doc">User Guide</span></a> for further details, as the raw specifications
+of classes and functions may not be enough to give full guidelines on their
+use.</p>
+<div class="toctree-wrapper compound">
+</div>
+<section id="module-configuration">
+<h2>Module Configuration<a class="headerlink" href="#module-configuration" title="Link to this heading">#</a></h2>
+<section id="output-data-type-configuration">
+<h3>Output Data Type Configuration<a class="headerlink" href="#output-data-type-configuration" title="Link to this heading">#</a></h3>
+<div class="pst-scrollable-table-container"><table class="table">
+<colgroup>
+<col/>
+<col/>
+<col/>
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Object</p></th>
+<th class="head"><p>Description</p></th>
+<th class="head"><p>Module</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.set_global_output_type/#cuml.set_global_output_type" title="cuml.set_global_output_type"><code class="xref py py-obj docutils literal notranslate"><span class="pre">set_global_output_type</span></code></a></p></td>
+<td><p>Set global output type for cuML estimators.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml/#module-cuml" title="cuml"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.using_output_type/#cuml.using_output_type" title="cuml.using_output_type"><code class="xref py py-obj docutils literal notranslate"><span class="pre">using_output_type</span></code></a></p></td>
+<td><p>Context manager to temporarily set output type.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml/#module-cuml" title="cuml"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml</span></code></a></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+</section>
+<section id="preprocessing-metrics-and-utilities">
+<h2>Preprocessing, Metrics, and Utilities<a class="headerlink" href="#preprocessing-metrics-and-utilities" title="Link to this heading">#</a></h2>
+<section id="model-selection-and-data-splitting">
+<h3>Model Selection and Data Splitting<a class="headerlink" href="#model-selection-and-data-splitting" title="Link to this heading">#</a></h3>
+<div class="pst-scrollable-table-container"><table class="table">
+<colgroup>
+<col/>
+<col/>
+<col/>
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Object</p></th>
+<th class="head"><p>Description</p></th>
+<th class="head"><p>Module</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.model_selection.KFold/#cuml.model_selection.KFold" title="cuml.model_selection.KFold"><code class="xref py py-obj docutils literal notranslate"><span class="pre">KFold</span></code></a></p></td>
+<td><p>K-Fold cross-validator.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.model_selection/#module-cuml.model_selection" title="cuml.model_selection"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.model_selection</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.model_selection.train_test_split/#cuml.model_selection.train_test_split" title="cuml.model_selection.train_test_split"><code class="xref py py-obj docutils literal notranslate"><span class="pre">train_test_split</span></code></a></p></td>
+<td><p>Split arrays into random train and test subsets.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.model_selection/#module-cuml.model_selection" title="cuml.model_selection"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.model_selection</span></code></a></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="feature-and-label-encoding-single-gpu">
+<h3>Feature and Label Encoding (Single-GPU)<a class="headerlink" href="#feature-and-label-encoding-single-gpu" title="Link to this heading">#</a></h3>
+<div class="pst-scrollable-table-container"><table class="table">
+<colgroup>
+<col/>
+<col/>
+<col/>
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Object</p></th>
+<th class="head"><p>Description</p></th>
+<th class="head"><p>Module</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.preprocessing.LabelBinarizer/#cuml.preprocessing.LabelBinarizer" title="cuml.preprocessing.LabelBinarizer"><code class="xref py py-obj docutils literal notranslate"><span class="pre">LabelBinarizer</span></code></a></p></td>
+<td><p>Binarize labels in a one-vs-all fashion.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.preprocessing/#module-cuml.preprocessing" title="cuml.preprocessing"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.preprocessing</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.preprocessing.LabelEncoder/#cuml.preprocessing.LabelEncoder" title="cuml.preprocessing.LabelEncoder"><code class="xref py py-obj docutils literal notranslate"><span class="pre">LabelEncoder</span></code></a></p></td>
+<td><p>Encode target labels with value between 0 and n_classes-1.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.preprocessing/#module-cuml.preprocessing" title="cuml.preprocessing"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.preprocessing</span></code></a></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.preprocessing.OneHotEncoder/#cuml.preprocessing.OneHotEncoder" title="cuml.preprocessing.OneHotEncoder"><code class="xref py py-obj docutils literal notranslate"><span class="pre">OneHotEncoder</span></code></a></p></td>
+<td><p>Encode categorical features as a one-hot numeric array.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.preprocessing/#module-cuml.preprocessing" title="cuml.preprocessing"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.preprocessing</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.preprocessing.OrdinalEncoder/#cuml.preprocessing.OrdinalEncoder" title="cuml.preprocessing.OrdinalEncoder"><code class="xref py py-obj docutils literal notranslate"><span class="pre">OrdinalEncoder</span></code></a></p></td>
+<td><p>Encode categorical features as an integer array.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.preprocessing/#module-cuml.preprocessing" title="cuml.preprocessing"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.preprocessing</span></code></a></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.preprocessing.TargetEncoder/#cuml.preprocessing.TargetEncoder" title="cuml.preprocessing.TargetEncoder"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TargetEncoder</span></code></a></p></td>
+<td><p>Target Encoder for regression and classification targets.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.preprocessing/#module-cuml.preprocessing" title="cuml.preprocessing"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.preprocessing</span></code></a></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="feature-scaling-and-normalization-single-gpu">
+<h3>Feature Scaling and Normalization (Single-GPU)<a class="headerlink" href="#feature-scaling-and-normalization-single-gpu" title="Link to this heading">#</a></h3>
+<div class="pst-scrollable-table-container"><table class="table">
+<colgroup>
+<col/>
+<col/>
+<col/>
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Object</p></th>
+<th class="head"><p>Description</p></th>
+<th class="head"><p>Module</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.preprocessing.Binarizer/#cuml.preprocessing.Binarizer" title="cuml.preprocessing.Binarizer"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Binarizer</span></code></a></p></td>
+<td><p>Binarize data according to a threshold.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.preprocessing/#module-cuml.preprocessing" title="cuml.preprocessing"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.preprocessing</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.preprocessing.KBinsDiscretizer/#cuml.preprocessing.KBinsDiscretizer" title="cuml.preprocessing.KBinsDiscretizer"><code class="xref py py-obj docutils literal notranslate"><span class="pre">KBinsDiscretizer</span></code></a></p></td>
+<td><p>Bin continuous data into intervals.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.preprocessing/#module-cuml.preprocessing" title="cuml.preprocessing"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.preprocessing</span></code></a></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.preprocessing.KernelCenterer/#cuml.preprocessing.KernelCenterer" title="cuml.preprocessing.KernelCenterer"><code class="xref py py-obj docutils literal notranslate"><span class="pre">KernelCenterer</span></code></a></p></td>
+<td><p>Center a kernel matrix.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.preprocessing/#module-cuml.preprocessing" title="cuml.preprocessing"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.preprocessing</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.preprocessing.MaxAbsScaler/#cuml.preprocessing.MaxAbsScaler" title="cuml.preprocessing.MaxAbsScaler"><code class="xref py py-obj docutils literal notranslate"><span class="pre">MaxAbsScaler</span></code></a></p></td>
+<td><p>Scale each feature by its maximum absolute value.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.preprocessing/#module-cuml.preprocessing" title="cuml.preprocessing"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.preprocessing</span></code></a></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.preprocessing.MinMaxScaler/#cuml.preprocessing.MinMaxScaler" title="cuml.preprocessing.MinMaxScaler"><code class="xref py py-obj docutils literal notranslate"><span class="pre">MinMaxScaler</span></code></a></p></td>
+<td><p>Transform features by scaling each feature to a given range.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.preprocessing/#module-cuml.preprocessing" title="cuml.preprocessing"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.preprocessing</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.preprocessing.Normalizer/#cuml.preprocessing.Normalizer" title="cuml.preprocessing.Normalizer"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Normalizer</span></code></a></p></td>
+<td><p>Normalize samples individually to unit norm.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.preprocessing/#module-cuml.preprocessing" title="cuml.preprocessing"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.preprocessing</span></code></a></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.preprocessing.PowerTransformer/#cuml.preprocessing.PowerTransformer" title="cuml.preprocessing.PowerTransformer"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PowerTransformer</span></code></a></p></td>
+<td><p>Apply a power transform featurewise to make data more Gaussian-like.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.preprocessing/#module-cuml.preprocessing" title="cuml.preprocessing"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.preprocessing</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.preprocessing.QuantileTransformer/#cuml.preprocessing.QuantileTransformer" title="cuml.preprocessing.QuantileTransformer"><code class="xref py py-obj docutils literal notranslate"><span class="pre">QuantileTransformer</span></code></a></p></td>
+<td><p>Transform features using quantiles information.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.preprocessing/#module-cuml.preprocessing" title="cuml.preprocessing"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.preprocessing</span></code></a></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.preprocessing.RobustScaler/#cuml.preprocessing.RobustScaler" title="cuml.preprocessing.RobustScaler"><code class="xref py py-obj docutils literal notranslate"><span class="pre">RobustScaler</span></code></a></p></td>
+<td><p>Scale features using statistics that are robust to outliers.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.preprocessing/#module-cuml.preprocessing" title="cuml.preprocessing"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.preprocessing</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.preprocessing.StandardScaler/#cuml.preprocessing.StandardScaler" title="cuml.preprocessing.StandardScaler"><code class="xref py py-obj docutils literal notranslate"><span class="pre">StandardScaler</span></code></a></p></td>
+<td><p>Standardize features by removing the mean and scaling to unit variance.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.preprocessing/#module-cuml.preprocessing" title="cuml.preprocessing"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.preprocessing</span></code></a></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="other-preprocessing-methods-single-gpu">
+<h3>Other preprocessing methods (Single-GPU)<a class="headerlink" href="#other-preprocessing-methods-single-gpu" title="Link to this heading">#</a></h3>
+<div class="pst-scrollable-table-container"><table class="table">
+<colgroup>
+<col/>
+<col/>
+<col/>
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Object</p></th>
+<th class="head"><p>Description</p></th>
+<th class="head"><p>Module</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.compose.ColumnTransformer/#cuml.compose.ColumnTransformer" title="cuml.compose.ColumnTransformer"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ColumnTransformer</span></code></a></p></td>
+<td><p>Applies transformers to columns of an array or DataFrame.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.compose/#module-cuml.compose" title="cuml.compose"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.compose</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.preprocessing.FunctionTransformer/#cuml.preprocessing.FunctionTransformer" title="cuml.preprocessing.FunctionTransformer"><code class="xref py py-obj docutils literal notranslate"><span class="pre">FunctionTransformer</span></code></a></p></td>
+<td><p>Construct a transformer from an arbitrary callable.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.preprocessing/#module-cuml.preprocessing" title="cuml.preprocessing"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.preprocessing</span></code></a></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.preprocessing.MissingIndicator/#cuml.preprocessing.MissingIndicator" title="cuml.preprocessing.MissingIndicator"><code class="xref py py-obj docutils literal notranslate"><span class="pre">MissingIndicator</span></code></a></p></td>
+<td><p>Binary indicators for missing values.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.preprocessing/#module-cuml.preprocessing" title="cuml.preprocessing"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.preprocessing</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.preprocessing.PolynomialFeatures/#cuml.preprocessing.PolynomialFeatures" title="cuml.preprocessing.PolynomialFeatures"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PolynomialFeatures</span></code></a></p></td>
+<td><p>Generate polynomial and interaction features.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.preprocessing/#module-cuml.preprocessing" title="cuml.preprocessing"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.preprocessing</span></code></a></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.preprocessing.SimpleImputer/#cuml.preprocessing.SimpleImputer" title="cuml.preprocessing.SimpleImputer"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SimpleImputer</span></code></a></p></td>
+<td><p>Univariate imputer for completing missing values.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.preprocessing/#module-cuml.preprocessing" title="cuml.preprocessing"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.preprocessing</span></code></a></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="feature-extraction-single-gpu">
+<h3>Feature Extraction (Single-GPU)<a class="headerlink" href="#feature-extraction-single-gpu" title="Link to this heading">#</a></h3>
+<div class="pst-scrollable-table-container"><table class="table">
+<colgroup>
+<col/>
+<col/>
+<col/>
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Object</p></th>
+<th class="head"><p>Description</p></th>
+<th class="head"><p>Module</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.feature_extraction.text.CountVectorizer/#cuml.feature_extraction.text.CountVectorizer" title="cuml.feature_extraction.text.CountVectorizer"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CountVectorizer</span></code></a></p></td>
+<td><p>Convert a collection of text documents to a matrix of token counts.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.feature_extraction/#module-cuml.feature_extraction" title="cuml.feature_extraction"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.feature_extraction</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.feature_extraction.text.HashingVectorizer/#cuml.feature_extraction.text.HashingVectorizer" title="cuml.feature_extraction.text.HashingVectorizer"><code class="xref py py-obj docutils literal notranslate"><span class="pre">HashingVectorizer</span></code></a></p></td>
+<td><p>Convert a collection of text documents to a matrix of token occurrences.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.feature_extraction/#module-cuml.feature_extraction" title="cuml.feature_extraction"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.feature_extraction</span></code></a></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.feature_extraction.text.TfidfTransformer/#cuml.feature_extraction.text.TfidfTransformer" title="cuml.feature_extraction.text.TfidfTransformer"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TfidfTransformer</span></code></a></p></td>
+<td><p>Transform a count matrix to a normalized tf or tf-idf representation.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.feature_extraction/#module-cuml.feature_extraction" title="cuml.feature_extraction"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.feature_extraction</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.feature_extraction.text.TfidfVectorizer/#cuml.feature_extraction.text.TfidfVectorizer" title="cuml.feature_extraction.text.TfidfVectorizer"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TfidfVectorizer</span></code></a></p></td>
+<td><p>Convert a collection of raw documents to a matrix of TF-IDF features.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.feature_extraction/#module-cuml.feature_extraction" title="cuml.feature_extraction"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.feature_extraction</span></code></a></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="dataset-generation-single-gpu">
+<h3>Dataset Generation (Single-GPU)<a class="headerlink" href="#dataset-generation-single-gpu" title="Link to this heading">#</a></h3>
+<div class="pst-scrollable-table-container"><table class="table">
+<colgroup>
+<col/>
+<col/>
+<col/>
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Object</p></th>
+<th class="head"><p>Description</p></th>
+<th class="head"><p>Module</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.datasets.make_blobs/#cuml.datasets.make_blobs" title="cuml.datasets.make_blobs"><code class="xref py py-obj docutils literal notranslate"><span class="pre">make_blobs</span></code></a></p></td>
+<td><p>Generate isotropic Gaussian blobs for clustering.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.datasets/#module-cuml.datasets" title="cuml.datasets"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.datasets</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.datasets.make_classification/#cuml.datasets.make_classification" title="cuml.datasets.make_classification"><code class="xref py py-obj docutils literal notranslate"><span class="pre">make_classification</span></code></a></p></td>
+<td><p>Generate a random classification problem.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.datasets/#module-cuml.datasets" title="cuml.datasets"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.datasets</span></code></a></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.datasets.make_regression/#cuml.datasets.make_regression" title="cuml.datasets.make_regression"><code class="xref py py-obj docutils literal notranslate"><span class="pre">make_regression</span></code></a></p></td>
+<td><p>Generate a random regression problem.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.datasets/#module-cuml.datasets" title="cuml.datasets"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.datasets</span></code></a></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="metrics-regression-classification-and-distance">
+<h3>Metrics (regression, classification, and distance)<a class="headerlink" href="#metrics-regression-classification-and-distance" title="Link to this heading">#</a></h3>
+<div class="pst-scrollable-table-container"><table class="table">
+<colgroup>
+<col/>
+<col/>
+<col/>
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Object</p></th>
+<th class="head"><p>Description</p></th>
+<th class="head"><p>Module</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.metrics.accuracy_score/#cuml.metrics.accuracy_score" title="cuml.metrics.accuracy_score"><code class="xref py py-obj docutils literal notranslate"><span class="pre">accuracy_score</span></code></a></p></td>
+<td><p>Accuracy classification score.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.metrics/#module-cuml.metrics" title="cuml.metrics"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.metrics</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.metrics.confusion_matrix/#cuml.metrics.confusion_matrix" title="cuml.metrics.confusion_matrix"><code class="xref py py-obj docutils literal notranslate"><span class="pre">confusion_matrix</span></code></a></p></td>
+<td><p>Compute confusion matrix.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.metrics/#module-cuml.metrics" title="cuml.metrics"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.metrics</span></code></a></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.metrics.roc_auc_score/#cuml.metrics.roc_auc_score" title="cuml.metrics.roc_auc_score"><code class="xref py py-obj docutils literal notranslate"><span class="pre">roc_auc_score</span></code></a></p></td>
+<td><p>Compute Area Under the ROC Curve.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.metrics/#module-cuml.metrics" title="cuml.metrics"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.metrics</span></code></a></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+</section>
+<section id="regression-and-classification">
+<h2>Regression and Classification<a class="headerlink" href="#regression-and-classification" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="table">
+<colgroup>
+<col/>
+<col/>
+<col/>
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Object</p></th>
+<th class="head"><p>Description</p></th>
+<th class="head"><p>Module</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.naive_bayes.BernoulliNB/#cuml.naive_bayes.BernoulliNB" title="cuml.naive_bayes.BernoulliNB"><code class="xref py py-obj docutils literal notranslate"><span class="pre">BernoulliNB</span></code></a></p></td>
+<td><p>Naive Bayes classifier for multivariate Bernoulli models.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.naive_bayes/#module-cuml.naive_bayes" title="cuml.naive_bayes"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.naive_bayes</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.naive_bayes.CategoricalNB/#cuml.naive_bayes.CategoricalNB" title="cuml.naive_bayes.CategoricalNB"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CategoricalNB</span></code></a></p></td>
+<td><p>Naive Bayes classifier for categorical features.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.naive_bayes/#module-cuml.naive_bayes" title="cuml.naive_bayes"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.naive_bayes</span></code></a></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.solvers.CD/#cuml.solvers.CD" title="cuml.solvers.CD"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CD</span></code></a></p></td>
+<td><p>Coordinate Descent solver.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.solvers/#module-cuml.solvers" title="cuml.solvers"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.solvers</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.naive_bayes.ComplementNB/#cuml.naive_bayes.ComplementNB" title="cuml.naive_bayes.ComplementNB"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ComplementNB</span></code></a></p></td>
+<td><p>Complement Naive Bayes classifier.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.naive_bayes/#module-cuml.naive_bayes" title="cuml.naive_bayes"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.naive_bayes</span></code></a></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.linear_model.ElasticNet/#cuml.linear_model.ElasticNet" title="cuml.linear_model.ElasticNet"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ElasticNet</span></code></a></p></td>
+<td><p>ElasticNet regression.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.linear_model/#module-cuml.linear_model" title="cuml.linear_model"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.linear_model</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.naive_bayes.GaussianNB/#cuml.naive_bayes.GaussianNB" title="cuml.naive_bayes.GaussianNB"><code class="xref py py-obj docutils literal notranslate"><span class="pre">GaussianNB</span></code></a></p></td>
+<td><p>Gaussian Naive Bayes.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.naive_bayes/#module-cuml.naive_bayes" title="cuml.naive_bayes"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.naive_bayes</span></code></a></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.kernel_ridge.KernelRidge/#cuml.kernel_ridge.KernelRidge" title="cuml.kernel_ridge.KernelRidge"><code class="xref py py-obj docutils literal notranslate"><span class="pre">KernelRidge</span></code></a></p></td>
+<td><p>Kernel Ridge Regression.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.kernel_ridge/#module-cuml.kernel_ridge" title="cuml.kernel_ridge"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.kernel_ridge</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.neighbors.KNeighborsClassifier/#cuml.neighbors.KNeighborsClassifier" title="cuml.neighbors.KNeighborsClassifier"><code class="xref py py-obj docutils literal notranslate"><span class="pre">KNeighborsClassifier</span></code></a></p></td>
+<td><p>K-Nearest Neighbors classifier.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.neighbors/#module-cuml.neighbors" title="cuml.neighbors"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.neighbors</span></code></a></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.neighbors.KNeighborsRegressor/#cuml.neighbors.KNeighborsRegressor" title="cuml.neighbors.KNeighborsRegressor"><code class="xref py py-obj docutils literal notranslate"><span class="pre">KNeighborsRegressor</span></code></a></p></td>
+<td><p>K-Nearest Neighbors regressor.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.neighbors/#module-cuml.neighbors" title="cuml.neighbors"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.neighbors</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.linear_model.Lars/#cuml.linear_model.Lars" title="cuml.linear_model.Lars"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Lars</span></code></a></p></td>
+<td><p>Least Angle Regression.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.linear_model/#module-cuml.linear_model" title="cuml.linear_model"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.linear_model</span></code></a></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.linear_model.Lasso/#cuml.linear_model.Lasso" title="cuml.linear_model.Lasso"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Lasso</span></code></a></p></td>
+<td><p>Lasso regression.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.linear_model/#module-cuml.linear_model" title="cuml.linear_model"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.linear_model</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.linear_model.LinearRegression/#cuml.linear_model.LinearRegression" title="cuml.linear_model.LinearRegression"><code class="xref py py-obj docutils literal notranslate"><span class="pre">LinearRegression</span></code></a></p></td>
+<td><p>Ordinary least squares Linear Regression.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.linear_model/#module-cuml.linear_model" title="cuml.linear_model"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.linear_model</span></code></a></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.svm.LinearSVC/#cuml.svm.LinearSVC" title="cuml.svm.LinearSVC"><code class="xref py py-obj docutils literal notranslate"><span class="pre">LinearSVC</span></code></a></p></td>
+<td><p>Linear Support Vector Classification.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.svm/#module-cuml.svm" title="cuml.svm"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.svm</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.svm.LinearSVR/#cuml.svm.LinearSVR" title="cuml.svm.LinearSVR"><code class="xref py py-obj docutils literal notranslate"><span class="pre">LinearSVR</span></code></a></p></td>
+<td><p>Linear Support Vector Regression.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.svm/#module-cuml.svm" title="cuml.svm"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.svm</span></code></a></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.linear_model.LogisticRegression/#cuml.linear_model.LogisticRegression" title="cuml.linear_model.LogisticRegression"><code class="xref py py-obj docutils literal notranslate"><span class="pre">LogisticRegression</span></code></a></p></td>
+<td><p>Logistic Regression classifier.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.linear_model/#module-cuml.linear_model" title="cuml.linear_model"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.linear_model</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.linear_model.MBSGDClassifier/#cuml.linear_model.MBSGDClassifier" title="cuml.linear_model.MBSGDClassifier"><code class="xref py py-obj docutils literal notranslate"><span class="pre">MBSGDClassifier</span></code></a></p></td>
+<td><p>Mini Batch SGD Classifier.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.linear_model/#module-cuml.linear_model" title="cuml.linear_model"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.linear_model</span></code></a></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.linear_model.MBSGDRegressor/#cuml.linear_model.MBSGDRegressor" title="cuml.linear_model.MBSGDRegressor"><code class="xref py py-obj docutils literal notranslate"><span class="pre">MBSGDRegressor</span></code></a></p></td>
+<td><p>Mini Batch SGD Regressor.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.linear_model/#module-cuml.linear_model" title="cuml.linear_model"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.linear_model</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.naive_bayes.MultinomialNB/#cuml.naive_bayes.MultinomialNB" title="cuml.naive_bayes.MultinomialNB"><code class="xref py py-obj docutils literal notranslate"><span class="pre">MultinomialNB</span></code></a></p></td>
+<td><p>Naive Bayes classifier for multinomial models.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.naive_bayes/#module-cuml.naive_bayes" title="cuml.naive_bayes"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.naive_bayes</span></code></a></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.multiclass.OneVsOneClassifier/#cuml.multiclass.OneVsOneClassifier" title="cuml.multiclass.OneVsOneClassifier"><code class="xref py py-obj docutils literal notranslate"><span class="pre">OneVsOneClassifier</span></code></a></p></td>
+<td><p>One-vs-one multiclass strategy.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.multiclass/#module-cuml.multiclass" title="cuml.multiclass"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.multiclass</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.multiclass.OneVsRestClassifier/#cuml.multiclass.OneVsRestClassifier" title="cuml.multiclass.OneVsRestClassifier"><code class="xref py py-obj docutils literal notranslate"><span class="pre">OneVsRestClassifier</span></code></a></p></td>
+<td><p>One-vs-the-rest multiclass strategy.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.multiclass/#module-cuml.multiclass" title="cuml.multiclass"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.multiclass</span></code></a></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.solvers.QN/#cuml.solvers.QN" title="cuml.solvers.QN"><code class="xref py py-obj docutils literal notranslate"><span class="pre">QN</span></code></a></p></td>
+<td><p>Quasi-Newton solver.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.solvers/#module-cuml.solvers" title="cuml.solvers"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.solvers</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.ensemble.RandomForestClassifier/#cuml.ensemble.RandomForestClassifier" title="cuml.ensemble.RandomForestClassifier"><code class="xref py py-obj docutils literal notranslate"><span class="pre">RandomForestClassifier</span></code></a></p></td>
+<td><p>Random Forest classifier.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.ensemble/#module-cuml.ensemble" title="cuml.ensemble"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.ensemble</span></code></a></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.ensemble.RandomForestRegressor/#cuml.ensemble.RandomForestRegressor" title="cuml.ensemble.RandomForestRegressor"><code class="xref py py-obj docutils literal notranslate"><span class="pre">RandomForestRegressor</span></code></a></p></td>
+<td><p>Random Forest regressor.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.ensemble/#module-cuml.ensemble" title="cuml.ensemble"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.ensemble</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.linear_model.Ridge/#cuml.linear_model.Ridge" title="cuml.linear_model.Ridge"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Ridge</span></code></a></p></td>
+<td><p>Ridge regression.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.linear_model/#module-cuml.linear_model" title="cuml.linear_model"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.linear_model</span></code></a></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.solvers.SGD/#cuml.solvers.SGD" title="cuml.solvers.SGD"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SGD</span></code></a></p></td>
+<td><p>Stochastic Gradient Descent solver.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.solvers/#module-cuml.solvers" title="cuml.solvers"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.solvers</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.svm.SVC/#cuml.svm.SVC" title="cuml.svm.SVC"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SVC</span></code></a></p></td>
+<td><p>C-Support Vector Classification.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.svm/#module-cuml.svm" title="cuml.svm"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.svm</span></code></a></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.svm.SVR/#cuml.svm.SVR" title="cuml.svm.SVR"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SVR</span></code></a></p></td>
+<td><p>Epsilon-Support Vector Regression.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.svm/#module-cuml.svm" title="cuml.svm"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.svm</span></code></a></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="clustering">
+<h2>Clustering<a class="headerlink" href="#clustering" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="table">
+<colgroup>
+<col/>
+<col/>
+<col/>
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Object</p></th>
+<th class="head"><p>Description</p></th>
+<th class="head"><p>Module</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.cluster.AgglomerativeClustering/#cuml.cluster.AgglomerativeClustering" title="cuml.cluster.AgglomerativeClustering"><code class="xref py py-obj docutils literal notranslate"><span class="pre">AgglomerativeClustering</span></code></a></p></td>
+<td><p>Agglomerative Clustering.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.cluster/#module-cuml.cluster" title="cuml.cluster"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.cluster</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.cluster.DBSCAN/#cuml.cluster.DBSCAN" title="cuml.cluster.DBSCAN"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DBSCAN</span></code></a></p></td>
+<td><p>Density-Based Spatial Clustering of Applications with Noise.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.cluster/#module-cuml.cluster" title="cuml.cluster"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.cluster</span></code></a></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.cluster.hdbscan.HDBSCAN/#cuml.cluster.hdbscan.HDBSCAN" title="cuml.cluster.hdbscan.HDBSCAN"><code class="xref py py-obj docutils literal notranslate"><span class="pre">HDBSCAN</span></code></a></p></td>
+<td><p>Hierarchical DBSCAN clustering.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.cluster/#module-cuml.cluster" title="cuml.cluster"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.cluster</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.cluster.KMeans/#cuml.cluster.KMeans" title="cuml.cluster.KMeans"><code class="xref py py-obj docutils literal notranslate"><span class="pre">KMeans</span></code></a></p></td>
+<td><p>K-Means clustering.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.cluster/#module-cuml.cluster" title="cuml.cluster"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.cluster</span></code></a></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.cluster.SpectralClustering/#cuml.cluster.SpectralClustering" title="cuml.cluster.SpectralClustering"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SpectralClustering</span></code></a></p></td>
+<td><p>Spectral clustering.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.cluster/#module-cuml.cluster" title="cuml.cluster"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.cluster</span></code></a></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="dimensionality-reduction-and-manifold-learning">
+<h2>Dimensionality Reduction and Manifold Learning<a class="headerlink" href="#dimensionality-reduction-and-manifold-learning" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="table">
+<colgroup>
+<col/>
+<col/>
+<col/>
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Object</p></th>
+<th class="head"><p>Description</p></th>
+<th class="head"><p>Module</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.random_projection.GaussianRandomProjection/#cuml.random_projection.GaussianRandomProjection" title="cuml.random_projection.GaussianRandomProjection"><code class="xref py py-obj docutils literal notranslate"><span class="pre">GaussianRandomProjection</span></code></a></p></td>
+<td><p>Reduce dimensionality through Gaussian random projection.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.random_projection/#module-cuml.random_projection" title="cuml.random_projection"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.random_projection</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.decomposition.IncrementalPCA/#cuml.decomposition.IncrementalPCA" title="cuml.decomposition.IncrementalPCA"><code class="xref py py-obj docutils literal notranslate"><span class="pre">IncrementalPCA</span></code></a></p></td>
+<td><p>Incremental Principal Component Analysis.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.decomposition/#module-cuml.decomposition" title="cuml.decomposition"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.decomposition</span></code></a></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.decomposition.PCA/#cuml.decomposition.PCA" title="cuml.decomposition.PCA"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PCA</span></code></a></p></td>
+<td><p>Principal Component Analysis.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.decomposition/#module-cuml.decomposition" title="cuml.decomposition"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.decomposition</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.random_projection.SparseRandomProjection/#cuml.random_projection.SparseRandomProjection" title="cuml.random_projection.SparseRandomProjection"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SparseRandomProjection</span></code></a></p></td>
+<td><p>Reduce dimensionality through sparse random projection.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.random_projection/#module-cuml.random_projection" title="cuml.random_projection"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.random_projection</span></code></a></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.manifold.SpectralEmbedding/#cuml.manifold.SpectralEmbedding" title="cuml.manifold.SpectralEmbedding"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SpectralEmbedding</span></code></a></p></td>
+<td><p>Spectral Embedding for non-linear dimensionality reduction.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.manifold/#module-cuml.manifold" title="cuml.manifold"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.manifold</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.decomposition.TruncatedSVD/#cuml.decomposition.TruncatedSVD" title="cuml.decomposition.TruncatedSVD"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TruncatedSVD</span></code></a></p></td>
+<td><p>Dimensionality reduction using truncated SVD.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.decomposition/#module-cuml.decomposition" title="cuml.decomposition"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.decomposition</span></code></a></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.manifold.TSNE/#cuml.manifold.TSNE" title="cuml.manifold.TSNE"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TSNE</span></code></a></p></td>
+<td><p>t-Distributed Stochastic Neighbor Embedding.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.manifold/#module-cuml.manifold" title="cuml.manifold"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.manifold</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.manifold.UMAP/#cuml.manifold.UMAP" title="cuml.manifold.UMAP"><code class="xref py py-obj docutils literal notranslate"><span class="pre">UMAP</span></code></a></p></td>
+<td><p>Uniform Manifold Approximation and Projection.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.manifold/#module-cuml.manifold" title="cuml.manifold"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.manifold</span></code></a></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="covariance-estimation">
+<h2>Covariance Estimation<a class="headerlink" href="#covariance-estimation" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="table">
+<colgroup>
+<col/>
+<col/>
+<col/>
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Object</p></th>
+<th class="head"><p>Description</p></th>
+<th class="head"><p>Module</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.covariance.EmpiricalCovariance/#cuml.covariance.EmpiricalCovariance" title="cuml.covariance.EmpiricalCovariance"><code class="xref py py-obj docutils literal notranslate"><span class="pre">EmpiricalCovariance</span></code></a></p></td>
+<td><p>Maximum likelihood covariance estimator.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.covariance/#module-cuml.covariance" title="cuml.covariance"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.covariance</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.covariance.LedoitWolf/#cuml.covariance.LedoitWolf" title="cuml.covariance.LedoitWolf"><code class="xref py py-obj docutils literal notranslate"><span class="pre">LedoitWolf</span></code></a></p></td>
+<td><p>Ledoit-Wolf shrinkage covariance estimator.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.covariance/#module-cuml.covariance" title="cuml.covariance"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.covariance</span></code></a></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="neighbors">
+<h2>Neighbors<a class="headerlink" href="#neighbors" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="table">
+<colgroup>
+<col/>
+<col/>
+<col/>
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Object</p></th>
+<th class="head"><p>Description</p></th>
+<th class="head"><p>Module</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.neighbors.KernelDensity/#cuml.neighbors.KernelDensity" title="cuml.neighbors.KernelDensity"><code class="xref py py-obj docutils literal notranslate"><span class="pre">KernelDensity</span></code></a></p></td>
+<td><p>Kernel Density Estimation.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.neighbors/#module-cuml.neighbors" title="cuml.neighbors"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.neighbors</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.neighbors.KNeighborsClassifier/#cuml.neighbors.KNeighborsClassifier" title="cuml.neighbors.KNeighborsClassifier"><code class="xref py py-obj docutils literal notranslate"><span class="pre">KNeighborsClassifier</span></code></a></p></td>
+<td><p>K-Nearest Neighbors classifier.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.neighbors/#module-cuml.neighbors" title="cuml.neighbors"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.neighbors</span></code></a></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.neighbors.KNeighborsRegressor/#cuml.neighbors.KNeighborsRegressor" title="cuml.neighbors.KNeighborsRegressor"><code class="xref py py-obj docutils literal notranslate"><span class="pre">KNeighborsRegressor</span></code></a></p></td>
+<td><p>K-Nearest Neighbors regressor.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.neighbors/#module-cuml.neighbors" title="cuml.neighbors"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.neighbors</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.neighbors.NearestNeighbors/#cuml.neighbors.NearestNeighbors" title="cuml.neighbors.NearestNeighbors"><code class="xref py py-obj docutils literal notranslate"><span class="pre">NearestNeighbors</span></code></a></p></td>
+<td><p>Unsupervised nearest neighbors.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.neighbors/#module-cuml.neighbors" title="cuml.neighbors"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.neighbors</span></code></a></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="outlier-detection">
+<h2>Outlier Detection<a class="headerlink" href="#outlier-detection" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="table">
+<colgroup>
+<col/>
+<col/>
+<col/>
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Object</p></th>
+<th class="head"><p>Description</p></th>
+<th class="head"><p>Module</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.ensemble.IsolationForest/#cuml.ensemble.IsolationForest" title="cuml.ensemble.IsolationForest"><code class="xref py py-obj docutils literal notranslate"><span class="pre">IsolationForest</span></code></a></p></td>
+<td><p>Isolation Forest Algorithm.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.ensemble/#module-cuml.ensemble" title="cuml.ensemble"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.ensemble</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.neighbors.LocalOutlierFactor/#cuml.neighbors.LocalOutlierFactor" title="cuml.neighbors.LocalOutlierFactor"><code class="xref py py-obj docutils literal notranslate"><span class="pre">LocalOutlierFactor</span></code></a></p></td>
+<td><p>Unsupervised outlier detection using the Local Outlier Factor.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.neighbors/#module-cuml.neighbors" title="cuml.neighbors"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.neighbors</span></code></a></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="model-explainability">
+<h2>Model Explainability<a class="headerlink" href="#model-explainability" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="table">
+<colgroup>
+<col/>
+<col/>
+<col/>
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Object</p></th>
+<th class="head"><p>Description</p></th>
+<th class="head"><p>Module</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.explainer.KernelExplainer/#cuml.explainer.KernelExplainer" title="cuml.explainer.KernelExplainer"><code class="xref py py-obj docutils literal notranslate"><span class="pre">KernelExplainer</span></code></a></p></td>
+<td><p>SHAP Kernel Explainer.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.explainer/#module-cuml.explainer" title="cuml.explainer"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.explainer</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.explainer.PermutationExplainer/#cuml.explainer.PermutationExplainer" title="cuml.explainer.PermutationExplainer"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PermutationExplainer</span></code></a></p></td>
+<td><p>SHAP Permutation Explainer.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.explainer/#module-cuml.explainer" title="cuml.explainer"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.explainer</span></code></a></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="multi-node-multi-gpu-algorithms">
+<h2>Multi-Node, Multi-GPU Algorithms<a class="headerlink" href="#multi-node-multi-gpu-algorithms" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="table">
+<colgroup>
+<col/>
+<col/>
+<col/>
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Object</p></th>
+<th class="head"><p>Description</p></th>
+<th class="head"><p>Module</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.dask.solvers.CD/#cuml.dask.solvers.CD" title="cuml.dask.solvers.CD"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CD</span></code></a></p></td>
+<td><p>Multi-GPU Coordinate Descent solver.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.dask/#module-cuml.dask" title="cuml.dask"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.dask</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.dask.cluster.DBSCAN/#cuml.dask.cluster.DBSCAN" title="cuml.dask.cluster.DBSCAN"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DBSCAN</span></code></a></p></td>
+<td><p>Multi-GPU DBSCAN clustering.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.dask/#module-cuml.dask" title="cuml.dask"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.dask</span></code></a></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.dask.linear_model.ElasticNet/#cuml.dask.linear_model.ElasticNet" title="cuml.dask.linear_model.ElasticNet"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ElasticNet</span></code></a></p></td>
+<td><p>Multi-GPU ElasticNet regression.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.dask/#module-cuml.dask" title="cuml.dask"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.dask</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.dask.cluster.KMeans/#cuml.dask.cluster.KMeans" title="cuml.dask.cluster.KMeans"><code class="xref py py-obj docutils literal notranslate"><span class="pre">KMeans</span></code></a></p></td>
+<td><p>Multi-GPU K-Means clustering.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.dask/#module-cuml.dask" title="cuml.dask"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.dask</span></code></a></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.dask.neighbors.KNeighborsClassifier/#cuml.dask.neighbors.KNeighborsClassifier" title="cuml.dask.neighbors.KNeighborsClassifier"><code class="xref py py-obj docutils literal notranslate"><span class="pre">KNeighborsClassifier</span></code></a></p></td>
+<td><p>Multi-GPU K-Nearest Neighbors classifier.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.dask/#module-cuml.dask" title="cuml.dask"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.dask</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.dask.neighbors.KNeighborsRegressor/#cuml.dask.neighbors.KNeighborsRegressor" title="cuml.dask.neighbors.KNeighborsRegressor"><code class="xref py py-obj docutils literal notranslate"><span class="pre">KNeighborsRegressor</span></code></a></p></td>
+<td><p>Multi-GPU K-Nearest Neighbors regressor.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.dask/#module-cuml.dask" title="cuml.dask"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.dask</span></code></a></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.dask.linear_model.Lasso/#cuml.dask.linear_model.Lasso" title="cuml.dask.linear_model.Lasso"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Lasso</span></code></a></p></td>
+<td><p>Multi-GPU Lasso regression.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.dask/#module-cuml.dask" title="cuml.dask"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.dask</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.dask.linear_model.LinearRegression/#cuml.dask.linear_model.LinearRegression" title="cuml.dask.linear_model.LinearRegression"><code class="xref py py-obj docutils literal notranslate"><span class="pre">LinearRegression</span></code></a></p></td>
+<td><p>Multi-GPU Linear Regression.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.dask/#module-cuml.dask" title="cuml.dask"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.dask</span></code></a></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.dask.naive_bayes.MultinomialNB/#cuml.dask.naive_bayes.MultinomialNB" title="cuml.dask.naive_bayes.MultinomialNB"><code class="xref py py-obj docutils literal notranslate"><span class="pre">MultinomialNB</span></code></a></p></td>
+<td><p>Multi-GPU Multinomial Naive Bayes.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.dask/#module-cuml.dask" title="cuml.dask"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.dask</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.dask.neighbors.NearestNeighbors/#cuml.dask.neighbors.NearestNeighbors" title="cuml.dask.neighbors.NearestNeighbors"><code class="xref py py-obj docutils literal notranslate"><span class="pre">NearestNeighbors</span></code></a></p></td>
+<td><p>Multi-GPU Nearest Neighbors.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.dask/#module-cuml.dask" title="cuml.dask"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.dask</span></code></a></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.dask.decomposition.PCA/#cuml.dask.decomposition.PCA" title="cuml.dask.decomposition.PCA"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PCA</span></code></a></p></td>
+<td><p>Multi-GPU Principal Component Analysis.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.dask/#module-cuml.dask" title="cuml.dask"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.dask</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.dask.ensemble.RandomForestClassifier/#cuml.dask.ensemble.RandomForestClassifier" title="cuml.dask.ensemble.RandomForestClassifier"><code class="xref py py-obj docutils literal notranslate"><span class="pre">RandomForestClassifier</span></code></a></p></td>
+<td><p>Multi-GPU Random Forest classifier.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.dask/#module-cuml.dask" title="cuml.dask"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.dask</span></code></a></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.dask.ensemble.RandomForestRegressor/#cuml.dask.ensemble.RandomForestRegressor" title="cuml.dask.ensemble.RandomForestRegressor"><code class="xref py py-obj docutils literal notranslate"><span class="pre">RandomForestRegressor</span></code></a></p></td>
+<td><p>Multi-GPU Random Forest regressor.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.dask/#module-cuml.dask" title="cuml.dask"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.dask</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.dask.linear_model.Ridge/#cuml.dask.linear_model.Ridge" title="cuml.dask.linear_model.Ridge"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Ridge</span></code></a></p></td>
+<td><p>Multi-GPU Ridge Regression.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.dask/#module-cuml.dask" title="cuml.dask"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.dask</span></code></a></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.dask.decomposition.TruncatedSVD/#cuml.dask.decomposition.TruncatedSVD" title="cuml.dask.decomposition.TruncatedSVD"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TruncatedSVD</span></code></a></p></td>
+<td><p>Multi-GPU Truncated SVD.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.dask/#module-cuml.dask" title="cuml.dask"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.dask</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.dask.manifold.UMAP/#cuml.dask.manifold.UMAP" title="cuml.dask.manifold.UMAP"><code class="xref py py-obj docutils literal notranslate"><span class="pre">UMAP</span></code></a></p></td>
+<td><p>Multi-GPU UMAP.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.dask/#module-cuml.dask" title="cuml.dask"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.dask</span></code></a></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="cuml-accel">
+<h2>cuml.accel<a class="headerlink" href="#cuml-accel" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="table">
+<colgroup>
+<col/>
+<col/>
+<col/>
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Object</p></th>
+<th class="head"><p>Description</p></th>
+<th class="head"><p>Module</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.accel.enabled/#cuml.accel.enabled" title="cuml.accel.enabled"><code class="xref py py-obj docutils literal notranslate"><span class="pre">enabled</span></code></a></p></td>
+<td><p>Check if cuML acceleration is enabled.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.accel/#module-cuml.accel" title="cuml.accel"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.accel</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.accel.install/#cuml.accel.install" title="cuml.accel.install"><code class="xref py py-obj docutils literal notranslate"><span class="pre">install</span></code></a></p></td>
+<td><p>Install cuML acceleration hooks.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.accel/#module-cuml.accel" title="cuml.accel"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.accel</span></code></a></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.accel.is_proxy/#cuml.accel.is_proxy" title="cuml.accel.is_proxy"><code class="xref py py-obj docutils literal notranslate"><span class="pre">is_proxy</span></code></a></p></td>
+<td><p>Check if an object is a cuML proxy.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.accel/#module-cuml.accel" title="cuml.accel"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.accel</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.accel.profile/#cuml.accel.profile" title="cuml.accel.profile"><code class="xref py py-obj docutils literal notranslate"><span class="pre">profile</span></code></a></p></td>
+<td><p>Profile cuML acceleration.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.accel/#module-cuml.accel" title="cuml.accel"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.accel</span></code></a></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="experimental">
+<h2>Experimental<a class="headerlink" href="#experimental" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="table">
+<colgroup>
+<col/>
+<col/>
+<col/>
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Object</p></th>
+<th class="head"><p>Description</p></th>
+<th class="head"><p>Module</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/generated/cuml.explainer.TreeExplainer/#cuml.explainer.TreeExplainer" title="cuml.explainer.TreeExplainer"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TreeExplainer</span></code></a></p></td>
+<td><p>SHAP Tree Explainer.</p></td>
+<td><p><a class="reference internal" href="https://docs.nvidia.com/cuml/latest/api/cuml.explainer/#module-cuml.explainer" title="cuml.explainer"><code class="xref py py-mod docutils literal notranslate"><span class="pre">cuml.explainer</span></code></a></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+</section>
+</article>
+<footer class="prev-next-footer d-print-none">
+<div class="prev-next-area">
+<a class="left-prev" href="https://docs.nvidia.com/cuml/latest/cuml-accel/faq/" title="previous page">
+<i class="fa-solid fa-angle-left"></i>
+<div class="prev-next-info">
+<p class="prev-next-subtitle">previous</p>
+<p class="prev-next-title">Frequently Asked Questions</p>
+</div>
+</a>
+<a class="right-next" href="https://docs.nvidia.com/cuml/latest/api/cuml/" title="next page">
+<div class="prev-next-info">
+<p class="prev-next-subtitle">next</p>
+<p class="prev-next-title">cuml</p>
+</div>
+<i class="fa-solid fa-angle-right"></i>
+</a>
+</div>
+</footer>
+</div>
+<dialog id="pst-secondary-sidebar-modal" tabindex="-1"></dialog>
+<div class="bd-sidebar-secondary bd-toc" id="pst-secondary-sidebar"><div class="sidebar-secondary-items sidebar-secondary__inner">
+<div class="sidebar-secondary-item">
+<div class="page-toc tocsection onthispage" id="pst-page-navigation-heading-2">
+<i class="fa-solid fa-list"></i> On this page
+  </div>
+<nav aria-labelledby="pst-page-navigation-heading-2" class="page-toc" id="pst-page-toc-nav">
+<ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#module-configuration">Module Configuration</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#output-data-type-configuration">Output Data Type Configuration</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#preprocessing-metrics-and-utilities">Preprocessing, Metrics, and Utilities</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#model-selection-and-data-splitting">Model Selection and Data Splitting</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#feature-and-label-encoding-single-gpu">Feature and Label Encoding (Single-GPU)</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#feature-scaling-and-normalization-single-gpu">Feature Scaling and Normalization (Single-GPU)</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#other-preprocessing-methods-single-gpu">Other preprocessing methods (Single-GPU)</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#feature-extraction-single-gpu">Feature Extraction (Single-GPU)</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#dataset-generation-single-gpu">Dataset Generation (Single-GPU)</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#metrics-regression-classification-and-distance">Metrics (regression, classification, and distance)</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#regression-and-classification">Regression and Classification</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#clustering">Clustering</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#dimensionality-reduction-and-manifold-learning">Dimensionality Reduction and Manifold Learning</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#covariance-estimation">Covariance Estimation</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#neighbors">Neighbors</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#outlier-detection">Outlier Detection</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#model-explainability">Model Explainability</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#multi-node-multi-gpu-algorithms">Multi-Node, Multi-GPU Algorithms</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#cuml-accel">cuml.accel</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#experimental">Experimental</a></li>
+</ul>
+</nav></div>
+</div></div>
+</div>
+<footer class="bd-footer-content">
+</footer>
+</main>
+</body>
+</html>

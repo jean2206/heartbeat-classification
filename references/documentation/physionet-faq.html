@@ -1,0 +1,2303 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PhysioNet, FAQ</title>
+<style>
+body { font: 16px/1.6 system-ui, sans-serif; color: #202630; margin: 20px auto; max-width: 76rem; padding: 0 1.25rem 3rem; }
+a { color: #185493; }
+header.archive { padding: .5rem 1rem; border: 1px solid #ccd5dc; background: #f5f8fa; margin-bottom: 2rem; }
+img, video, svg { max-width: 100%; }
+pre { background: #f5f8fa; overflow: auto; padding: .8rem; }
+table { display: block; max-width: 100%; overflow: auto; border-collapse: collapse; }
+td, th { text-align: left; vertical-align: top; border: 1px solid #ccd5dc; padding: .35rem .65rem; }
+</style>
+</head>
+<body>
+<header class="archive" lang="fr">
+<p>Copie locale du contenu consulté le 10 décembre 2026.
+<a href="https://archive.physionet.org/faq.shtml">Source citée</a>.
+<a href="https://archive.physionet.org/faq.shtml">Page archivée</a>.
+<a href="../README.md">Index des références</a>.</p>
+</header>
+<main>
+<h1>Frequently Asked Questions about PhysioNet</h1>
+<!--include virtual="/cgi-bin/doicheck?uri=${REQUEST_URI}&title=$TITLE"-->
+<a id="content"></a>
+<article id="page"><!-- added by KP, 12 June 2015 -->
+<div><strong>The new PhysioNet website is available at <a href="https://physionet.org">https://physionet.org</a>.</strong></div>
+<p>The top questions are answered directly below.  If your question is not among these, please see the <a href="#index">rest of the FAQ</a> below. It is very detailed and most likely has the answer you need.</p><br/>
+<h2 id="topquestions">Top questions</h2>
+<ul>
+<li><a href="#want_data">1. I am looking for [...] data or content.</a></li>
+<li><a href="#file_types">2.1. What do these file formats mean? Which files are the data and/or annotations?</a></li>
+<li><a href="#readfiletypes">2.2. How do I read them?</a></li>
+<li><a href="#translate">3. How do I get a dataset into text/matlab format so I can process it?</a></li>
+<li><a href="#isdigitalorphysical">4.1. How do I know if the signals are digital or physical?</a></li>
+<li><a href="#wfdbdigitalorphysical">4.2. Does WFDB give digital or physical values?</a></li>
+<li><a href="#whatisdigitalorphysical">4.3. Digital vs physical - concepts of storing and representing information</a></li>
+<li><a href="#corrupt">5. Help, the data are corrupt / How do I download the files?</a></li>
+<li><a href="#signals">6. What do the signals look like? Can I view them before I download them?</a></li>
+<li><a href="#issue">7. How can I report a problem with Physionet?</a></li>
+</ul>
+<br/>
+<section id="basics">
+<h2 id="want_data">1. I am looking for [...] data or content.</h2>
+<p>You have several options:</p>
+<ol>
+<li>Browse the <a href="http://physionet.org/physiobank/database/">physiobank signal archives</a>, which has the databases sorted by signal category.</li>
+<li>Use the keyword search, which is a google search through physionet. Type in keywords in the search bar at the top right of the web page. This searches the website’s content for your keywords.</li>
+<li>Use the <a href="http://physionet.org/cgi-bin/pbs/pbsearch">physiobank record search</a>. Specific instructions are on the page. For more information about the physiobank record search, see the <a href="http://physionet.org/physiobank/database/pbi/">page about the physiobank-index</a>, the large metadata file the physiobank search is based on.</li>
+<li>Explore <a href="https://mimic.physionet.org/">MIMIC-III</a>, a massive healthcare dataset collected from over 40000 critical care patients. MIMIC-III is not part of PhysioBank, but a project in PhysionetWorks, therefore it is not completely openly accessible. Users must sign a data use agreement and apply for access. Some subsets of older versions of MIMIC are part of physiobank and can be found in the signal archives.</li>
+</ol>
+<p>If you are looking for a very modern or unconventional type of recording, note that Physionet does not have every type of data. All databases hosted by Physionet are listed in the physiobank signal archives directory shown above.</p>
+<p><strong>*Do not</strong> email the Physionet webmaster asking them to find you data. All the search resources are mentioned above.</p>
+<h2 id="file_types">2.1. What do these file formats mean? Which files are the data and/or annotations?</h2>
+<p>The data and annotations in most PhysioBank databases are stored in a Waveform Database (WFDB) format, which contains two standard categories:</p>
+<dl>
+<dt>MIT Format</dt>
+<dd>
+<ul>
+<li>MIT Signal files (<a href="http://physionet.org/physiotools/wag/signal-5.htm" rel="noopener noreferrer" target="_blank">.dat</a>) are binary files containing samples of digitized signals. These store the waveforms, but they cannot be interpreted properly without their corresponding header files. These files are in the form: <code><em>RECORDNAME</em>.dat</code>.</li>
+<li>MIT Header files (<a href="http://physionet.org/physiotools/wag/header-5.htm" rel="noopener noreferrer" target="_blank">.hea</a>) are short text files that describe the contents of associated signal files. These files are in the form: <code><em>RECORDNAME</em>.hea</code>.</li>
+<li>MIT Annotation files are binary files containing annotations (labels that generally refer to specific samples in associated signal files). Annotation files should be read with their associated header files. If you see files in a directory called <code><em>RECORDNAME</em>.dat</code>, or <code><em>RECORDNAME</em>.hea</code>, any other file with the same name but different extension, for example  <code><em>RECORDNAME</em>.atr</code>, is an annotation file for that record.</li>
+</ul>
+</dd>
+<dt>European Data Format (EDF)</dt>
+<dd>
+<ul>
+<li><a href="http://www.edfplus.info/specs/edf.html" rel="noopener noreferrer" target="_blank">EDF</a> files contain digital signals stored in their standard international format. EDF files store their header information at the beginning of the file, as opposed to MIT format which has a separate header file. Since recent versions of the WFDB library can read them directly, EDF is a WFDB and PhysioBank-compatible format. EDF files may also have associated annotation files. For example if a directory contains <code><em>RECORDNAME</em>.edf</code> and <code><em>RECORDNAME</em>.edf.qrs</code>, the <code>.qrs</code> file is the annotation file associated with the record.</li>
+<li><a href="http://www.edfplus.info/specs/edfplus.html" rel="noopener noreferrer" target="_blank">EDF+</a> files are EDF files that also contain annotations encoded as signals.</li>
+</ul>
+</dd>
+</dl>
+<h2 id="readfiletypes">2.2. How do I read them?</h2>
+<p>Physionet provides the <a href="http://physionet.org/physiotools/wfdb.shtml">WFDB software package</a> highly useful for reading, writing, and processing the above described WFDB files. See the <a href="http://physionet.org/physiotools/wag/">WFDB Applications Guide</a> for details about its many functionalities.</p>
+<p>To read MIT format signals and annotations <code><em>RECORDNAME</em>.dat</code>, <code><em>RECORDNAME</em>.hea</code>, and <code><em>RECORDNAME</em>.qrs</code>:<pre>rdsamp -r RECORDNAME<br/>rdann -r RECORDNAME -a qrs</pre></p>
+<p>To read EDF format signals and annotations <code><em>RECORDNAME</em>.edf</code> and <code><em>RECORDNAME</em>.edf.atr</code>: <pre>rdsamp -r RECORDNAME.edf<br/>rdann -r RECORDNAME.edf -a atr</pre></p>
+<p>There is also the <a href="http://physionet.org/physiotools/matlab/wfdb-app-matlab/">WFDB Matlab toolbox</a>, a matlab implentation of the WFDB software package. See also the <a href="https://github.com/ikarosilva/wfdb-app-toolbox">development repository</a></p>
+<p>Finally there is the <a href="https://github.com/MIT-LCP/wfdb-python">WFDB Python package</a> which just contains functions to read MIT WFDB format signal and annotation files into python data structures. Release versions are hosted on <a href="https://pypi.python.org/pypi/wfdb/0.1.2">pypi</a> and can be installed from your terminal by calling: <em>pip install wfdb</em>.</p>
+<h2 id="translate">3. How do I get a dataset into text/matlab/python so I can process it?</h2>
+<p>There are several ways:</p>
+<ul>
+<li>Install and use our <a href="http://physionet.org/physiotools/wfdb.shtml">WFDB software package</a>. It is a large collection of software for signal reading, writing, processing and automated analysis. See the <a href="http://physionet.org/physiotools/wag/">WFDBApplications Guide</a> for details about its many functionalities. Some basic commands include: <code>rdsamp</code>, <code>rdann</code>, <code>wfdb2mat</code>. For example, to convert a record into a text file, call: 
+
+<p><pre>rdsamp -r RECORD -p &gt; RECORD.txt.</pre></p>
+
+For more details, see <a href="http://physionet.org/tutorials/physiobank-text.shtml">How to obtain PhysioBank data in text format</a>. <br/>To convert a record into a matlab matrix, call: 
+
+<p><pre>wfdb2mat -r RECORD.</pre></p></li>
+<li>Install and use the <a href="http://physionet.org/physiotools/matlab/wfdb-app-matlab/">WFDB Matlab toolbox</a>, which is a matlab implentation of the WFDB software package.</li>
+<li>Use the <a href="http://physionet.org/cgi-bin/atm/ATM">physiobank ATM</a>. Under 'Input' select your database and record. Under 'Output/length' select 'to end'. Under 'Toolbox' select 'Export signals at .mat' or whatever format you want. Note that the page will show the commands from the WFDB software package used to generate the files/graph you request. It is highly recommended to download the WFDB software package full of useful and powerful commands.</li>
+<li>Install and use the <a href="https://github.com/MIT-LCP/wfdb-python">WFDB Python package</a>, which contains python functions to read MIT WFDB signals and annotations into python.</li>
+</ul>
+<h2 id="isdigitalorphysical">4.1. How do I know if the signals are digital or physical?</h2>
+<p>Easy method - just have a look at the signal numbers:
+<ul>
+<li>If they are all integers in the range [-2^N, 2^N-1 ] or [ 0, 2^N ], they are probably digital. Compare the values to see if they are in the expected physiological range of the signal you are analyzing. For example, if the header states that the signal is an ECG stored in milivolts, which typically has an amplitude of about 2mV, a signal of integers ranging from -32000 to 32000 probably isn't giving you the physical ECG in milivolts...</li>
+<li>If they are not integers then they are physical. Once again you can quickly compare the values to see if they are in the expected physiological range of the signal you are analyzing.</li>
+</ul>
+<h2 id="wfdbdigitalorphysical">4.2. Does WFDB give digital or physical values?</h2>
+<p>
+<ul>
+<li>The WFDB Software Package's (10.5.24) <code>rdsamp</code> produces digital values by default: <pre>rdsamp -r RECORDNAME</pre> You can use the <code>-p</code> option to obtain physical values instead: <pre>rdsamp -r RECORDNAME -p</pre></li>
+<li>The WFDB Matlab Toolbox's <code>rdsamp</code> produces physical values by default (different from the above). Set the 'rawunits' flag (default 1 for 64 bit double precision floating point physical values,) according to your preferences.</li>
+<li>The WFDB Software Package's and the WFDB Matlab Toolbox's <code>wfdb2mat</code> both produce digital values. You can obtain physical values by using the WFDB Matlab Toolbox's <code>rdmat</code> function after calling wfdb2mat.</li>
+
+</ul>
+</p>
+<strong>Note and warning about manually converting digital to physical units</strong>: 
+<p>If you have digital values, you can manually convert all 2^-(N-1) into NAN, subtract the baseline and then divide by the gain for each channel to obtain physical units, where N=no. bits. But files using <a href="https://archive.physionet.org/physiotools/wag/signal-5.htm">WFDB format</a> 80 store integers from 0 to 256, which actually represent integers from -128 to 127, so you would have to first subtract 128, convert all -128 into NAN, and then subtract the stated baseline and divide by the gain. It is safer in general to use <code>rdsamp -p</code> or <code>wfdb2mat</code> + <code>rdmat</code> which accounts for these scenarios.</p>
+<strong>Creating WFDB files from text and <code>wrsamp</code></strong>
+<p>Currently <code>wrsamp</code> only uses integer input values, which are directly written to the digital signal file. It is the reverse of <code>rdsamp</code> which reads digital values from signal files. All non-integers will be rounded off, so if you input a physical signal of decimals all under 0.5, the output will just be 0's. This is fine if you already happen to have the digital values in text format, but very troublesome if you only have analogue values. 
+<ul>
+<li>One feature that may help in both instances is the <strong>-x</strong> option of wrsamp which multiplies each input channel by a specified factor before writing them to the signal file. Do not confuse this with the <strong>-G</strong> option which only affects writing the header file for interpreting the signal after it has been written. See the wrsamp man page (<code>man wrsamp</code>) for more details.</li>
+<li>If you have matlab, you can use the <code>mat2wfdb</code> function from the WFDB Matlab Toolbox which automatically chooses and applies appropriate gains and offsets on input matlab signals before writing the output WFDB file.</li>
+</ul>
+</p>
+<h2 id="whatisdigitalorphysical">4.3 Digital vs physical - Concepts of storing and representing information</h2>
+<p>Researchers want to analyze the actual value of signals, ie. the value of this ECG signal in milivolts. But to process information using computers, they must collect the signals via some capturing device which discretely samples, and digitizes the signals into 2^N levels, where N is the resolution of the device. Each sample captured requires N bits to store, and takes one of 2^N possible integer values. There is also information stored which allows the user/program to map these integers back to the physical values the device managed to capture given its resolution. For example if they have a 12 bit oscilloscope, they have 4096 levels to capture the range and details of the signal. A higher N allows us to resolve finer details, but requires more storage space per sample.</p>
+<p>Because the user wants to analyze the actual value of the signals, we can map these digital values back to the original physical values the device managed to capture. These mapped values can be loaded into an environment like Python, C, or Matlab which has the double precision floating point (64 bit) variable type which can represent numbers and decimals to a very fine detail (2^64 = 1.8447e+19 levels of precision!). Then the user will have 'physical' values to process and apply algorithms on in their highly detailed 64 bit environment. Remember however that the original signal resolution is limited by the capturing device, and is not increased just by loading it into a 64 bit environment.</p>
+<p>We say that signals are in 'physical units' when the values are used to represent the actual real life values as closely as possible, although obviously everything on the computer is digital and discrete rather than analogue and continuous. This includes our precious 64 bit double precision floating point values, but this is as close as we can get and already very close to the actual physical values, so we refer to them as 'physical'.</p>
+<p>Binary files such as the <a href="#file_types">WFDB</a> <code>.dat</code> files store signal values as integers, using enough space per sample to retain the signal's original resolution, but not an excessive amount.</p>
+<p>For example, if a 15 bit signal is collected via a capturing device, Physionet will likely store it as a 16 bit signal. Each 16 bit block stores an integer value between -2^15 and 2^15-1, and using the gain and offset stated in the header for each channel, the original physical signal can be mapped out for processing. If we know that the signal only has 15 bits of precision when it was recorded, why not store it as integers in a 16 bit file along with a small header text, rather than waste 4x as much space storing the physical signal using 64 bits per sample? Because the capturing device was exactly 15 bits, assigning more space to allow for storing values that fall between the original values will be wasted and won't make the signal more detailed. Imagine using 5TB vs 20TB of disk space to store the exact same information!</p>
+<h2 id="corrupt">5. Help, the data are corrupt / How do I download the files?</h2>
+<p>No, they’re probably not corrupt. Did you left click on a digital signal file (<code>.edf</code> or <code>.dat</code>) storing the data? That makes your browser view it in text format, which makes no sense. See above for descriptions of <a href="#file_types">file types</a>.</p>
+<p>If you want to download the file, right click -&gt; save as. If you want to convert the WFDB or EDF files into another form, see the question about file changing <a href="#translate">file formats</a>, above.</p>
+<p>If you want to download an entire database at once, see the <a href="#downloading-databases">downloading-databases</a> section.</p>
+<h2 id="signals">6. What do the signals look like? Can I view them before I download them?</h2>
+<p>You can view all physiobank signals with <a href="http://physionet.org/lightwave/">Lightwave</a> or with the <a href="http://physionet.org/cgi-bin/atm/ATM">Physiobank ATM</a>.</p>
+<h2 id="issue">7. How can I report a problem with Physionet?</h2>
+<p>If you are experiencing issues when using PhysioNet or if you have a suggestion for improvement, please raise an issue on our issue tracker.</p>
+<p>To raise an issue, first navigate to the <a href="https://github.com/MIT-LCP/physionet" rel="noopener noreferrer" target="_blank">PhysioNet</a> repository on GitHub. After logging in to GitHub, click on the "<em>Issues</em>" tab, click "<em>New issue</em>", add a title and description of the problem, and select the “<em>Submit new issue</em>” button.</p>
+</p></section>
+<section id="index">
+<a href="#basics"><h2>Top</h2></a>
+<ul>
+<li><a href="#want_data">1. I am looking for [...] data or content.</a></li>
+<li><a href="#file_types">2.1. What do these file formats mean? Which files are the data and/or annotations?</a></li>
+<li><a href="#readfiletypes">2.2. How do I read them?</a></li>
+<li><a href="#translate">3. How do I get a dataset into text/matlab format so I can process it?</a></li>
+<li><a href="#isdigitalorphysical">4.1. How do I know if the signals are digital or physical?</a></li>
+<li><a href="#wfdbdigitalorphysical">4.2. Does WFDB give digital or physical values?</a></li>
+<li><a href="#whatisdigitalorphysical">4.3. Digital vs physical - concepts of storing and representing information</a></li>
+<li><a href="#corrupt">5. Help, the data are corrupt / How do I download the files?</a></li>
+<li><a href="#signals">6. What do the signals look like? Can I view them before I download them?</a></li>
+<li><a href="#issue">7. How can I report a problem with Physionet?</a></li>
+</ul>
+<a href="#general"><h2>General</h2></a>
+<ul>
+<li><a href="#smart-questions">How can I get an answer to my question?</a></li>
+<li><a href="#physionet-what">What is all of this, anyway?</a></li>
+<li><a href="#physionet-who">Who are you?</a></li>
+<li><a href="#physionet-why">Why is PhysioNet here?</a></li>
+<li><a href="#who-can-use">Who can use data and software from PhysioNet?</a></li>
+<li><a href="#deid">Have the PhysioBank data been fully deidentified (anonymized), and may they be used without (further) IRB approval?</a></li>
+<li><a href="#free">Is all of this really free?</a></li>
+<li><a href="#sales">How can I buy a copy of ...?</a></li>
+<li><a href="#send-me">Please send me a copy of ...</a></li>
+<li><a href="#license">What are the license terms?</a></li>
+<li><a href="#y2k">Is this software Y2K-compliant?</a></li>
+<li><a href="#mirrors">My connection is slow.  Is there a mirror?</a></li>
+<li><a href="#mirror-setup">Can I set up a mirror?</a></li>
+<li><a href="#link-requests">Will you post a link to my web site?</a></li>
+</ul>
+<a href="#sign-in"><h2>Sign-in, Accounts, and Passwords</h2></a>
+<ul>
+<li><a href="#why-sign-in">Why should I sign in?</a></li>
+<li><a href="#passwords">Why would I need an account and how do I get one?</a></li>
+<li><a href="#login">I can’t log in!</a></li>
+<li><a href="#change-password">How can I change my PhysioNetworks password?</a></li>
+<li><a href="#change-password">How can I change my MIMIC II Explorer/Query Builder password?</a></li>
+</ul>
+<a href="#where-is"><h2>Where is ...</h2></a>
+<ul>
+<li><a href="#pbsearch">Where can I find the specific type of data I need?</a></li>
+<li><a href="#healthy">Where can I find data for healthy subjects?</a></li>
+<li><a href="#serial">Where can I find serial data (multiple recordings of the same subjects?)</a></li>
+<li><a href="#long">Where can I find long-duration signals and time series?</a></li>
+<li><a href="#aha">Is the AHA Database available on PhysioNet?</a></li>
+<li><a href="#12-lead-ecgs">Are there any 12-lead (diagnostic) ECGs in PhysioBank?</a></li>
+<li><a href="#cd-updates">Are updates for CD-ROM databases of physiologic signals available here?</a></li>
+<li><a href="#where-is-it">Where is [some file]?</a></li>
+<li><a href="#where-is-it">I can’t find [something]!</a></li>
+</ul>
+<a href="#downloading"><h2>Downloading</h2></a>
+<ul>
+<li><a href="#downloading-binaries">How can I download binary files?</a></li>
+<li><a href="#downloading-databases">Can I download an entire PhysioBank database in one step?</a></li>
+<li><a href="#zip-tar">There are so many files in .... Can I get a zip file or a tar archive of it?</a></li>
+<li><a href="#tar-gz">How can I unpack a .tar.gz archive (a “tarball”)?</a></li>
+<li><a href="#FTP">Can I get these files via FTP?</a></li>
+<li><a href="#viewing">Can I look at these recordings using only my web browser?</a></li>
+</ul>
+<a href="#physiobank"><h2>PhysioBank Files</h2></a>
+<ul>
+<li><a href="#physiobank-formats">What are PhysioBank-compatible (or WFDB-compatible) formats?</a></li>
+<li><a href="#file-types">What are <code>.dat</code>, <code>.hea</code>, <code>.atr</code>, <code>.qrs</code>, ... files?</a></li>
+<li><a href="#xws-file">What are <code>.xws</code> files and how can I view them?</a></li>
+<li><a href="#record-names">What is a “record name” or an “annotator name”?</a></li>
+<li><a href="#RECORDS">How can I run ... on all of the records in a PhysioBank database?</a></li>
+<li><a href="#wfdb-output">Where are the annotation, signal, or header files I just created?</a></li>
+<li><a href="#digitizing">How were the signals in PhysioBank digitized?</a></li>
+<li><a href="#choosing-formats">Should I use PhysioBank formats for my project?</a></li>
+</ul>
+<a href="#digitized-signals"><h2>Reading and Writing Digitized Signals</h2></a>
+<ul>
+<li><a href="#signal-types">How can I find out what signals were recorded?</a></li>
+<li><a href="#signal-names">What do the signal names MLII, V2, ... mean?</a></li>
+<li><a href="#signal-default-names">What do the signal names ‘signal 0’, ‘signal 1’, ... mean?</a></li>
+<li><a href="#signal-format">What is the format of the signal files?</a></li>
+<li><a href="#signal-read">How can I read signal files?</a></li>
+<li><a href="#signal-matlab">How can I use Matlab’s import feature to read signal files?</a></li>
+<li><a href="#signal-matlab-huge">Why does Matlab say “file might be corrupt” when loading a huge .mat file?</a></li>
+<li><a href="#signal-matlab-phys">Is there any direct way of converting sample values to physical units using <code>wfdb2mat</code>?</a></li>
+<li><a href="#signal-excel">How can I use Excel’s import feature to read signal files?</a></li>
+<li><a href="#rdsamp-where">Where do I get <code>rdsamp</code>?</a></li>
+<li><a href="#rdsamp-use">How do I use <code>rdsamp</code>?</a></li>
+<li><a href="#signal-units">What do the sample values represent?</a></li>
+<li><a href="#header-error">What does the error “init: can’t open header for ...” mean?</a></li>
+<li><a href="#rdsamp-send">I can’t run <code>rdsamp</code>.  Can you please send me a copy of ... in text format?</a></li>
+<li><a href="#rdsamp-all">How can I get more than 100,000 samples?</a></li>
+<li><a href="#creating-records">How can I create a PhysioBank-compatible record from my own data?</a></li>
+</ul>
+<a href="#annotations"><h2>Reading and Writing Annotations</h2></a>
+<ul>
+<li><a href="#annotation">What is an annotation?</a></li>
+<li><a href="#annot-codes">What do the annotation codes (N, V, S, F, ...) mean?</a></li>
+<li><a href="#annot-format">What is the format of the annotation files?</a></li>
+<li><a href="#annot-read">How can I read annotation files?</a></li>
+<li><a href="#annot-error">What does the error “annopen: can’t read annotator ... for record ...” mean?</a></li>
+<li><a href="#rdann-where">Where do I get <code>rdann</code>?</a></li>
+<li><a href="#rdann-use">How do I use <code>rdann</code>?</a></li>
+<li><a href="#rdann-output">What are the columns in <code>rdann</code>’s output?</a></li>
+<li><a href="#rdann-send">I can’t run <code>rdann</code>.  Can you please send me a copy of ... in text format?</a></li>
+<li><a href="#creating-annotations">How can I create an annotation file?</a></li>
+<li><a href="#creating-annotations">How can I annotate a record?</a></li>
+</ul>
+<a href="#software"><h2>Software</h2></a>
+<ul>
+<li><a href="#text-mode">I double-clicked on the program icon, and nothing happens!</a></li>
+<li><a href="#text-mode">I typed the program name in the ‘Run...’ dialog, and nothing happens!</a></li>
+<li><a href="#stdio">What is a “standard input” or a “standard output”?</a></li>
+<li><a href="#pipes">How can I save the output of ... in a file?</a></li>
+<li><a href="#pipes">How can one program read another’s output?</a></li>
+<li><a href="#wave-faq">My question is about WAVE (or gtkwave).  Is there a WAVE FAQ?</a></li>
+<li><a href="#include-error">I tried to compile ... but the compiler can’t find wfdb.h (or ecgcodes.h, or ecgmap.h).</a></li>
+<li><a href="#lib-error">I tried to compile ... but the compiler complains that isigopen (or iannopen, or strtim, or wfdbinit) is undefined.</a></li>
+<li><a href="#library-link">I’m writing a program to work with PhysioBank data, but my compiler can’t link to the WFDB library.  What should I do?</a></li>
+<li><a href="#os-compiler">Where on this site can I find software for my favorite operating system/compiler?</a></li>
+<li><a href="#commercial-use">Can I use your code in my commercial application?</a></li>
+<li><a href="#bug-reports">How should I report a bug?</a></li>
+</ul>
+<a href="#help"><h2>Help!</h2></a>
+<ul>
+<li><a href="#link-problems">Some links don’t work, but I don’t see any error. Why not?</a></li>
+<li><a href="#png-problems">I’m having trouble viewing images on this site.  Why?</a></li>
+<li><a href="#ps-printing">I’m having trouble printing PostScript files from this site.  Why?</a></li>
+<li><a href="#where-to-begin">I don’t understand how to use the software or data on this site.</a></li>
+<li><a href="#man-page">What’s a <code>man</code> page?</a></li>
+<li><a href="#external-sites">Are PhysioNet or its mirror maintainers responsible for the content of external sites?</a></li>
+<li><a href="#new-question">Why isn’t my question here?</a></li>
+<li><a href="#magic-word">What’s the magic word?</a></li>
+</ul>
+<h2 id="general">General</h2>
+<h3 id="smart-questions">How can I get an answer to my question?</h3>
+<p> Have you read this <a href="https://archive.physionet.org/faq.shtml">FAQ</a>?  If not, please take a few
+minutes to do so.  It answers many common questions.</p>
+<p> Have you tried searching for key words using the <b>Search</b>
+tool?  All text on the PhysioNet web site is indexed and can be found
+by searching for it.  To do this, type one or more terms related to
+your topic or question into the search box below, then click on the
+"Search" button to its right:</p>
+<div id="searchFormSample">
+
+
+</div>
+<p>
+A similar search box and button appear at the top right corner of this
+and almost every other page on PhysioNet.</p>
+<p> If you have not found an answer to your question in the PhysioNet
+<a href="https://archive.physionet.org/faq.shtml">FAQ</a> or by a PhysioNet search, you may wish to
+ask your question by email.  If everyone who took the time to ask a
+question by email first took the time to read <a href="http://www.catb.org/~esr/faqs/smart-questions.html" rel="noopener noreferrer" target="other" title="Not a help desk for PhysioNet!">How to Ask
+Questions the Smart Way</a>, we would be able to take the time to
+answer all of the questions we receive with the detailed and pertinent
+answers they deserve.  Since this will never happen, we give priority
+in answering questions to those who have read this FAQ.  How can we
+tell who has done so?  That’s easy; we look for the magic word in the
+subject line of the email.  (Important: the author of “How to Ask
+Questions the Smart Way” cannot answer your questions; read
+his <a href="http://www.catb.org/~esr/faqs/smart-questions.html#disclaimer" rel="noopener noreferrer" target="other">disclaimer</a>!)</p>
+<p><a href="#top">Top</a></p>
+<h3 id="physionet-what">What is all of this, anyway?</h3>
+<p> You’re looking at the PhysioNet web site, or one of its <a href="https://archive.physionet.org/mirrors/">mirrors</a>.  Read more about PhysioNet and the
+NIH-sponsored research resource to which it belongs <a href="https://archive.physionet.org/about.shtml">here</a>.</p>
+<p> We have large collections of <a href="https://archive.physionet.org/physiobank/">physiologic signals</a>
+(time series) and <a href="https://archive.physionet.org/physiotools/">software</a> that can be used to
+study these signals, and smaller but growing collections of <a href="https://archive.physionet.org/publications/">research papers</a>, <a href="https://archive.physionet.org/tutorials/">tutorials</a>,
+and <a href="https://archive.physionet.org/tutorials/index.shtml#reference">reference materials</a> that
+relate to the signals and software.</p>
+<p><a href="#top">Top</a></p>
+<h3 id="physionet-who">Who are you?</h3>
+<p> We are a diverse group of computer scientists, physicists,
+mathematicians, biomedical researchers, clinicians, and educators at
+<a href="http://ecg.mit.edu/" rel="noopener noreferrer" target="other">MIT</a> (Cambridge, MA,
+USA), the <a href="http://reylab.bidmc.harvard.edu/" rel="noopener noreferrer" target="other">Beth Israel Deaconess Medical Center</a>, and /<a href="http://www.med.harvard.edu" rel="noopener noreferrer" target="other">Harvard Medical
+School</a> (Boston, MA, USA).  Many of us have worked together for
+20 years or even longer on problems relating to characterizing and
+understanding the dynamics of human physiology and the implications of
+dynamical change in diagnosis and treatment of pathophysiology.</p>
+<p> PhysioNet receives contributions of data, software, publications, and
+tutorials from researchers worldwide;  see the PhysioNet
+<a href="https://archive.physionet.org/contributors/">Contributors</a> page for a list.</p>
+<p><a href="#top">Top</a></p>
+<h3 id="physionet-why">Why is PhysioNet here?</h3>
+<p> You can’t learn everything there is to know about snow by studying a
+single snowflake, or even a few hundred of them.  In much the same way
+(and for some of the same reasons), physiologic signals display astonishing
+diversity, between individuals and even within individual subjects over time.
+To study them seriously requires large amounts of data that are
+difficult and expensive to gather and to characterize, and software that
+can be flexibly and efficiently modified to meet the unique requirements
+of new research.</p>
+<p> PhysioNet is here first of all because we (see the previous
+question) needed to gather such data and to design such software for
+our own work.  Having done so, we believe that other researchers
+should not be forced to do the same, and that by making our data and
+software available, others should be able to explore them, to develop,
+test, and refine hypotheses; in short, to do investigations that would
+not be possible otherwise.</p>
+<p> <a href="https://archive.physionet.org/contributors/">Many researchers around the world</a>
+share this vision of open science, in which investigators who need
+data with which to test their ideas can bootstrap their studies using
+large, freely available, and well-understood data collections, and in
+which investigators wishing to explore their data using a wide variety
+of methods can find verifiable, open-source, reference implementations
+of analysis software that can be adapted to their own studies.
+PhysioNet began in 1999 with our own collections of data and software,
+but its archives continue to grow in scope and depth thanks to the
+contributions of many others.</p>
+<p><a href="#top">Top</a></p>
+<h3 id="who-can-use">Who can use data and software from PhysioNet?</h3>
+<p>
+These materials have placed here for the use of researchers anywhere
+in the world (our visitors in the month of December 2009 came from at least
+149 countries and territories on every continent, including Antarctica).
+Many of them are biomedical and clinical researchers in academia and industry,
+but others include physicists, mathematicians, computer scientists, educators,
+graduate and undergraduate university students, and even secondary school
+students.</p>
+<p><a href="#top">Top</a></p>
+<h3 id="deid">Have the PhysioBank data been fully deidentified
+ (anonymized), and may they be used without (further) IRB approval?</h3>
+<p>
+Yes.</p>
+<p>
+If you are planning to contribute data to PhysioNet, it is your responsibility
+to ensure that they have been fully deidentified before transmitting them to
+us.  Please review our <a href="https://archive.physionet.org/guidelines.shtml">guidelines for
+contributors</a>.  Our <a href="https://archive.physionet.org/physiotools/deid/">software for deidentification
+of free text medical records</a> may be helpful while preparing data to be
+contributed.</p>
+<p><a href="#top">Top</a></p>
+<h3 id="free">Is all of this really free?</h3>
+<p>
+Yes.</p>
+<p>
+We encourage contributions of data and software to PhysioNet, but only if
+contributors are willing to allow their contributions to be used freely.
+See our <a href="https://archive.physionet.org/guidelines.shtml">guidelines for contributors</a> and our
+<a href="https://archive.physionet.org/copying.shtml">copying policy</a>.</p>
+<p><a href="#top">Top</a></p>
+<h3 id="sales">How can I buy a copy of ...?</h3>
+<p>
+See the answer to the previous question.</p>
+<p>
+Printed copies of some of our books are now available at the
+<a href="http://www.lulu.com/spotlight/physionet/" rel="noopener noreferrer" target="other">PhysioNet Bookstore</a>.</p>
+<p><a href="#top">Top</a></p>
+<h3 id="send-me">Please send me a copy of ...</h3>
+<p>
+Everything we have is free, and can be freely redistributed.  You can download
+it yourself, or you can ask a friend to download it for you.  We understand
+that web access can be slow or expensive in some locations;  please
+understand that preparing and mailing materials from this web site to
+individual users would also be slow and expensive.</p>
+<p>
+For downloading tips, read the questions and answers below, beginning with
+<a href="#downloading-binaries">How can I download binary files?</a>.</p>
+<p><a href="#top">Top</a></p>
+<h3 id="license">What are the license terms?</h3>
+<p> The software is licensed under the <a href="http://www.gnu.org/licenses/gpl.html" rel="noopener noreferrer" target="other">GNU Public License
+(GPL)</a>, or (if noted in the source files) other licenses that conform to the
+<a href="https://opensource.org/docs/definition.php" rel="noopener noreferrer" target="other"> Open
+Source Definition</a>.  These licenses permit verbatim copying and
+redistribution of the source files, and generally grant other permissions as
+well.  For further details, see <a href="#commercial-use">Can I use your code
+in my commercial application?</a> (below).</p>
+<p> There is nothing analogous to the GPL for data, but we permit copying
+and redistribution of unaltered data from this site without restrictions,
+in the spirit of the GPL.  We do not allow distribution of altered data
+except under conditions that make it clear that the data have been altered,
+because it is very important that users should be able to distinguish between
+original data from this site and modified versions of those data.</p>
+<p> Other materials from this site (books, tutorials, papers, and commentary)
+may be reproduced freely, with appropriate credit to the original authors.</p>
+<p> See the <a href="https://archive.physionet.org/copying.shtml">PhysioNet Copying Policy</a> for further
+details.</p>
+<p><a href="#top">Top</a></p>
+<h3 id="y2k">Is this software Y2K-compliant?</h3>
+<p> Yes.  See our <a href="https://archive.physionet.org/y2k.shtml">statement of Y10K compliance</a>.</p>
+<p> This really isn’t a frequently-asked question any more.  The last person
+who asked it sent his question by email, dated 1 January 103.</p>
+<p><a href="#top">Top</a></p>
+<h3 id="mirrors">My connection is slow.  Is there a mirror?</h3>
+<p> Yes.  See <a href="https://archive.physionet.org/mirrors/">Mirrors</a> for a list.</p>
+<p><a href="#top">Top</a></p>
+<h3 id="mirror-setup">Can I set up a mirror?</h3>
+<p> Yes.  Please use <code>rsync</code> as described in
+<a href="https://archive.physionet.org/mirrors/mirror-howto.shtml">How to set up a mirror of PhysioNet</a>.</p>
+<p><a href="#top">Top</a></p>
+<h3 id="link-requests">Will you post a link to my web site?</h3>
+<p> Probably not, unless it is directly relevant to the content of PhysioNet.
+Most external links on this site reference publications and other materials
+that provide additional information, examples of use, or context for PhysioBank
+data or PhysioToolkit software.  We also maintain short and highly selective
+lists of other <a href="https://archive.physionet.org/physiobank/other.shtml">data</a> and
+<a href="https://archive.physionet.org/physiotools/other.shtml">software</a> resources likely to be of
+interest to PhysioNet visitors.  These lists are limited to non-commercial
+sites that provide access unavailable elsewhere to collections of physiologic
+signals or related data, or open-source software for study of such data.</p>
+<p><a href="#top">Top</a></p>
+<h2 id="sign-in">Sign-in, Accounts, and Passwords</h2>
+<h3 id="why-sign-in">Why should I sign in?</h3>
+<p>
+You are not required to login in order to use PhysioBank, PhysioToolkit, or the
+PhysioNet Library, all of which can be accessed freely. Use of PhysioNetWorks
+is also free, but it requires logging in.</p>
+<p>
+PhysioNetWorks workspaces are available to members of the PhysioNet community
+for works in progress that will be made publicly available via PhysioNet when
+complete. Unlike other areas of PhysioNet, these workspaces are
+password-protected.</p>
+<p><a href="#top">Top</a></p>
+<h3 id="passwords">Why would I need an account and how do I get one?</h3>
+<p>
+Most visitors don’t need accounts (see the previous question).</p>
+<p>
+If you wish to create a PhysioNetWorks project, to join an existing one, or to
+participate in an annual PhysioNet/Computing in Cardiology Challenge, you will
+need an account and a password in order to establish your identity and gain
+access to password-protected workspaces.  Owners of PhysioNetWorks projects,
+which are works in progress, may allow access to invited collaborators only, or
+they may allow access to PhysioNetWorks members only under the terms of a Data
+Use Agreement (DUA).</p>
+<p>
+The <a href="https://archive.physionet.org/mimic2/">MIMIC II Clinical Database</a> is an example of a
+PhysioNetWorks project that requires a password and DUA for access.</p>
+<p>
+To create an account, go to the <a href="https://archive.physionet.org/pnw/login">PhysioNetWorks login
+page</a>, enter your email address, and click on ‘Create account’.
+Instructions for setting up your account and choosing your password are sent
+immediately to the address you enter, with the subject line “PhysioNetWorks
+login" and the sender address “DoNotReply" at physionet.org, so be sure to
+enter a valid email address at which you can receive it.  If it doesn’t arrive
+within a few minutes, check that your spam filter has not discarded it.  If you
+forget your password, or wish to change it at any time, simply return to the
+login page and request a new one.</p>
+<p>
+Since your access to PhysioNet’s restricted or protected content will be
+interrupted if you lose both your password and access to your registered
+email address, we suggest not using a temporary address as your account
+name.</p>
+<p><a href="#top">Top</a></p>
+<h3 id="login">I can’t log in!</h3>
+<p>
+Check your assumptions: most users don’t need to log in (see the
+previous question and answer).</p>
+<p>
+If you really do need to log in, go to the <a href="https://archive.physionet.org/pnw/login">PhysioNetWorks
+login page</a> and follow the instructions there.</p>
+<p><a href="#top">Top</a></p>
+<h3 id="change-password">How can I change my PhysioNetWorks password?<br/>
+How can I change my MIMIC II Explorer/Query Builder password?</h3>
+<p>
+<em>PhysioNetWorks users:</em>
+Go to the <a href="https://archive.physionet.org/pnw/login">PhysioNetWorks
+login page</a>, enter your email address, and click “Reset password”.
+Follow the instructions that will be sent to your email address by the
+autoresponder within a minute or two.</p>
+<p>
+<em>MIMIC Query Builder users:</em> A dedicated server,
+<a href="https://querybuilder-lcp.mit.edu/">https://querybuilder-lcp.mit.edu/</a>, provides
+access to the MIMIC Query Builder.  User your PhysioNetWorks username and password to log in.</p>
+<p><a href="#top">Top</a></p>
+<h2 id="where-is">Where is ...</h2>
+<h3 id="pbsearch">Where can I find the specific type of data I need?</h3>
+<p> Some of the most popular versions of this question are answered in
+this section; read it first.</p>
+<p> The next place to look is in
+the <a href="https://archive.physionet.org/physiobank/database/">PhysioBank Archive Index</a>.  It lists
+all of the data collections in PhysioBank, with brief descriptions and
+links to longer descriptions of each.</p>
+<p> If you are looking for records with specific combinations of signals,
+durations, time or amplitude resolution, annotations of specific types,
+or female or male subjects of particular ages, try a
+<a href="https://archive.physionet.org/cgi-bin/pbsearch?help_on=on">PhysioBank Record Search</a> to locate
+relevant data.  A limited amount of information about diagnoses and medications
+is also searchable in this way.  A tutorial introduction to this tool is
+available <a href="https://archive.physionet.org/physiobank/database/pbi/">here</a>.</p>
+<p> A PhysioNet (text) search can also be helpful.  Using the search box at the
+top of almost any page on this web site, look for keywords that describe the
+data you seek.</p>
+<p><a href="#top">Top</a></p>
+<h3 id="healthy">Where can I find data for healthy subjects?</h3>
+<p> Most data in PhysioBank have been obtained from subjects with a variety of
+health problems.  About twenty PhysioBank databases, however, include healthy
+subjects.</p>
+<p> The control records (c01, c02, ... c10) from the
+<a href="https://archive.physionet.org/physiobank/database/apnea-ecg/">Apnea-ECG Database</a> were
+obtained from healthy volunteers during sleep;  the recordings
+each contain a single ECG signal and are each about 8 hours long.
+Simultaneously recorded respiration and oxygen saturation signals are available
+for one of these recordings.</p>
+<p> The <a href="https://archive.physionet.org/physiobank/database/capslpdb/">CAP Sleep Database</a>
+includes 16 full-length polysomnograms of healthy subjects. Signals include
+3 or more EEG channels, 2 EOG channels, submentalis and bilateral anterior
+tibial EMG, airflow, abdominal and thoracic respiratory effort, SaO2, and ECG.</p>
+<p> The <a href="https://archive.physionet.org/physiobank/database/fantasia/">Fantasia Database</a> is a
+very well-controlled set of 2-hour recordings of ECG (with beat annotations)
+and respiration signals from 40 rigorously-screened healthy subjects (20 young,
+20 elderly, with equal numbers of men and women in each group).  Half of the
+recordings also include an uncalibrated continuous non-invasive blood pressure
+signal.</p>
+<p> Heart rate time series from five additional groups of healthy volunteers
+are available in a collection of data used for a study of <a href="https://archive.physionet.org/physiobank/database/meditation/data/">exaggerated heart rate
+oscillations during meditation</a> (two groups of meditators recorded before
+and during meditation, a group of volunteers recorded during sleep, a group of
+volunteers recorded during metronomic (fixed-rate) breathing, and a group of
+elite athletes recorded during sleeping hours).</p>
+<p> The <a href="https://archive.physionet.org/physiobank/database/ptbdb/">PTB Diagnostic ECG
+Database</a> includes records from 52 healthy volunteers;  here is a
+<a href="https://archive.physionet.org/physiobank/database/ptbdb/CONTROLS">list</a> of them.</p>
+<p> The <a href="https://archive.physionet.org/physiobank/database/nsrdb/">MIT-BIH Normal Sinus Rhythm
+Database</a> consists of ECG recordings from subjects who were found to have
+had no significant arrhythmias, ST changes, or known cardiac disease.  Since
+these subjects were recorded for medical reasons, however, they are not
+necessarily “healthy” — but their medical problems are not heart-related.
+Subjects included in the <a href="https://archive.physionet.org/physiobank/database/nsr2db/">Normal Sinus
+Rhythm RR Interval Database</a> were known to be healthy, however.</p>
+<p> The <a href="https://archive.physionet.org/physiobank/database/sleep-edfx/">Sleep-EDF Database
+[Expanded]</a> contains EEG, EOG, and other signals from 42 healthy
+subjects.  (Twenty-two of these had mild difficulty falling asleep, but were
+otherwise healthy.)</p>
+<p> ECG, EMG, GSR, and respiration from seventeen healthy volunteers are
+included in data collected for a study of
+<a href="https://archive.physionet.org/physiobank/database/drivedb/">Stress Recognition in Automobile
+Drivers</a>.</p>
+<p> All six of PhysioBank’s <a href="https://archive.physionet.org/physiobank/database/#gait">gait
+and balance databases</a> include at least some data collected from
+healthy volunteers.  Among PhysioBank’s <a href="https://archive.physionet.org/physiobank/database/#neuro">neuro- and myoelectric databases</a>, several include data from healthy
+volunteers.</p>
+<p>
+This is not a comprehensive list; depending on your interests, you may find
+other relevant data in PhysioBank.  Read the descriptions of the data
+collections in the <a href="https://archive.physionet.org/physiobank/database/">PhysioBank Archive Index</a>
+to learn about them, and follow the links there and above for additional
+information.</p>
+<p>
+This list also does not include data sets that are in development within
+projects on PhysioNetWorks.  These data sets are currently accessible to
+members of the respective projects only.  When they are complete, they will
+become open-access data within PhysioBank.  To learn about them, join
+<a href="https://physionet.org/users/">PhysioNetWorks</a> (it’s free, and it takes only a minute or two) and browse through the list of <a href="https://physionet.org/works/">works in progress</a>.  Many project owners welcome other
+interested researchers to join their projects, so in some cases it may be
+possible to get access while development is still in progress.</p>
+<p><a href="#top">Top</a></p>
+<h3 id="serial">Where can I find serial data (multiple recordings of the same subjects?)</h3>
+<p>
+These databases include multiple recordings of some or all subjects:</p>
+<ul>
+<li><a href="https://archive.physionet.org/physiobank/database/mimicdb/">MIMIC Database</a>
+<li><a href="https://archive.physionet.org/physiobank/database/mimic2db/">MIMIC II Waveform Database</a>
+<li><a href="https://archive.physionet.org/pn3/nifecgdb/">Non-Invasive Fetal Electrocardiogram
+    Database</a>
+<li><a href="https://archive.physionet.org/physiobank/database/ptbdb/">PTB Diagnostic ECG Database</a>
+<li><a href="https://archive.physionet.org/pn3/crisdb/">CAST RR Interval Sub-Study Database</a>
+<li><a href="https://archive.physionet.org/pn6/chbmit/">CHB-MIT Scalp EEG Database</a>
+</li></li></li></li></li></li></ul>
+<p>
+A few other PhysioBank databases include multiple recordings of a few subjects,
+but lack information about the sequence of the recordings and the intervals
+between them:</p>
+<ul>
+<li><a href="https://archive.physionet.org/physiobank/database/edb/">European ST-T Database</a>
+<li><a href="https://archive.physionet.org/physiobank/database/ltstdb/">Long-Term ST Database</a>
+<li><a href="https://archive.physionet.org/physiobank/database/mitdb/">MIT-BIH Arrhythmia Database</a>
+<li><a href="https://archive.physionet.org/physiobank/database/mvtdb/">Spontaneous Ventricular Tachyarrhythmia
+    Database</a>
+</li></li></li></li></ul>
+<p>
+Studies requiring data collected at different times of the day, or during sleep
+and non-sleep, etc., may also be able to use segments of long continuous
+recordings (see the next question).</p>
+<p><a href="#top">Top</a></p>
+<h3 id="long">Where can I find long-duration signals and time series?</h3>
+<p>
+Many PhysioBank databases include at least some records that are on the order
+of 24 hours or longer in duration.  These include:</p>
+<ul>
+<li><a href="https://archive.physionet.org/physiobank/database/mimicdb/">MIMIC Database</a>
+<li><a href="https://archive.physionet.org/physiobank/database/mimic2db/">MIMIC II Waveform Database</a>
+<li><a href="https://archive.physionet.org/physiobank/database/chfdb/">BIDMC Congestive Heart Failure Database</a>
+<li><a href="https://archive.physionet.org/pn3/ltafdb/">Long-Term AF Database</a>
+<li><a href="https://archive.physionet.org/physiobank/database/ltdb/">MIT-BIH Long-Term Database</a>
+<li><a href="https://archive.physionet.org/physiobank/database/nsrdb/">MIT-BIH Normal Sinus Rhythm Database</a>
+<li><a href="https://archive.physionet.org/pn3/crisdb/">CAST RR Interval Sub-Study Database</a>
+<li><a href="https://archive.physionet.org/physiobank/database/chf2db/">Congestive Heart Failure RR Interval Database</a>
+<li><a href="https://archive.physionet.org/physiobank/database/nsr2db/">Normal Sinus Rhythm RR Interval Database</a>
+<li><a href="https://archive.physionet.org/pn6/chbmit/">CHB-MIT Scalp EEG Database</a>
+<li><a href="https://archive.physionet.org/physiobank/database/ltstdb/">Long-Term ST Database</a>
+</li></li></li></li></li></li></li></li></li></li></li></ul>
+<p><a href="#top">Top</a></p>
+<h3 id="aha">Is the AHA Database available on PhysioNet?</h3>
+<p> No, it is currently available only from
+<a href="http://www.ecri.org/" rel="noopener noreferrer" target="other">ECRI</a>.  Additional
+information about the AHA Database is available
+<a href="https://archive.physionet.org/physiobank/other.shtml#ahadb">here.</a></p>
+<p> A single <a href="https://archive.physionet.org/physiobank/database/ahadb/">sample record</a> that was
+prepared as an example by the creators of the AHA Database is available in
+PhysioBank.</p>
+<p><a href="#top">Top</a></p>
+<h3 id="12-lead-ecgs">Are there any 12-lead (diagnostic) ECGs in PhysioBank?</h3>
+<p> The <a href="https://archive.physionet.org/physiobank/database/ptbdb/">PTB Diagnostic ECG Database</a>
+contains 549 twelve-lead ECGs from 294 subjects.  Most of these ECGs are two
+minutes in duration.  (They also include simultaneously recorded Frank XYZ
+leads.)</p>
+<p> The <a href="https://archive.physionet.org/pn3/incartdb/">St.-Petersburg Institute of Cardiological
+Technics 12-lead Arrhythmia Database</a> contains 75 twelve-lead ECGs from
+32 subjects.  Each recording is 30 minutes in duration.</p>
+<p> The <a href="https://archive.physionet.org/challenge/2011/">PhysioNet/Computing in Cardiology Challenge
+2011</a> addressed the problem of quality assessment of 12-lead ECGs, making
+use of 1500 twelve-lead ECGs
+(a <a href="https://archive.physionet.org/physiobank/database/challenge/2011/set-a/">training set of
+1000 ECGs</a>, and a <a href="https://archive.physionet.org/physiobank/database/challenge/2011/set-b/">test set
+of 500 ECGs</a>).  These ECGs are unscored, although those in the training set have
+been classified individually with respect to acceptability for purposes of
+diagnostic interpretation.</p>
+<p> Twelve-lead ECGs are also available from sources other than PhysioBank,
+including <a href="http://ecg.bidmc.harvard.edu/" rel="noopener noreferrer" target="other">ECG
+Wave-Maven</a>, the <a href="https://archive.physionet.org/physiobank/other.shtml#csedb">CSE Database</a>
+and the <a href="https://archive.physionet.org/physiobank/other.shtml#12-lead">12-lead ECG Library</a>.</p>
+<p><a href="#top">Top</a></p>
+<h3 id="cd-updates">Are updates for CD-ROM databases of physiologic signals available here?</h3>
+<p> Yes.  Find them <a href="https://archive.physionet.org/cd-updates/">here</a>.</p>
+<p><a href="#top">Top</a></p>
+<a id="where-is-it"> <h3>Where is [some file]?<br/>
+I can’t find [something]!</h3></a>
+<p>
+<div>
+
+
+</div></p>
+<p>
+The search box is your friend.  It’s at the top right corner of nearly
+<em>every single page on PhysioNet</em>.  Use the search box!</p>
+<p><a href="#top">Top</a></p>
+<h2 id="downloading">Downloading</h2>
+<h3 id="downloading-binaries">How can I download binary files?</h3>
+<p> The details of doing this depend on your web browser, not on anything
+specific to PhysioNet or to the specific files you wish to download, so the
+first thing you should do is to learn how to use your web browser.  Most
+browsers have a <b>Help</b> button that can get you started.</p>
+<p> In Firefox or Chrome, right-click on the link, and choose “Save Link As...”
+from the popup menu.</p>
+<p> In Lynx, press <code>d</code> to download the target of the highlighted link.</p>
+<p> If you are using MS Internet Explorer, it is often possible to download a
+file simply by left-clicking on the link to that file.  This is not a foolproof
+method, however, since MSIE attempts to guess the file type and may attempt to
+open the file rather than downloading it.  A more reliable method is to
+right-click on the link and then to choose <b>Save Target As...</b> from the
+pop-up menu that appears.  In most cases, you can accept the suggested file
+name, but be aware that MSIE will generate a <code>.txt</code> extension for any
+file that has a name without an extension (such as the files named
+<code>Makefile</code> that are found throughout PhysioToolkit), so you will need to
+correct these file names.</p>
+<p>
+In Safari, right-click (or, with a single-button mouse, press the Control key
+and click), and choose “Download Linked File”.</p>
+<p> Many other web browsers, including Galeon, Konqueror, Mozilla, Netscape,
+and Opera, allow you to download a file by pressing and holding the Shift key
+while left-clicking on the link to the file you wish to download.</p>
+<p><a href="#top">Top</a></p>
+<h3 id="downloading-databases">Can I download an entire PhysioBank database in one step?</h3>
+<p> Yes.  Before you do so, however, note that this may not be necessary.</p>
+<p> The recommended way to read PhysioBank data files is by using either
+PhysioToolkit software linked to the WFDB library, or (for those who like to
+write their own code) your own software linked to the WFDB library.  In either
+case, the WFDB library does the work of finding and reading PhysioBank files.
+If you have a local copy of a PhysioBank file, the WFDB library reads that
+copy; otherwise, it reads the file from PhysioNet using the same HTTP protocol
+that your web browser uses.</p>
+<p> If you want to read PhysioBank files without using the WFDB library (but
+why?)  you will probably need to reformat the files into some less
+storage-efficient format first, and to do that you will need to read the
+original files using the WFDB library.  In that case, you may as well allow the
+WFDB library to read the original files via HTTP, and write only the
+reformatted files to local storage.</p>
+<p> If you decide to download a local copy of an
+entire database, there are two ways to do so that are much more efficient than
+downloading the files one at a time using a web browser.</p>
+<p> The first method uses <a href="http://rsync.samba.org/" rel="noopener noreferrer" target="other"><code>rsync</code></a>, which is the same free software used by
+the <a href="https://archive.physionet.org/mirrors/">PhysioNet mirrors</a>.  Install <code>rsync</code> if
+you don’t have it already, and then use the command</p>
+<pre>
+rsync physionet.org::
+</pre>
+<p>
+to get a list of databases available via <code>rsync</code>.  The output
+of this command will contain lines such as</p>
+<pre>
+aami-ec13       ANSI/AAMI EC13 Test Waveforms (1 Mb)
+afdb            MIT-BIH Atrial Fibrillation Database (607 Mb)
+afpdb           PAF Prediction Challenge Database (195 Mb)
+aftdb           AF Termination Challenge Database (3 Mb)
+</pre>
+<p>
+The entries in the first column are names of available “modules” (sets of
+files).  To download (for example) the AF Termination Challenge Database
+into a subdirectory of its own within <code>/usr/database</code>, type:</p>
+<pre>
+rsync -Cavz physionet.org::aftdb /usr/database/aftdb
+</pre>
+<p> (You may, of course, use any directory for storage of the downloaded
+files.  The suggested directory, <code>/usr/database</code>, is searched by
+default by the WFDB library, so it’s a good choice.)</p>
+<p> To download the MIMIC II Waveform Database Matched Subset, the
+recommended procedure is slightly different; see
+<a href="https://archive.physionet.org/physiobank/database/mimic2wdb/matched/#download">these notes</a>.</p>
+<p> Using <code>rsync</code> is particularly convenient if you have an
+unreliable connection; if the transfer is interrupted, simply repeat
+the command once the connection has been re-established,
+and <code>rsync</code> will quickly determine where it needs to resume the
+download.  Another advantage of using <code>rsync</code> is that it
+preserves the timestamps of the original files on PhysioNet, so that
+if you return to PhysioNet, it will be easy to see if the original
+files have been updated since the last time you downloaded them.  If
+there have been any updates, you can bring your local copy up-to-date
+by running the same <code>rsync</code> command that you used to create it,
+without copying anything that hasn’t changed.</p>
+<p>
+Note that <code>rsync</code> has its own IANA-assigned port (873); if you can reach
+PhysioNet with your web browser (port 80, HTTP) but not via <code>rsync</code>,
+your firewall may be blocking port 873.</p>
+<p>The second method is by using the the <code>dldatabase</code> function from the wfdb-python package. You can see the code repository and documentation <a href="https://github.com/MIT-LCP/wfdb-python">here</a></p>
+<p>
+There is another method described in the answer to the next question.
+You can choose it if you can’t use <code>rsync</code> or the wfdb-python package, or if your connection to
+one of the PhysioNet mirrors (which do not generally support
+<code>rsync</code> access) is much better than your connection to
+the PhysioNet master server.</p>
+<p><a href="#top">Top</a></p>
+<h3 id="zip-tar">There are so many files in .... Can I get a zip file or a tar archive of
+it?</h3>
+<p> You can obtain a tar archive or zip file of any single PhysioBank
+record using the <a href="https://archive.physionet.org/cgi-bin/ATM">PhysioBank ATM</a>.</p>
+<p>
+If you would like to download an entire PhysioBank database, see the
+<a href="#downloading-databases">previous question</a>.</p>
+<p> Otherwise, you can try looking for a .zip or a .tar.gz archive in
+the directory that contains the files of interest, or in its parent
+directory.  If you don’t find one, however, the answer is no.  It is
+necessary to keep individual files available, and maintaining
+redundant copies of these files within archives would not be the best
+use of available resources.</p>
+<p> There are excellent alternatives, however, to downloading many files one at
+a time using a web browser.  Try using a utility that can do batch-oriented
+HTTP transfers, such as <a href="https://archive.physionet.org/physiotools/utilities/wget/"><code>wget</code></a>, available from this site
+in source form for Unix, Mac OS/X, or MS-Windows, or in binary form for
+MS-Windows.  Once you have installed <code>wget</code>, retrieve a batch of files
+using a command such as</p>
+<pre>
+wget -r -np http://archive.physionet.org/physiobank/database/mitdb/
+</pre>
+<p>
+(or substitute the name of a nearby <a href="https://archive.physionet.org/mirrors/">PhysioNet mirror</a> for
+<code>archive.physionet.org</code> above).</p>
+<p><a href="#top">Top</a></p>
+<h3 id="tar-gz">How can I unpack a .tar.gz archive (a “tarball”)?</h3>
+<p>These files are <code>gzip</code>-compressed <code>tar</code> archives.</p>
+<p><b>MS Windows:</b>  The free <a href="http://www.7-zip.org/" rel="noopener noreferrer" target="other">7-zip</a> file archiver can unpack .tar.gz archives as well as
+most other common compressed formats.</p>
+<!--
+<p>
+The non-free WinZip utility can also unpack <code>.tar</code> and <code>.tar.gz</code>
+archives under MS Windows, but it does not recognize <code>.tar.gz</code> format
+unless the file names end in <code>.tar.gz</code> (as such files appear on this
+site).  Your browser may rename such files when you download them, replacing
+the first “.”  with “_”.  Before attempting to unpack them with WinZip,
+restore their original names.  Thanks to Paul Knopp for this tip! -->
+<p>
+Alternatively, if you have installed <a href="http://www.cygwin.com/" rel="noopener noreferrer" target="other">Cygwin</a>, follow the instructions below for using GNU
+<code>tar</code>.</p>
+<p><b>GNU/Linux, Mac OS X:</b>
+Using GNU <code>tar</code>, you can decompress and unpack
+<code><em>foo.tar.gz</em></code> in one step:</p>
+<pre>
+<code>tar xfvz <em>foo.tar.gz</em></code>
+</pre>
+<p>If your browser decompressed the archive while downloading it, just unpack it:</p>
+<pre>
+<code>tar xfv <em>foo.tar</em></code>
+</pre>
+<p><b>Other Unix platforms:</b>
+Traditional versions of <code>tar</code> may not support GNU <code>tar</code>’s
+<code>z</code> option.  If you have one of these, decompress using <code>gzip</code>
+before unpacking, and then unpack the decompressed archive, like this:</p>
+<pre>
+<code>gzip -d <em>foo.tar.gz</em><br/>
+tar xfv <em>foo.tar</em></code>
+</pre>
+<p>(If you don’t have <code>gzip</code>, free versions are available for all
+popular operating systems from <a href="http://www.gzip.org" rel="noopener noreferrer" target="other">gzip.org</a>.)</p>
+<h3>I unpacked the tarball, now where are the files?</h3>
+<p>
+An archive named <code><em>foo.tar.gz</em></code> would normally
+be unpacked into a subdirectory (folder)
+named <code><em>foo</em></code> within the current directory
+(folder).  Look at the file names shown during the unpacking process to see
+where the unpacked files have been written.</p>
+<p><a href="#top">Top</a></p>
+<h3 id="FTP">Can I get these files via FTP?</h3>
+<p> No.  It is considered insecure for an FTP server and a web server to
+share a file system, and it is not practical for us to maintain separate
+web and FTP servers.</p>
+<p> If you are interested in batch file transfers, read the answer to
+<a href="#zip-tar">"There are so many files in ...."</a>, above.</p>
+<p><a href="#top">Top</a></p>
+<h3 id="viewing">Can I look at the waveforms using only my web browser?
+</h3>
+<p> Yes. Go to the <a href="https://archive.physionet.org/cgi-bin/ATM">PhysioBank ATM</a> and fill
+in the form.  For a sample, click
+<a href="https://archive.physionet.org/cgi-bin/ATM?database=slpdb&amp;record=slp60&amp;annotator=ecg&amp;tool=plot_waveforms">here</a>.</p>
+<p><a href="#top">Top</a></p>
+<h2 id="physiobank">PhysioBank Files</h2>
+<h3 id="physiobank-formats">What are PhysioBank-compatible (or WFDB-compatible)
+formats?</h3>
+<p>
+The contents of almost all PhysioNet databases are collections of flat files
+(not relational databases).  These files can be read by programs that use the
+<a href="https://archive.physionet.org/physiotools/wfdb.shtml#library">WFDB</a> library to do so.  The WFDB
+library reads files in a variety of formats, presenting their contents in
+a uniform manner to the programs that use it, so that those programs need not
+be concerned with the details of the storage formats used in each case.  The
+formats that can be read by the WFDB library are referred to as “PhysioBank-compatible formats”, because they are permissible for files within standard
+PhysioBank databases.  The terms “PhysioBank-compatible" and “WFDB-compatible"
+are synonymous.  Note, however, that the WFDB library is capable of reading a
+wider variety of formats than those that are actually used within PhysioBank.</p>
+<p>
+Many visitors who ask this question assume that they need to
+understand the details of PhysioBank’s file formats in order to use
+PhysioBank.  This is not necessary, however.  Numerous options exist
+for reading and writing files in PhysioBank-compatible formats; read
+the other questions and answers in this section of the PhysioNet FAQ
+for pointers to many of them.  If you really need to know the details
+of the formats, however, follow the pointers in the next paragraph.</p>
+<p>
+There are several types of files in standard PhysioNet databases:</p>
+<ul>
+<li> <a href="https://archive.physionet.org/physiotools/wag/signal-5.htm"><em>Signal files</em></a>
+are binary files containing samples of digitized signals.
+<li> <a href="https://archive.physionet.org/physiotools/wag/header-5.htm"><em>Header files</em></a> are
+short text files that describe the contents of associated signal files.
+<li> <a href="https://archive.physionet.org/physiotools/wag/annot-5.htm"><em>Annotation
+files</em></a> are binary files
+containing <a href="#annotation">annotations</a> (labels that
+generally refer to specific samples in associated signal files).
+<li> <a href="#record-names"><code>RECORDS</code>
+and <code>ANNOTATORS</code></a> are text files listing the
+<a href="https://archive.physionet.org/physiotools/wpg/records.htm">records</a> belonging to the
+database, and the types of annotation files available for the
+database.  (Each database has its own
+<code>RECORDS</code> file, and each annotated database has its
+own <code>ANNOTATORS</code> file.)
+<li> <a href="http://www.edfplus.info/specs/edf.html" rel="noopener noreferrer" target="other"><em>EDF files</em></a>
+are included in some PhysioBank databases in lieu of separate signal and
+header files.  Since recent versions of the WFDB library can read them
+directly, EDF is a PhysioBank-compatible format.  
+<li> <a href="http://www.edfplus.info/specs/edfplus.html" rel="noopener noreferrer" target="other">
+<em>EDF+ files</em></a> are EDF files that also contain annotations
+encoded as signals.  Although the WFDB library can read the signals
+from an EDF+ file, it does not support decoding the annotations, so
+this format is only “mostly PhysioBank-compatible”.  The PhysioToolkit
+application <a href="https://archive.physionet.org/physiotools/wag/rdedfa-1.htm"><code>rdedfann</code>
+</a> can decode these annotations into text that can be easily converted into
+PhysioBank-compatible annotation files using
+<a href="https://archive.physionet.org/physiotools/wag/wrann-1.htm"><code>wrann</code></a>.
+<li> <a href="https://archive.physionet.org/physiotools/wag/wfdbca-5.htm"><em>Calibration files</em></a> are
+text files that define customary scales for each type of signal.
+(There is a <a href="https://archive.physionet.org/physiobank/database/wfdbcal">default calibration file</a>
+containing definitions for most signals appearing in PhysioBank, so most
+standard PhysioBank databases do not need to have their own calibration files.)
+</li></li></li></li></li></li></li></ul>
+<p><a href="#top">Top</a></p>
+<h3 id="file-types">What are <code>.dat</code>, <code>.hea</code>, <code>.atr</code>, <code>.qrs</code>, ... files?</h3>
+<p> Files belonging to PhysioBank databases have two-part names:  the first
+part is the <a href="#record-names">record name</a>, and the second part
+(following the “.”) indicates the file type.  For example, a file named
+“<code>chf08.hea</code>” is a file of type <code>.hea</code> (see below) belonging
+to a record named “<code>chf08</code>”.</p>
+<p> All of these file types are found in PhysioBank databases:</p>
+<ul>
+<li> <code>.dat</code> files are binary signal files.  See the questions and
+     answers below, beginning with <a href="#signal-format">“What is the
+     format of the signal files?”</a>, for information about their format
+     and how to read them.
+<li> <code>.hea</code> files are short text “header” files used by all of the
+     software that reads the signal files to determine their location and
+     format.  In some cases, <code>.hea</code> files also contain structured
+     comments that include information about the subjects (e.g., age, gender,
+     medications, diagnoses).
+<li> <code>.atr</code> and <code>.qrs</code> files (and other files described in the
+     database index pages as annotation files) are binary files containing
+     labels (annotations) that point to specific locations within the signal
+     (<code>.dat</code>) files and describe events at those locations.  For
+     example, many of these annotations indicate the times of occurrence and
+     types of individual heart beats in records containing ECG signals.  See
+     the questions and answers below, beginning with <a href="#annot-format">
+     “What is the format of the annotation files?”</a>, for information about
+     the format of these files and how to read them.
+</li></li></li></ul>
+<p><a href="#top">Top</a></p>
+<h3 id="xws-file">What are <code>.xws</code> files and how can I view them?</h3>
+<p>
+These are short text files that point to specific locations within the records
+with which they are associated.  You can view the same locations using, for
+example, the <a href="https://archive.physionet.org/cgi-bin/ATM">PhysioBank ATM</a>.  If you
+haven’t set up a browser helper application for viewing <code>.xws</code> files,
+you can read them as text and copy the database, record, and annotator into
+the PhysioBank ATM, then navigate to the location of interest.</p>
+<p>
+You can set up <a href="https://archive.physionet.org/physiotools/wfdb.shtml#WAVE">WAVE</a>
+(actually, <code>wavescript</code>) as a helper application for your
+browser so that when you click on a <code>.xws</code> file, WAVE will open
+the associated record at the specified location using its built-in HTTP
+client code (this is much faster and more flexible than using the
+PhysioNet ATM).  See <a href="https://archive.physionet.org/physiotools/wug/wave-web.htm"><em>Controlling WAVE from a web
+browser</em></a> in the <a href="https://archive.physionet.org/physiotools/wug/">WAVE User’s
+Guide</a> for details.</p>
+<p><a href="#top">Top</a></p>
+<h3 id="record-names">What is a “record name” or an “annotator name”?</h3>
+<p> <a href="https://archive.physionet.org/physiotools/wpg/records.htm">Records</a> are identified by
+<em>record names</em>, which contain letters, digits, and underscores.  For
+example, the MIT-BIH Arrhythmia Database has record names consisting of
+three-digit numbers beginning with ‘1’ or ‘2’, and the European ST-T Database
+has record names that are four-digit numbers prefixed by ‘e’.  Case is
+significant in record names that contain letters, even in environments such as
+MS-DOS for which case translation is normally performed by the operating system
+on file names; thus ‘e0104’ is the name of a record found in the European ST-T
+Database, whereas ‘E0104’ is not. A record is comprised of several files, which
+contain signals, annotations, and specifications of signal attributes; each
+file belonging to a given record normally includes the record name as part of
+its name.  The files named <code>RECORDS</code> found in the PhysioBank database
+directories list the record names for each database.</p>
+<p> There may be many annotation files associated with the same record; they
+are distinguished by <em>annotator names</em>.  The name of an annotation file
+is the record name, followed by a ‘.’, followed by the annotator name.  The
+files named <code>ANNOTATORS</code> found in the PhysioBank database directories
+list the annotator names for the annotation files that are available here.  The
+annotator name ‘atr’ is reserved to identify reference annotation files
+supplied by the developers of the databases to document correct beat
+labels. You may use other annotator names (which may contain letters, digits
+and underscores, as for record names) to identify annotation files that you
+create. You may wish to adopt the convention that the annotator name is the
+name of the file’s creator (a program or a person).</p>
+<p><a href="#top">Top</a></p>
+<h3 id="RECORDS">How can I run ... on all of the records in a PhysioBank database?</h3>
+<p>
+Write a shell script to iterate over the records.  You can use the
+(text) file called <code>RECORDS</code> in each database directory (see
+the previous question) as the list of records to be processed; <a href="https://archive.physionet.org/physiotools/wag/wfdbca-1.htm"><code>wfdbcat</code></a> can be used
+to get this file from PhysioBank. For example:</p>
+<pre>
+  for R in `wfdbcat mitdb/RECORDS`
+  do
+    echo -n "Record mitdb/$R ..."
+    sigamp -r mitdb/$R -a atr -p
+  done
+</pre>
+<p>
+The example above runs <a href="https://archive.physionet.org/physiotools/wag/sigamp-1.htm"><code>sigamp</code></a> on each record in the
+MIT-BIH Arrhythmia Database (mitdb).  Use whatever scripting language you wish;
+the example is written in the standard POSIX <code>sh</code> scripting language and
+can be run in a terminal window on GNU/Linux, Mac OS X, or any other UNIX, or
+in a Cygwin window under MS-Windows.  For a tutorial introduction to writing
+shell scripts, try the three-part <a href="https://www.ibm.com/developerworks/library/l-bash/" rel="noopener noreferrer" target="other">Bash by Example</a> series or the more comprehensive <a href="http://www.shellscript.sh/" rel="noopener noreferrer" target="other">Unix/Linux
+Shell Scripting Tutorial</a> [external links open in another window].</p>
+<p><a href="#top">Top</a></p>
+<h3 id="wfdb-output">Where are the annotation, signal, or header files I just created?</h3>
+<p>
+WFDB applications can read from local files or directly from remote
+locations such as the PhysioNet web site, but they always write to local files.
+In order to read annotation, signal, or header files that you have written,
+it will usually be simplest to begin within the directory (folder) that was
+current when they were created.</p>
+<p>
+If you use WFDB applications to create new annotation, signal, or
+header files, those files are created within the current working
+directory (or, in some cases, its subdirectories).  Thus, for example,
+the output annotation file created by the command</p>
+<pre>
+wqrs -r 100s
+</pre>
+<p>
+is a file in the current directory named <code>100s.wqrs</code>.  If the
+record name contains additional path information, the output file is
+written in a location accessible by following that path from the
+current directory.  For example, the command</p>
+<pre>
+wqrs -r mitdb/100
+</pre>
+<p>
+writes its output annotation file (<code>100.wqrs</code>) in the <code>mitdb</code>
+subdirectory of the current working directory.  If <code>mitdb</code> doesn’t
+exist in the current directory, <code>wqrs</code> creates it.</p>
+<p>
+Applications that use the WFDB library behave this way so that their output
+files can be located by other WFDB applications.  For example, given the
+above, the command</p>
+<pre>
+wave -r mitdb/100 -a wqrs
+</pre>
+<p>
+displays the annotations from the local file created by <code>wqrs</code> together
+with the corresponding signals from PhysioBank.  Neither <code>wqrs</code> nor
+<code>wave</code> need to read local copies of the header or the (much
+larger) signal files, however.  If no local copies exist, they are
+read directly from the PhysioNet server, using the additional path
+information in the record name (<code>mitdb/</code>, in this example) to find them.</p>
+<p><a href="#top">Top</a></p>
+<h3 id="digitizing">How were the signals in PhysioBank digitized?</h3>
+<p>
+They come from many sources, but in all cases the signals have been digitally
+recorded or digitized from analog recordings.  See the descriptions of the
+individual databases for details.</p>
+<p>
+We are occasionally asked about digitizing paper ECGs and other hard-copy data.
+A brief survey of this subject is available <a href="https://archive.physionet.org/physiotools/digitizing/">here</a>.</p>
+<p><a href="#top">Top</a></p>
+<h3 id="choosing-formats">Should I use PhysioBank formats for my project?</h3>
+<p>
+Perhaps we’re biased, but we think so, and here’s why:</p>
+<ul>
+<li> There is a large amount of free and open-source software that reads
+     and writes data in these formats.  (The <a href="https://archive.physionet.org/physiotools/wfdb.shtml">WFDB software package</a>
+     is a collection of such software, including viewers,
+     signal processing and analysis applications, and an I/O library
+     that can be used to build custom applications that read and write
+     these formats.)  If you use PhysioBank formats, you can use all of
+     this software as is.</li>
+<li> These formats are reasonably storage efficient, while still permitting
+     efficient random access.  Since recordings can be of arbitrary duration
+     (some of those in PhysioBank are up to 40 days in length), it is
+     worthwhile to store them efficiently, not only to reduce disk requirements
+     but also to reduce the time needed to transmit them and to read them.
+     It is also worthwhile to be able to read only a segment of interest from
+     somewhere in the middle of a long record, without having to read data
+     sequentially from the beginning.  These binary formats are more compact
+     than text-based formats such as <a href="http://xml.coverpages.org/FDA-EGC-XMLDataFormat-C.pdf" rel="noopener noreferrer" target="other">FDA
+     XML</a>, and less so than variable-length compressed formats such as <a href="https://en.wikipedia.org/wiki/SCP-ECG" rel="noopener noreferrer" target="other">SCP ECG</a>;
+     they represent a reasonable compromise in terms of storage efficiency to
+     achieve a significant advantage in use efficiency.</li>
+<li> These formats, when used to store multiple simultaneous signals, have
+     the advantage over <a href="http://www.edfplus.info/" rel="noopener noreferrer" target="other">EDF</a> that it is unnecessary to skip around in the
+     record in order to assemble a vector of simultaneous samples of signals
+     (a very common and basic operation in signal processing of multiple
+     signals).
+
+     <p>
+     If you can read an entire EDF frame (often a minute of digitized signals)
+     into memory, and if a latency on the order of the frame length is
+     tolerable, then EDF is a good choice, also.</p></li>
+<li> Although it has been argued that meta-information (signal descriptions,
+     sampling frequency, gain, etc.) should be kept in the same file as the
+     digitized signals, there are advantages to keeping this information
+     in separate “header” (<a href="#file-types"><code>.hea</code></a>) files as
+     is done on PhysioNet:
+<ul>
+<li> A large number of (very small) header files can be kept in one
+          place (to make it easy to find a record), and the digitized signals
+          in their (possibly very large) signal files can be kept in many
+          locations (not necessarily the same directory, the same disk, or
+          even the same file server).</li>
+<li> When recording signals, we often do not have a priori knowledge of
+          details such as the length of the recording or the gains of the
+          signal amplifiers (although we might record analog calibration
+          signals so that gains can be measured later on).  This information
+          can be added when available to separate header files, without
+          needing to rewrite the possibly huge associated signal files.</li>
+<li> Occasionally we assemble records from multiple instruments, or by
+          combining recorded signals with additional (computed or synthesized)
+          signals.  In this case we can keep signal sets in separate, parallel
+          signal files, and add their metadata to the header file without
+          rewriting the signals.</li>
+</ul>
+<p>Of course, it is possible to embed metadata in a signal file in PhysioBank
+     format if this is desired;  we don’t generally do so, for these reasons.</p>
+<li> There is an enormous amount of data already available in these formats
+     (from PhysioBank and from other sources), so most users of physiologic
+     signal data are already using these formats.  For many researchers, the
+     first step in using records in some other format is to convert them to a
+     PhysioBank format, so that they can be analyzed using familiar tools.
+</li></li></ul>
+<p>
+Some PhysioBank formats that are good choices for new projects are format 16
+(very easy to read using almost any software, though not as storage efficient
+as format 212 if you have 12-bit or lower resolution) and format 212 (most used
+in PhysioBank, because it’s ideal for widely available 12-bit resolution
+data, and it’s still relatively easy to read).  Format 8 is <em>not</em>
+recommended for new projects, because it does not preserve the DC offset
+when used in random-access mode, and because it limits the maximum slew rate
+of the signals that can be recorded.  (It is supported for historical reasons,
+and it was devised as a way to circumvent memory and storage limits encountered
+in recording the <a href="https://archive.physionet.org/physiobank/database/mitdb/">MIT-BIH Arrhythmia
+Database</a>.)</p>
+<p>
+If you need even more storage efficiency than is provided by PhysioBank
+formats, consider using <a href="http://www.gzip.org/" rel="noopener noreferrer" target="other">gzip</a>
+or <a href="http://www.bzip.org/" rel="noopener noreferrer" target="other">bzip2</a> to compress files
+stored in format 16 or 212, or (especially for a commercial product) consider
+SCP ECG.</p>
+<p>
+If you need an easy-to-read format, and efficiency is not a concern, use
+<a href="https://archive.physionet.org/physiotools/wag/rdsamp-1.htm"><code>rdsamp</code></a>’s output (text)
+format (see <a href="#rdsamp-use">this note</a>).</p>
+<p><a href="#top">Top</a></p>
+<h2 id="digitized-signals">Reading and Writing Digitized Signals</h2>
+<h3 id="signal-types">How can I find out what signals were recorded?</h3>
+<p>
+If you are looking for recordings with a specific type of signal, look first
+in the <a href="https://archive.physionet.org/physiobank/database/">PhysioBank Archive Index</a>, which
+indicates in general terms the types of signals in each of the available
+databases.</p>
+<p>
+Within each database, there may be variations in the choice of signals from
+record to record.  The pages that describe each database (see the links from
+the PhysioBank Archive Index) can help in locating subsets of records that
+contain specific signals of interest.</p>
+<p>
+Each recording has an associated <a href="#file-types">header file</a> that
+lists (among other things) the names of the signals included in that recording.
+The <a href="https://archive.physionet.org/physiotools/wag/wfdbde-1.htm"><code>wfdbdesc</code></a> utility
+reads header files and produces a readable summary of their contents, including
+the signal names.   Many other PhysioToolkit applications that read PhysioBank
+data are capable of printing or displaying signal names.  The
+<a href="https://archive.physionet.org/cgi-bin/ATM">PhysioBank ATM</a> shows the names of the signals
+belonging to the selected record (in the drop-down <i>Signals</i> list).</p>
+<p><a href="#top">Top</a></p>
+<h3 id="signal-names">What do the signal names MLII, V2, ... mean?</h3>
+<p>
+<em>Short answer:</em> MLII and V2 are ECG signals.  The names refer to the
+electrode positions, using standard nomenclature for lead names.  MLII is
+"modified lead II", a bipolar lead parallel to the standard limb lead II, but
+acquired using electrodes placed on the torso (a requirement for long-term ECG
+monitoring).  V2 is a precordial lead that is roughly orthogonal to MLII.
+These two leads are favored for many recordings, since MLII yields
+high-amplitude normal QRS complexes in most subjects, and V2 usually offers a
+nearly optimal frontal-plane projection of any ectopic beats that happen to be
+of low amplitude in MLII.</p>
+<p>
+<em>Long answer:</em> Signals in PhysioBank databases have standardized names
+(see the previous question).  Most of these are in common clinical use for
+designating signals such as arterial blood pressure (ABP), respiration (RESP),
+or heart rate (HR).  Generally the pages that describe the databases in which
+these signals appear include definitions of any unusual signal names (see the
+links to these pages from the <a href="https://archive.physionet.org/physiobank/database/">PhysioBank
+Archive Index</a>).</p>
+<p>
+Most ECG recordings contain two or more simultaneously recorded ECG signals,
+called "leads." Since the heart generates an electrical field that
+varies spatially as well as temporally, there is no uniquely determined
+(scalar) signal that offers a complete view of cardiac electrical activity.
+The standard practice among clinicians and researchers interested in the ECG is
+to record two or more signals (leads) derived using sensing electrodes placed
+at certain specific locations.  Some leads are bipolar (they are potential
+differences between pairs of electrodes); others are unipolar (they are
+potentials measured with respect to an artificial "zero" reference
+potential typically derived by summing potentials measured at multiple
+locations).  Confusingly, the wires that connect the electrodes to the
+recording equipment are also called "leads"; thus, for example, a
+five-lead (five-wire) harness is generally used to record a two-lead
+(two-signal) ECG!</p>
+<p>
+The three Einthoven bipolar limb leads (designated I, II, and III) are
+determined by the pairwise potential differences between electrodes placed on
+the left arm (LA), right arm (RA), and left leg (LL); specifically, lead II is
+the potential difference between LL and RA.  In most subjects, the axis defined
+by these points is roughly parallel to the mean cardiac electrical axis, so it
+is a lead in which QRS complexes are typically observable at nearly maximum
+amplitude.</p>
+<p>
+In long-term ECG recordings (including most of those on PhysioNet), limb
+leads are not generally used, since physical activity causes significant
+interference in these leads.  Commonly, equivalent "modified" leads
+are used, with electrodes placed on the torso in positions chosen so that
+the signals closely match the limb leads.  This is possible because the
+cardiac electrical field is (to a good approximation) a time-varying dipole
+field, so that it is generally sufficient to choose positions that allow one
+to observe the same projections of the dipole field onto the axes defined by
+the limb leads.</p>
+<p>
+For MLII (modified lead II), the LL equivalent electrode is ideally placed at
+the left iliac crest, and the RA equivalent electrode is ideally placed in the
+infraclavicular fossa, medial to the border of the deltoid muscle and 2 cm
+below the lower border of the clavicle.</p>
+<p>
+Additional information about ECG lead systems can be found in many textbooks
+about electrocardiography.  A clear and comprehensive discussion can be found
+in <a href="http://www.bem.fi/book/15/15.htm" rel="noopener noreferrer" target="other">chapter 15</a> of 
+<em>Bioelectromagnetism:  Principles and Applications of
+Bioelectric and Biomagnetic Fields</em> by J Malivuo and R Plonsey
+(Oxford University Press, 1995;  also available on-line
+<a href="http://www.bem.fi/book/" rel="noopener noreferrer" target="other">here</a>).</p>
+<p><a href="#top">Top</a></p>
+<h3 id="signal-default-names">What do the signal names ‘signal 0’, ‘signal 1’, ... mean?</h3>
+<p> As noted in the answers to the previous two questions, signal names
+recorded in <a href="#file-types">header files</a> describe the signals in each
+record.  In rare cases, however, this information is missing, usually because
+it was not preserved when the signals were recorded.  Names of the form ‘signal
+<em>N</em>’ are default signal names used in such cases; they may appear in
+header files explicitly, or they may be displayed by PhysioToolkit software if
+no explicit signal names appear in a header file.</p>
+<p><a href="#top">Top</a></p>
+<h3 id="signal-format">What is the format of the signal files?</h3>
+<p> Many formats are supported.  Most signal files are written in “format 212”,
+in which two 12-bit samples are bit-packed into three 8-bit bytes, or in
+"format 16", in which a 16-bit sample is written as two bytes, least significant
+byte first ("little-endian").  See
+<a href="https://archive.physionet.org/physiotools/wag/signal-5.htm">signal(5)</a> in the
+<a href="https://archive.physionet.org/physiotools/wag/">WFDB Applications Guide</a> for details
+on formats 16 and 212 and on the other supported formats.</p>
+<p> To determine which format is used for a given signal file, look in the
+associated header file.  (This is a text file that usually has the same name as
+the signal file, except for a suffix of <code>.hea</code> instead of
+<code>.dat</code>.)  Each line of the header file that begins with the name of the
+signal file describes the format and contents of a signal within the signal
+file.  See <a href="https://archive.physionet.org/physiotools/wag/header-5.htm">header(5)</a> in the WFDB
+Applications Guide for details.</p>
+<p><a href="#top">Top</a></p>
+<h3 id="signal-read">How can I read signal files?</h3>
+<p> If you would like to read signal files within a C, C++, Fortran, Java,
+Perl, or Python program, see the <a href="https://archive.physionet.org/physiotools/wpg/">WFDB Programmer’s
+Guide</a> for information on doing this using the WFDB library.  Other
+programming languages supported by <a href="http://www.swig.org/" rel="noopener noreferrer" target="other">SWIG</a> may also be usable with the WFDB library, but have
+not been tested.  Briefly, use <code>isigopen()</code> to open the files, and
+<code>getvec()</code> to read them.</p>
+<p> If you would like to do this within a Matlab or Octave program, we
+recommend using
+the <a href="https://archive.physionet.org/physiotools/matlab/wfdb-app-matlab/">WFDB Toolbox for
+MATLAB</a>.  For an overview of this solution and a variety of
+alternatives of varying degrees of complexity,
+see <a href="https://archive.physionet.org/physiotools/matlab/#wfdb">Reading and writing PhysioBank
+and compatible data</a> on
+the <a href="https://archive.physionet.org/physiotools/matlab/">Contributed software for Matlab and
+Octave</a> page.  Note that Matlab and Octave are not able to import most
+signal files directly;  for exceptions, see
+<a href="https://archive.physionet.org/physiotools/wag/wfdb2m-1.htm">wfdb2mat</a>.</p>
+<p> Another possibility is to convert the portions of interest into
+text format
+using <a href="https://archive.physionet.org/physiotools/wag/rdsamp-1.htm"><code>rdsamp</code></a>
+(described in detail in <a href="https://archive.physionet.org/tutorials/physiobank-text.shtml">How
+to obtain PhysioBank data in text form</a>).  To
+save <code>rdsamp</code>’s output in a file, or to read <code>rdsamp</code>’s
+output using another program, see <a href="#pipes">this note</a>.
+Alternatively, segments of up to 100,000 samples in length of signal files found
+on this web server can be converted into text using the
+<a href="#rdsamp-send">PhysioBank ATM</a>, which can be accessed using
+your web browser.  This may be useful if you wish to read signals
+using Excel or another spreadsheet (although spreadsheets in general
+are not recommended as tools for signal processing, visualization, or
+analysis; there are much better choices freely available in
+PhysioToolkit).</p>
+<p> MS-Windows Media Player and similar software for reading audio
+and multimedia files cannot be used to read these files (or any others in
+PhysioBank).</p>
+<p><a href="#top">Top</a></p>
+<h3 id="signal-matlab">How can I use Matlab’s import feature to read signal files?</h3>
+<p>
+You can’t in general, because Matlab doesn’t know how to figure out which of
+the many supported formats is used in any given signal file, because it can’t
+understand the most commonly used formats in any case, and because (in many
+cases) signal files are orders of magnitude larger than any matrix that Matlab
+can handle.</p>
+<p>
+You can export a segment of signal files up to a million samples in
+length as a <code>.mat</code> file readable by Matlab or Octave, using the
+<a href="https://archive.physionet.org/cgi-bin/ATM">PhysioBank ATM</a>.  Longer segments may be
+difficult to handle, but you can make them if you wish using
+<a href="https://archive.physionet.org/physiotools/wag/wfdb2m-1.htm">
+<code>wfdb2mat</code></a>, included in the
+<a href="https://archive.physionet.org/physiotools/wfdb.shtml">WFDB software package</a> and used by
+the PhysioBank ATM.  The <code>.mat</code> files produced in this way can
+be read and plotted using
+<a href="https://archive.physionet.org/physiotools/matlab/plotATM.m">plotATM.m</a>.</p>
+<p>
+See <a href="#signal-read">How can I read signal files?</a> for a
+variety of other ways to read signal files from Matlab without using its import
+feature.</p>
+<p><a href="#top">Top</a></p>
+<h3 id="signal-matlab-huge">Why does Matlab say “file might be corrupt” when loading a huge .mat file?</h3>
+<p>
+Matlab cannot handle version 4 <code>.mat</code> files containing more
+than 100,000,000 samples.  If you need to load a file this large (and
+you have enough memory to do so), use Octave instead.</p>
+<p>
+In most cases, however, a better strategy is to redesign your program
+so that it does not need to read the entire record into memory at
+once.</p>
+<p><a href="#top">Top</a></p>
+<a id="signal-matlab-phys"> <h3>Is there any direct way of converting sample values to physical units using <code>wfdb2mat</code>?</h3></a>
+<p>
+The program <a href="https://archive.physionet.org/physiotools/matlab/plotATM.m"><code>plotATM.m</code></a> reads
+the output of <code>wfdb2mat</code> and converts the raw samples into physical
+units.  The conversion is very simple and easily incorporated in your own
+Matlab or Octave code if you prefer for whatever reason not to
+use <code>plotATM.m</code>; see <code>plotATM.m</code> for details.</p>
+<p>
+<code>wfdb2mat</code> doesn’t do this conversion itself since this would
+(1) increase the the size of the generated <code>.mat</code> files by a
+factor of 4 or 8 (depending on the ADC resolution), (2) slow down and
+significantly complicate <code>wfdb2mat</code>, because of the need to
+convert from native (IEEE 754 on most platforms) floating-point format
+to the VAX floating-point format required by Matlab, (3) make
+the <code>.mat</code> files incompatible with WFDB applications, and (4)
+make it unnecessarily difficult to distinguish the effects of
+quantization error from other sources of noise in the signal, for
+those who might wish to do so.</p>
+<p><a href="#top">Top</a></p>
+<h3 id="signal-excel">How can I use Excel’s import feature to read signal files?</h3>
+<p>
+You can’t, because Excel doesn’t know how to figure out which of the many
+supported formats is used in any given signal file, because it can’t understand
+any of those formats in any case, and because signal files are almost always
+orders of magnitude larger than any spreadsheet that Excel can handle.
+Spreadsheets are not suitable for studying, visualizing, or analyzing digitized
+signals; many better tools are freely available in
+<a href="https://archive.physionet.org/physiotools/">PhysioToolkit</a>.</p>
+<p>
+If, despite the above, you still wish to read a piece of a signal file into
+a spreadsheet, see <a href="#signal-read">How can I read signal files?</a>.</p>
+<p><a href="#top">Top</a></p>
+<a id="rdsamp-where"> <h3>Where do I get <code>rdsamp</code>?</h3></a>
+<p> It’s part of the free, open source
+<a href="https://archive.physionet.org/physiotools/wfdb.shtml">WFDB Software Package</a>.  Both C sources
+and binaries for several popular operating systems are available.</p>
+<p><a href="#top">Top</a></p>
+<a id="rdsamp-use"> <h3>How do I use <code>rdsamp</code>?</h3></a>
+<p> Install it, then type</p>
+<pre>
+<code>rdsamp</code>
+</pre>
+<p> for a brief summary of options.  For details, see
+<a href="https://archive.physionet.org/physiotools/wag/rdsamp-1.htm">rdsamp(1)</a> in the
+<a href="https://archive.physionet.org/physiotools/wag/">WFDB Applications Guide</a>.</p>
+<p>
+The output of <code>rdsamp</code> is in text format.  Unless you have used the
+<code>-v</code> option, the output contains data only (no column labels) and can be
+plotted directly using, for example,
+<a href="https://archive.physionet.org/physiotools/plt/"><code>plt</code></a>.  The first column contains
+sample numbers (or elapsed times in seconds and milliseconds if you have used
+the <code>-p</code> option), and each of the remaining columns contains samples
+for one signal (in raw ADC units unless you have used the <code>-p</code> option).</p>
+<p>
+To save <code>rdsamp</code>’s output in a file, or to read <code>rdsamp</code>’s output
+using another program, see <a href="#pipes">this note</a>.</p>
+<p><a href="#top">Top</a></p>
+<h3 id="signal-units">What do the sample values represent?</h3>
+<p>
+Analog-to-digital converters (ADCs) are usually used to produce PhysioBank
+signal files, which consist of sequences of integer samples in unscaled
+analog-to-digital converter units (<em>adus</em>).  Samples are stored in this
+way not only because doing so usually requires less space than most
+alternatives, but also because this scheme introduces no loss of precision
+beyond the quantization error of the ADC.  By default, <code>rdsamp</code> outputs
+sample values in unscaled adus (raw ADC units).</p>
+<p>
+The <a href="https://archive.physionet.org/physiotools/wag/header-5.htm">header file</a> for each record
+contains fields that describe the characteristics of each signal and of the ADC
+used to digitize it.  These fields include the signal type (such as ECG, ABP,
+or SpO2), the physical units of the original analog signal (such as mV, mmHg,
+or degreesC), the <em>gain</em> (the number of adus per physical unit), the
+<em>baseline</em> (the sample value that would correspond to a physical value
+of zero, which is often but not always at the center of the ADC range, and may
+even lie outside of the ADC range), the <em>adczero</em> (the sample value at
+the center of the ADC range, which is 0 for a bipolar ADC and a non-zero value
+for an offset binary ADC), and the number of bits of ADC precision (most often
+12 for PhysioBank recordings).  Taken together, the values specified for these
+parameters allow identification of the signals, conversion of sample values
+from raw ADC units to baseline-corrected physical units and back again, and
+calculation of the ADC range in raw or physical units.</p>
+<p>
+Using <code>rdsamp</code>’s <code>-p</code> (physical unit output) option, or using the
+<a href="https://archive.physionet.org/cgi-bin/ATM">PhysioBank ATM</a> (which uses <code>rdsamp</code>), the
+sample values are presented in baseline-corrected physical units.  The signal
+types and units used appear in the first two lines of <code>rdsamp</code> ’s output
+when using <code>rdsamp</code>’s <code>-v</code> (verbose output) option.  Note that in
+these cases, the sample values are given to exactly three decimal places by
+default regardless of the precision of the integer samples, although additional
+precision can be obtained using <code>rdsamp</code>’s <code>-P</code> option.</p>
+<p>
+The database of <a href="https://archive.physionet.org/physiobank/database/earndb/">Evoked Auditory
+Responses in Normals across Stimulus Level</a> is the first (and so far, the
+only) PhysioBank database containing 24-bit and 32-bit signals.  All other
+current PhysioBank databases were recorded using ADCs with resolutions of 16
+bits or fewer.  A raw sample value of -32768 has a special meaning: it
+signifies that no valid observation of the associated signal was made during
+the corresponding sampling interval.  This value is the most negative number
+that can be represented in 16 bits, so (in data with 16 or fewer bits of
+ADC resolution) it is less than any valid sample value.</p>
+<p><a href="#top">Top</a></p>
+<h3 id="header-error">What does the message “init: can’t open header for ...” mean?</h3>
+<p> This message can be produced by any application linked to the WFDB library,
+including <code>rdsamp</code> and <code>rdann</code>.  In order to read data files,
+these applications need to find a header (<code>.hea</code>) file for the input
+record you specify.  The message indicates that the header file was not found
+in any of the expected places, or that it was unreadable.  There are three
+common reasons why this can happen:</p>
+<ul>
+<li> The <a href="#record-names">record name</a> supplied to the application is
+     not correct.  Note that record names are <em>not</em> file names; if you
+     wish to read, for example, a signal file named <code>slp60.dat</code> using
+     <code>rdsamp</code>, you must specify the name of the record to which this
+     file belongs (<code>slp60</code>) after the <code>-r</code> option, and not the
+     name of the file itself.  Whatever follows “init: can’t open header for
+     ...” is what the application thinks is the name of the record you wish to
+     read.  Also, be aware that case matters in record names, even under
+     operating systems that ignore case in file names.  Thus “<code>SLP60</code>”
+     is not a valid record name; “<code>slp60</code>” is.</li>
+<li> The header file is missing.  If you download signal (<code>.dat</code>) or
+     annotation (<code>.atr</code>, <code>.qrs</code>, etc.) files, be sure to download
+     the corresponding <code>.hea</code> files from the same locations.</li>
+<li> The list of locations to be searched does not include the location of
+     the header file.  WFDB applications find their input files by searching
+     a list of locations specified by the WFDB path (the environment variable
+     WFDB, or a default list of locations if WFDB has not been set).  The
+     WFDB path normally includes the current directory, but this may not be
+     true if the WFDB path has been modified;  the current directory must
+     appear explicitly (either as a “.” or as an empty component in the path)
+     in order to be included in the list of locations to be searched.  For
+     further information, see <a href="https://archive.physionet.org/physiotools/wpg/database-path.htm">“The
+     Database Path and Other Environment Variables”</a> in the
+     <a href="https://archive.physionet.org/physiotools/wpg/">WFDB Programmer’s Guide</a>.</li>
+</ul>
+<p><a href="#top">Top</a></p>
+<a id="rdsamp-send"> <h3>I can’t run <code>rdsamp</code>.  Can you please send me a copy of ... in text
+format?</h3></a>
+<p> Yes.  Go to the <a href="https://archive.physionet.org/cgi-bin/ATM">PhysioBank ATM</a>,
+request the data of interest, and save the results in your browser.
+
+<p><a href="#top">Top</a></p>
+<h3 id="rdsamp-all">How can I get more than 100,000 samples?</h3>
+<p>The <a href="#rdsamp-send">PhysioBank ATM</a> “Show samples as text” and
+"Export signals as CSV" tools are intended to offer short segments of data in
+text form without the need for anything more than a web browser.  They are not
+intended to be methods for obtaining large amounts of data.</p>
+<p>The ATM’s “Export signals as .mat” tool also limits the amount of data
+converted, but since <code>.mat</code> format is significantly more compact than
+text or CSV formats, the limit is 1,000,000 samples per signal.  Larger
+amounts may be difficult to load into Matlab.</p>
+<p>You may download an entire record in EDF or PhysioNet (binary) formats
+using the ATM’s “Export signals as EDF”, “Make tarball of record”, or
+“Make zip file of record” tools (or by simply downloading the files you need
+from the PhysioBank archive with your web browser).</p>
+<p>If you need more data in text, CSV, or <code>.mat</code> format than
+allowed by the ATM’s tools, first convert a short segment in the
+desired format, then read the notes immediately below the ATM’s
+control panel to learn how to run the ATM’s format conversion
+applications (<code>rdsamp</code> and <code>wfdb2mat</code>) on your own
+computer, without limitations on the length of the output.  If you
+install the
+<a href="https://archive.physionet.org/physiotools/wfdb.shtml">WFDB Software Package</a> and run
+<code>rdsamp</code> on your own computer, for example, you can convert entire
+records to text if you wish.</p>
+<p>The PhysioBank ATM limits you to 100,000 samples in text or CSV
+formats at a time, because signal files converted to text can be very
+large, and reading them would not be possible with standard web
+browsers.  If you do not wish to use any of the alternatives above, you may
+concatenate successive segments obtained by multiple requests to the
+ATM; this will allow you to obtain the data you wish without
+significantly affecting other PhysioNet users or crashing your web
+browser.</p>
+<p><a href="#top">Top</a></p>
+<h3 id="creating-records">How can I create a PhysioBank-compatible record from my own data?</h3>
+<p>
+There are many ways to create a PhysioBank-compatible record.  Here is an easy
+way to do so:</p>
+<ol>
+<li> If your signals are still in analog format, digitize them.  For ECGs, we
+     recommend using a sampling frequency of at least 120 Hz, with at least 8
+     bit resolution over a ±5 mV range (ideally, 250 Hz to 1 KHz, with
+     12 bit or higher resolution over a ±10 mV range).  As is
+     necessary whenever digitizing any signal, use an appropriate antialiasing
+     filter (a low-pass filter with a cutoff no higher than about 40% of the
+     sampling frequency).</li>
+<li> Write the samples into a file in text form, as a column of decimal
+     numbers.  If you have digitized more than one signal, use a separate
+     column for each signal.  (The software that was used to digitize your
+     signals may include a means for doing this.)</li>
+<li> Read about <a href="https://archive.physionet.org/physiotools/wag/wrsamp-1.htm">wrsamp</a> to see
+     how to prepare a binary signal file and a header file from the text file.
+     Typically, you will need to use a command such as 
+
+<p><pre><code>wrsamp -F 128 -G 102.4 -i <em>data.txt</em> -o <em>Rec01</em> 0</code></pre></p>
+<p> This example reads a text file named <code><em>data.txt</em></code>, and creates the files needed for a
+     record named <code><em>Rec01</em></code>, namely, a signal
+     file named <code><em>Rec01.dat</em></code> and a header file
+     named <code><em>Rec01.hea</em></code>.  (See <a href="#file-types">What are <code>.dat</code>, <code>.hea</code>, <code>.atr</code>,
+     <code>.qrs</code>, ... files?</a> for definitions of signal and header files.)
+     The arguments of <code>-F</code> and <code>-G</code> specify that the signal
+     was sampled at 128 Hz and that the signal was amplified in such a way that
+     a step of 1 millivolt would appear as sample values that differ by 102.4
+     units.  The final argument (<code>0</code>) indicates that the leftmost column
+     in the input (column 0) contains the data.</p></li>
+</ol>
+<p>
+Records that belong to PhysioBank never have names that include upper-case
+characters, so you may wish to follow the example above and include at least
+one upper-case character in the names of any records you create, to avoid
+any possibility of confusing them with PhysioBank records.</p>
+<p>
+There are shortcuts that may be useful if your data happen to be in a format
+for which a converter is available:</p>
+<ul>
+<li>
+If you have <a href="http://www.edfplus.info/" rel="noopener noreferrer" target="other">EDF</a>
+files, use <a href="https://archive.physionet.org/physiotools/wag/edf2mi-1.htm">edf2mit</a> to convert them
+to PhysioBank-compatible format.</li>
+<li>
+If you have <a href="https://archive.physionet.org/physiobank/other.shtml#ahadb">AHA Database</a> files (or
+others in AHA format), use <a href="https://archive.physionet.org/physiotools/wag/a2m-1.htm">a2m</a> and <a href="https://archive.physionet.org/physiotools/wag/a2m-1.htm">ad2m</a> to convert them to
+PhysioBank-compatible format.</li>
+<li>
+If you have a <code>.wav</code> (audio format) file, it may be
+PhysioBank-compatible already, but you will need to make a
+PhysioBank-compatible header (<code>.hea</code>) file for it using <a href="https://archive.physionet.org/physiotools/wag/wav2mi-1.htm">wav2mit</a>, so that WFDB applications can
+read the <code>.wav</code> file directly.  (This works for most <code>.wav</code>
+files, but there are many infrequently-used variants of <code>.wav</code> format,
+and not all of them are compatible.  Read on if <code>wav2mit</code> complains
+about your <code>.wav</code> file.)</li>
+<li>
+If your signals are in another audio file format, you may be able to use audio
+file conversion software such as the freely available <a href="http://sox.sourceforge.net/" rel="noopener noreferrer" target="other">SoX</a> converter to create a
+<code>.wav</code> file first, and then use <code>wav2mit</code> to finish the
+conversion.</li>
+</ul>
+<p>
+If you wish to annotate your record, see <a href="#creating-annotations">How
+can I annotate a record?</a></p>
+<p><a href="#top">Top</a></p>
+<h2 id="annotations">Reading and Writing Annotations</h2>
+<h3 id="annotation">What is an annotation?</h3>
+<p> Informally, an annotation is a note about some feature of a signal.  On
+this web site, an <em>annotation</em> is a tag (label) that "points"
+to a specific sample of a digitized recording.</p>
+<p> Most PhysioBank databases include annotations for each record.  In some
+cases, these may be <em>reference annotations</em> that have been independently
+reviewed by one or more (usually, two) human experts; in others, they may be
+<em>machine annotations</em> generated by automated signal-processing and
+analysis software.  The documentation for each database indicates what types of
+annotations are available.</p>
+<p> Usually, annotations mark events that are localized in time (such as
+individual heart beats); sometimes, they are used to indicate persistent
+attributes (such as the beginning of a period of sleep).  In recordings that
+contain two or more simultaneously recorded signals, an annotation can
+"point" to all signals at once, or to a specific signal.</p>
+<p> Each annotation can be thought of as an object having six attributes: the
+<code>time</code> (the number of sample intervals that precede the sample that the
+annotation marks); an annotation type (<code>anntyp</code> [sic], usually displayed
+as a mnemonic <em>annotation code</em>; see the next question); three numeric
+attributes (<code>subtyp</code> [sic], <code>chan</code>, and <code>num</code>); and an
+optional string (the <code>aux</code> string).  Only the <code>time</code> attribute
+has a fixed meaning; all of the others can be redefined to fit the
+characteristics of the data and the needs of the investigator.</p>
+<p> Annotations are kept in files that exist independently of the signals that
+they annotate; this means, among other things, that multiple sets of
+annotations (created by different applications or people) can coexist, and that
+annotations can be read even if the signals to which they refer are not
+available.</p>
+<p> Within an annotation file, annotations are stored in a compact binary
+format.  See the questions and answers below for information about reading
+annotation files.</p>
+<p><a href="#top">Top</a></p>
+<h3 id="annot-codes">What do the annotation codes (N, V, S, F, ...) mean?</h3>
+<p> WFDB applications such as those used by
+the <a href="https://archive.physionet.org/cgi-bin/ATM">PhysioBank ATM</a> display annotations
+using these and other codes.  When these codes are used to annotate
+ECGs, <code>N</code> is a normal sinus beat, <code>V</code> is a ventricular
+ectopic beat, <code>S</code> is a supraventricular ectopic beat,
+and <code>F</code> is a fusion of a normal beat and a ventricular ectopic
+beat.  These and many others are
+described <a href="https://archive.physionet.org/physiobank/annotations.shtml">here</a>.</p>
+<p><a href="#top">Top</a></p>
+<h3 id="annot-format">What is the format of the annotation files?</h3>
+<p> Most annotations occupy two bytes, of which 10 bits contain the time
+interval (in units of sample intervals) from the previous annotation, and 6
+contain an annotation type code.  Special type codes allow for annotations at
+intervals that exceed 1023 sample intervals, and for other numeric and text
+fields to be associated with individual annotations.  See
+<a href="https://archive.physionet.org/physiotools/wag/annot-5.htm">annot(5)</a> in the
+<a href="https://archive.physionet.org/physiotools/wag/">WFDB Applications Guide</a> for details.</p>
+<p><a href="#top">Top</a></p>
+<h3 id="annot-read">How can I read annotation files?</h3>
+<p> If you would like to read annotation files within a C, C++, Fortran, Java,
+Perl, or Python program, see the <a href="https://archive.physionet.org/physiotools/wpg/">WFDB Programmer’s
+Guide</a>.  Other programming languages supported by <a href="http://www.swig.org/" rel="noopener noreferrer" target="other">SWIG</a> may also be usable with the
+WFDB library, but have not been tested.  Briefly, use <code>annopen()</code> to
+open the files, and <code>getann()</code> to read annotations from them.</p>
+<p> If you would like to do this within a Matlab or Octave program, we
+recommend using
+the <a href="https://archive.physionet.org/physiotools/matlab/wfdb-app-matlab/">WFDB Toolbox for
+MATLAB</a>.  For an overview of this solution and a variety of
+alternatives of varying degrees of complexity,
+see <a href="https://archive.physionet.org/physiotools/matlab/#wfdb">Reading and writing PhysioBank
+and compatible data</a> on
+the <a href="https://archive.physionet.org/physiotools/matlab/">Contributed software for Matlab and
+Octave</a> page.  Note that Matlab and Octave are not able to import
+annotation files directly.</p>
+<p> Another possibility is to convert the portions of interest into text format
+using <a href="https://archive.physionet.org/physiotools/wag/rdann-1.htm"><code>rdann</code></a>
+(described in detail in <a href="https://archive.physionet.org/tutorials/physiobank-text.shtml">How
+to obtain PhysioBank data in text form</a>). <code>rdann</code> can be
+downloaded as part of the <a href="https://archive.physionet.org/physiotools/wfdb.shtml">WFDB Software
+Package</a> and run on your own computer.  To save <code>rdann</code>’s output in a
+file, or to read <code>rdann</code>’s output using another program, see <a href="#pipes">this note</a>.  Alternatively, annotation files found on this web
+server can be converted into text using the
+<a href="#rdann-send">PhysioBank ATM</a>, which can be accessed using your web
+browser.  The format of <code>rdann</code>’s text output is described <a href="#rdann-output">below</a>.</p>
+<p><a href="#top">Top</a></p>
+<h3 id="annot-error">What does the error “annopen: can’t read annotator ... for record ...” mean?</h3>
+<p> This message can be produced by any application linked to the WFDB
+library that attempts to read annotation files.  In order to do so
+successfully, these applications need to find the annotation file for the
+annotator and input record you specify.  The message indicates that the
+annotation file was not found in any of the expected places, or that it was
+unreadable.  There are several common reasons why this can happen:</p>
+<ul>
+<li> The <a href="#record-names">record name</a> supplied to the application is
+     not correct.  Note that record names are <em>not</em> file names; if you
+     wish to read, for example, an annotation file named <code>100.atr</code> using
+     <code>rdann</code>, you must specify the name of the record to which this
+     file belongs (<code>100</code>) after the <code>-r</code> option, and not the
+     name of the annotation file itself.  Whatever follows “for record ...”
+     in the error message is what the application thinks is the name of the
+     record you wish to read.</li>
+<li> The <a href="#record-names">annotator name</a> supplied to the application
+     is not correct.  Note that annotator names are <em>not</em> file names,
+     either; if you wish to read, for example, an annotation file named
+     <code>100.atr</code> using <code>rdann</code>, you must specify the annotator
+     name of the file (its suffix, <code>atr</code>) after the <code>-a</code> option,
+     and not the name of the annotation file itself.  Whatever follows
+     “annotator ...” in the error message is what the application thinks is
+     the annotator name of the file you wish to read.</li>
+<li> The annotation file may not be in the WFDB path.  Check this using
+     <a href="https://archive.physionet.org/physiotools/wag/wfdbwh-1.htm"><code>wfdbwhich</code></a>, as in
+<p>
+<pre>
+<code>wfdbwhich 100.atr</code>
+</pre>
+<p>
+     If <code>wfdbwhich</code> cannot find the annotation file, copy or move it
+     into any of the locations in the WFDB path (listed by <code>wfdbwhich</code>),
+     or add the directory containing the annotation file to the WFDB path.  For
+     further information, see <a href="https://archive.physionet.org/physiotools/wpg/database-path.htm">“The
+     Database Path and Other Environment Variables”</a> in the
+     <a href="https://archive.physionet.org/physiotools/wpg/">WFDB Programmer’s Guide</a>.</p></p></li>
+</ul>
+<p><a href="#top">Top</a></p>
+<a id="rdann-where"> <h3>Where do I get <code>rdann</code>?</h3></a>
+<p> It’s part of the free, open source
+<a href="https://archive.physionet.org/physiotools/wfdb.shtml">WFDB Software Package</a>.  Both C sources
+and binaries for several popular operating systems are available.</p>
+<p><a href="#top">Top</a></p>
+<a id="rdann-use"> <h3>How do I use <code>rdann</code>?</h3></a>
+<p> Install it, then type</p>
+<pre>
+<code>rdann</code>
+</pre>
+<p> for a brief summary of options.  For details, see
+<a href="https://archive.physionet.org/physiotools/wag/rdann-1.htm">rdann(1)</a> in the
+<a href="https://archive.physionet.org/physiotools/wag/">WFDB Applications Guide</a>.
+
+<p>
+The format of <code>rdann</code>’s output is described in the answer to the
+next question.</p>
+<p>
+To save <code>rdann</code>’s output in a file, or to read <code>rdann</code>’s output
+using another program, see <a href="#pipes">this note</a>.</p>
+<p><a href="#top">Top</a></p>
+<a id="rdann-output"> <h3>What are the columns in <code>rdann</code>’s output?</h3></a>
+<p>
+If you add the <code>-v</code> option at the end of the command line, <code>rdann</code>
+prints a set of column headings above the first annotation line.</p>
+<p>
+The output contains one annotation per line; from left to right, each line
+contains the time of the annotation in hours, minutes, seconds, and
+milliseconds; the time of the annotation in sample intervals; a mnemonic for
+the annotation type; the annotation <code>subtyp</code> [sic], <code>chan</code>, and
+<code>num</code> fields; and the auxiliary information string, if any.  The
+meanings of the annotation type mnemonics and of the other fields are discussed
+<a href="https://archive.physionet.org/physiobank/annotations.shtml">here</a>.</p>
+<p>
+For example, if we read the first five seconds of the reference (<code>atr</code>)
+annotations for record 200 of the MIT-BIH Arrhythmia Database using the
+command</p>
+<pre>
+<code>rdann -r mitdb/200 -a atr -t 5</code>
+</pre>
+<p>
+then we obtain this output:
+<pre>
+    0:00.186       67     +    0    0    0      (B
+    0:00.625      225     V    1    0    0
+    0:01.352      487     N    0    0    0
+    0:01.913      689     V    1    0    0
+    0:02.677      964     N    0    0    0
+    0:03.186     1147     V    1    0    0
+    0:03.980     1433     N    0    0    0
+    0:04.472     1610     V    1    0    0
+</pre>
+<p>
+Each of these eight lines contains one annotation.  The third column shows
+the annotation mnemonics, and by referring to the
+<a href="https://archive.physionet.org/physiobank/annotations.shtml">table of mnemonics</a>.we can see
+that the ‘<code>+</code>’ in the first annotation indicates that it marks the
+underlying rhythm of the beats that follow;  the rhythm type is ventricular
+bigeminy, specified by the “<code>(B</code>” that appears in the <code>aux</code> field
+at the end of the line;  see <a href="https://archive.physionet.org/physiobank/annotations.shtml#aux">this
+table</a> for descriptions of rhythm annotation strings such as “<code>(B</code>”.
+The remaining seven lines each mark a QRS complex, associated with either a
+normal (N) or premature ventricular (V) beat.  Times in the first and second
+columns indicate when the events marked by the annotations occur.  For example,
+the first V beat occurs 0.625 seconds (625 milliseconds), or 225 sample
+intervals, after the beginning of the record.  (A quick calculation shows that
+one sample interval is 2.777... milliseconds for this record, or that its
+sampling frequency is 360 Hz.  Sample intervals may vary between records.)
+The <code>subtyp</code>, <code>chan</code>, and <code>num</code> fields in columns 4, 5,
+and 6 are usually zero in reference annotation files, but occasionally one
+or more of these fields is used to indicate additional information, as in
+this case, in which the <code>subtyp</code> field in the V annotations indicates
+which of several ventricular ectopic beat morphologies has occurred.  See
+the documentation for the associated database to see how to interpret these
+fields.</p>
+<p>
+In some cases, the times in the first column may be enclosed in square brackets
+<b>[like this]</b>.  This format indicates that the times are given as times of
+day (in the local time zone where the recording was made).  Bracketed times may
+also include the date (in DD/MM/YYYY format), if this information is available.
+If the time of the beginning of the recording is not available, the times in
+the first column are not bracketed, and in this case they represent the elapsed
+time from the beginning of the recording.</p>
+<p><a href="#top">Top</a></p>
+<a id="rdann-send"> <h3>I can’t run <code>rdann</code>.  Can you please send me a copy of ... in text
+format?</h3></a>
+<p> Yes.  Go to the <a href="https://archive.physionet.org/cgi-bin/ATM">PhysioBank ATM</a>, request
+the data of interest, and save the results in your browser.</p>
+<p><a href="#top">Top</a></p>
+<a id="creating-annotations"> <h3>How can I create an annotation file?<br/>
+How can I annotate a record?</h3></a>
+<p>
+If the signals you wish to annotate are not already in a PhysioBank-compatible
+format, including <code>.dat</code> and <code>.hea</code> files, follow the
+instructions in <a href="#creating-records">How can I create a
+PhysioBank-compatible record from my own data?</a></p>
+<p>
+If your record contains ECG or blood pressure signals, you may wish to make a
+<em>beat annotation file</em>.  There are several
+ways to create one using PhysioToolkit software:</p>
+<ul>
+<li> Use <a href="https://archive.physionet.org/physiotools/wag/sqrs-1.htm">sqrs</a>, a good, fast and
+     simple QRS detector.</li>
+<li> Use <a href="https://archive.physionet.org/physiotools/wag/wqrs-1.htm">wqrs</a>, a reasonably fast
+     QRS detector that generally works better than <b>sqrs</b>.</li>
+<li> Use <a href="https://archive.physionet.org/physiotools/wag/ecgpuw-1.htm">ecgpuwave</a>, a very
+     good QRS detector that also locates the P- and T-waves and their
+     boundaries.  Follow the link above to obtain <b>ecgpuwave</b>.</li>
+<li> Another PhysioToolkit application, <a href="https://archive.physionet.org/physiotools/wag/wabp-1.htm">wabp</a>, can create a beat annotation
+     file from a blood pressure signal.</li>
+</ul>
+<p>
+You should always review the beat annotation file generated by any of these
+detectors; although all of them work well in most cases, there is wide
+variability among recordings, and any detector will make errors if the data
+quality is insufficient.  There are, once again, several ways to do this:</p>
+<ul>
+<li> Use <a href="https://archive.physionet.org/physiotools/wag/wave-1.htm">WAVE</a>, an interactive viewer
+     that permits you to correct QRS detection errors manually if you wish to
+     do so; you can also create annotation files from scratch (completely
+     manually) using WAVE.  WAVE is included in the WFDB Software Package and
+     runs under FreeBSD, GNU/Linux, Mac OS X, MS-Windows, and Solaris.</li>
+<li> Use <a href="https://archive.physionet.org/physiotools/wag/pschar-1.htm">pschart</a> or <a href="https://archive.physionet.org/physiotools/wag/psfd-1.htm">psfd</a>.  Both produce PostScript
+     output.  If you don’t have a PostScript printer, you can view or print the
+     output using <a href="http://www.ghostscript.com/" rel="noopener noreferrer" target="other">GhostScript</a> (a free PostScript-compatible rasterizer;
+     follow the link to obtain GhostScript from its developers).</li>
+</ul>
+<p>
+All four of these detectors mark all detected beats as normal (N).  If your
+record includes abnormal beats, change the N annotations for these beats to the
+correct annotations (a complete list of annotation types can be found <a href="https://archive.physionet.org/physiobank/annotations.shtml">here</a>).  This can be done manually
+using WAVE.</p>
+<p>
+Another possibility is to use <a href="http://www.eplimited.com/software.htm" rel="noopener noreferrer" target="other">OSAS</a>, free software for QRS detection and beat
+classification available from its author (follow the link for details).  This
+may be particularly helpful if your records contain more than a handful of
+abnormal beats, since OSAS can find most abnormal beats and annotate them
+appropriately, but it is still necessary to review the automatically-generated
+annotation file and correct any errors.</p>
+<p>
+If you have annotations (or their equivalent) that must be converted into
+PhysioBank-compatible annotation file format, it may be easiest to convert
+them first into a text format that can be read by <a href="https://archive.physionet.org/physiotools/wag/ann2rr-1.htm"><b>rr2ann</b></a>, which can then
+be used to produce the desired (binary) annotation file.  If you wish to
+use any of the optional annotation attributes (<code>subtyp</code>, <code>chan</code>,
+<code>num</code>, or <code>aux</code>),
+<b>rr2ann</b> will not be sufficient.  In this case, you may wish
+to convert your data first into <a href="#rdann-output"><b>rdann</b>’s output
+(text) format</a>;  this can be read as input by <b>wrann</b>,
+which will convert the data into PhysioBank-compatible annotation format.
+If you do this, note that the first column (time in hours, minute, and
+seconds) must be present but need not be valid, since <b>wrann</b> determines
+the annotation times from the second column (time in sample intervals);  note
+also that entries in the last column may be omitted for any annotations
+that have an empty <code>aux</code> field.  Both <b>rr2ann</b> and <b>wrann</b>
+read text-format data from their <a href="#stdio">standard input</a>.</p>
+<p><a href="#top">Top</a></p>
+<h2 id="software">Software</h2>
+<h3 id="text-mode">I double-clicked on the program icon, and nothing happens!<br/>
+I typed the program name in the ‘Run...’ dialog, and nothing happens!</h3>
+<p> Don’t do this!</p>
+<p> With few exceptions, PhysioToolkit applications run in <em>text mode</em>
+(i.e., they do not include a graphical user interface).  These programs are
+intended to be run within a terminal emulator using a command-line interface.
+In most cases, if you attempt to run them by clicking on their icons or names,
+or by entering the program name in the MS-Windows <b>Run...</b> dialog box,
+these programs will open a DOS box, print a usage summary, and exit, usually
+much too fast for you to read anything.</p>
+<p> By far the best way to use these programs under MS-Windows is to install a
+Unix-compatible terminal emulator and shell in which to run them.  The best of
+these is also free; if you have not already done so, download and install the
+<a href="http://www.cygwin.com/" rel="noopener noreferrer" target="other">Cygwin</a> software package.
+This package includes <code>bash</code> (the GNU Bourne Again Shell), and a
+terminal emulator in which to run it.  After a standard installation of Cygwin,
+you can launch a terminal emulator and <code>bash</code> by clicking on the Cygwin
+icon that will have been installed on your desktop.</p>
+<p> If you do not wish to use Cygwin, it is possible to run text-mode
+applications under MS-Windows within a DOS box, but there are many limitations
+of <code>command.com</code> that may prove frustrating.  In particular,
+<code>command.com</code> supports a relatively small space for environment
+variables that is not secure against buffer overruns, and has idiosyncratic
+filename globbing behavior.</p>
+<p><a href="#top">Top</a></p>
+<h3 id="stdio">What is a “standard input” or a “standard output”?</h3>
+<p> These concepts are common to all text mode applications (see the previous
+question).  A program’s <em>standard input</em> is whatever it reads from the
+keyboard (i.e., whatever you type into its terminal emulator window once the
+program begins to run).  A program’s <em>standard output</em> is whatever it
+prints in its terminal emulator window.  There are (of course) exceptions,
+and the exceptions are what make these ideas useful!</p>
+<p> First, it’s possible to <em>redirect</em> either or both of the standard
+input and the standard output before the program begins to run, by adding
+appropriate parameters to the command line.  So, for example, a program
+named <code>pour</code> can read its standard input from a file named
+<code>teapot</code>, and then write its standard output to another file named
+<code>teacup</code>, using a command such as:</p>
+<pre>
+<code>pour &lt;teapot &gt;teacup</code>
+</pre>
+<p>
+(For an explanation of this command, see the answer to the next question.)</p>
+<p> Second, most applications have an additional <em>standard error
+output</em> that is also printed in the terminal window, intermingled with
+the standard output.  The standard error output is reserved for warning and
+error messages.  If you redirect the standard output to a file, the standard
+error output still appears in the terminal window (and is not copied into
+the file).  In most cases, this is useful behavior, since it allows you to
+see quickly if there have been any errors or warnings without the need to
+look through what may be lengthy output.  If you wish, you can capture the
+standard error output in its own file using a command such as:</p>
+<pre>
+<code>frobnicate &lt;input &gt;output 2&gt;errors</code>
+</pre>
+<p><a href="#top">Top</a></p>
+<a id="pipes"> <h3>How can I save the output of ... in a file?<br/>
+How can one program read another’s output?</h3></a>
+<p>
+If you are running programs from a command prompt (by typing commands
+into a terminal emulator window or an MS-DOS box), these things can
+be done easily.</p>
+<p>
+If you have ever used GNU/Linux, Unix, or MS-DOS, you may have captured the
+output of a program by <em>redirecting</em> it to a file, like this:</p>
+<pre>
+<code>foo &gt;bar</code>
+</pre>
+<p>
+The <code>&gt;</code> operator redirects <code>foo</code>’s standard output (which
+would normally appear on-screen) into a file named <code>bar</code>.  If
+<code>bar</code> exists already, its contents are replaced.  If you wish to
+append <code>foo</code>’s output to whatever is already contained in <code>bar</code>,
+use a command such as this instead:</p>
+<pre>
+<code>foo &gt;&gt;bar</code>
+</pre>
+<p>
+There is an analogous operator that arranges for a program’s standard input
+(which would normally be read from whatever you type on the keyboard) to
+be read from a file instead:</p>
+<pre>
+<code>baz &lt;bar</code>
+</pre>
+<p>
+Here, the <code>&lt;</code> operator arranges for <code>baz</code> to read its
+input from a file named <code>bar</code>.  If <code>bar</code> was created by
+<code>foo</code>, then this command allows <code>baz</code> to read <code>foo</code>’s
+output.</p>
+<p>
+You can combine input and output redirection in a single command using the
+pipe (<code>|</code>) operator:</p>
+<pre>
+<code>foo | baz</code>
+</pre>
+<p>
+This command runs <code>foo</code> and sends its standard output directly to
+<code>baz</code>, without requiring an intermediate file.  True multitasking
+operating systems such as Unix, GNU/Linux, and Mac OS X allow both programs
+to run (apparently) simultaneously;  under MS-DOS or MS-Windows, the first
+program runs to completion before the second one begins execution.</p>
+<p>
+You can use these techniques whenever you run programs from a command
+prompt, whether those programs are among those available here or obtained
+from some other source.  You can use the same techniques with programs
+you write yourself;  the only requirement is that your programs must read from
+the standard input and write to the standard output (i.e., they must not
+attempt to bypass the standard input/output mechanism by reading directly from
+the keyboard or writing directly to the screen).</p>
+<p>
+These operators (<code>&gt;</code>, <code>&gt;&gt;</code>, <code>&lt;</code>, and
+<code>|</code>) are supported by all <em>shells</em> (command interpreters)
+under Unix, GNU/Linux, Mac OS X, and MS-DOS (including those that run within
+MS-DOS boxes or other types of terminal emulators under MS-Windows).  For
+further information, please refer to the documentation for your shell or
+command interpreter.</p>
+<p><a href="#top">Top</a></p>
+<h3 id="wave-faq">My question is about WAVE (or gtkwave).  Is there a WAVE FAQ?</h3>
+<p>Yes, look <a href="https://archive.physionet.org/physiotools/wug/wave-faq.htm">here</a> for answers to
+many frequently asked questions about WAVE.  The gtkwave project
+is no longer active, since WAVE now runs on all of the popular platforms,
+including those formerly supported by gtkwave only.</p>
+<p><a href="#top">Top</a></p>
+<h3 id="include-error">I tried to compile ... but the compiler can’t find
+wfdb.h (or ecgcodes.h, or ecgmap.h).</h3>
+<p> These files are included with the WFDB library.  Most of the PhysioToolkit
+applications use at least one of them; if you are trying to compile such an
+application, you will need to have installed the WFDB library and its *.h files
+first.  The easiest way to do this is to install the WFDB Software Package,
+which includes the WFDB library and many of the PhysioToolkit applications.
+Find instructions for doing so in the quick start guide for your platform (<a href="https://archive.physionet.org/physiotools/wfdb-freebsd-quick-start.shtml">FreeBSD</a>, <a href="https://archive.physionet.org/physiotools/wfdb-linux-quick-start.shtml">GNU/Linux</a>, <a href="https://archive.physionet.org/physiotools/wfdb-darwin-quick-start.shtml">Mac OS X (Darwin)</a>, <a href="https://archive.physionet.org/physiotools/wfdb-windows-quick-start.shtml">MS-Windows</a>, and <a href="https://archive.physionet.org/physiotools/wfdb-solaris-quick-start.shtml">Solaris</a>), or on the
+<a href="https://archive.physionet.org/physiotools/wfdb.shtml">WFDB Software Package</a> introductory
+page.</p>
+<p> If you have already installed the WFDB Software Package and your
+compiler is still complaining, the WFDB *.h files may not be installed in
+any of the directories where your compiler is looking for them.  Use
+<a href="https://archive.physionet.org/physiotools/wag/wfdb-c-1.htm">wfdb-config</a> to find out where
+they are.</p>
+<p><a href="#top">Top</a></p>
+<h3 id="lib-error">I tried to compile ... but the compiler complains
+that isigopen (or iannopen, or strtim, or wfdbinit) is undefined.</h3>
+<p> These are among the functions defined in the WFDB library;  most of the
+PhysioToolkit applications use at least one of these functions.  If you
+are trying to compile such an application, it must be linked to the
+WFDB library.  If you have not yet installed the WFDB library, see the
+answer to the <a href="#include-error">previous question</a>.</p>
+<p> For details on how to link to the WFDB library,
+see <a href="https://archive.physionet.org/physiotools/wpg/compiling.htm">Compiling a Program with the
+WFDB Library</a> in the <a href="https://archive.physionet.org/physiotools/wpg/">WFDB Programmer’s
+Guide</a>.</p>
+<p><a href="#top">Top</a></p>
+<h3 id="library-link">I’m writing a program to work with PhysioBank data,
+but my compiler can’t link to the WFDB library.  What should I do?</h3>
+<p> If you are using one of the precompiled versions of the library, be sure
+that you have the correct version for use with your compiler and operating
+system.  If there is none available, you have two reasonable choices:</p>
+<ul>
+<li> Get the WFDB library <a href="https://archive.physionet.org/physiotools/wfdb/lib/">sources</a>
+ and, if desired, the <a href="https://archive.physionet.org/physiotools/libcurl/">libcurl</a> or
+ <a href="https://archive.physionet.org/physiotools/libwww/">libwww</a> sources, and compile them yourself.
+ Please contribute the binary to PhysioToolkit once you have tested it and are
+ sure it works properly.</li>
+<li> Use a compiler for which a precompiled version of the library is
+ available, such as the free and open-source <a href="http://gcc.gnu.org/" rel="noopener noreferrer" target="other">GNU C compiler</a> for
+ GNU/Linux, Mac OS X, MS-DOS, MS-Windows, and Solaris.</li>
+</ul>
+<p><a href="#top">Top</a></p>
+<h3 id="os-compiler">Where on this site can I find software for my
+favorite operating system/compiler?</h3>
+<p> Look in <a href="https://archive.physionet.org/physiotools/">PhysioToolkit</a>, the repository for
+all software available on this site.  With very few exceptions, the
+software available here is portable among all popular operating systems,
+including GNU/Linux, Mac OS X, MS-Windows, and Unix.  Since all of it
+is provided in source form, you can compile it (using free or proprietary
+compilers) into binaries that can run under any of these operating systems.</p>
+<p> For convenience, some PhysioToolkit software is also available as
+<a href="https://archive.physionet.org/physiotools/binaries/">ready-to-run binaries</a> for a variety
+of operating systems.</p>
+<p> Generally, the same sources can be compiled without modification under any
+supported OS or compiler;  you will not find separate sets of sources for
+different compilers or platforms.  Following conventions used by most
+free or open-source software, look for files named <code>README</code> or
+<code>INSTALL</code> in each software package; these files indicate what’s included
+in the package, and how to compile it from the sources.</p>
+<p> Most PhysioToolkit software is written in portable (ANSI/ISO standard) C.
+ANSI/ISO C code can be compiled by all standard C++ compilers.  There is a
+small amount in other languages, including Fortran 77 and Matlab/Octave m-code.
+If you don’t have a C or C++ compiler, we strongly recommend the excellent and
+free <a href="http://www.gnu.org/software/gcc/" rel="noopener noreferrer" target="other">GNU Compiler
+Collection (gcc)</a>, which includes C, C++, and Fortran 77 compilers (among
+others), and is available for a vast range of platforms, including GNU/Linux,
+Mac OS X, MS-Windows, and all versions of Unix.</p>
+<p>If you wish to write your own software to work with PhysioBank data, the
+<a href="https://archive.physionet.org/physiotools/wfdb.shtml">WFDB library</a> provides standard,
+portable interfaces in C, C++, and Fortran for doing so. 
+The <a href="https://archive.physionet.org/physiotools/wfdb-swig.shtml">wfdb-swig</a> package provides
+Perl, Python, Java, and C# interfaces to the WFDB library.  Matlab can use
+any of <a href="https://archive.physionet.org/physiotools/matlab/">several compatible APIs</a>.</p>
+<p> Although it is possible to compile PhysioToolkit software using proprietary
+compilers, you are generally on your own if you choose to do so; we don’t use
+these compilers ourselves, and we can’t help you learn how to use them.</p>
+<p><a href="#top">Top</a></p>
+<h3 id="commercial-use">Can I use your code in my commercial application?</h3>
+<p>Yes. There are two different categories of PhysioToolkit code, and the rules
+for using them are slightly different.</p>
+<p>The <a href="https://archive.physionet.org/physiotools/wfdb/lib/">WFDB library</a> is free under the <a href="https://archive.physionet.org/physiotools/wfdb/lib/COPYING.LIB">GNU Lesser General Public License
+(LGPL)</a>.  The LGPL permits you to use (or sell, or give away) the library
+with your own code. The only significant restriction is that you must make the
+sources for the library itself freely available.  You do not need to disclose
+the sources for your own code simply because you have used the WFDB library
+with it.</p>
+<p> All of the remaining PhysioToolkit software (the applications) is free
+under the <a href="https://archive.physionet.org/physiotools/wfdb/COPYING">GNU General Public License
+(GPL)</a>.  What this means in simple terms is that you can sell it or give
+it away to others, but if you do so, you must distribute the sources under the
+same terms as those under which you received them.</p>
+<p> If you incorporate GPL code into your own code, the resulting code must be
+distributed under the GPL or not at all; this is the so-called “viral” property
+of the GPL.  What this implies is that you cannot simply make minor (or even
+major) modifications to free code and then sell it without honoring the
+original terms under which you received it.</p>
+<p> There are ways to use GPL code together with proprietary code, however.
+For example, software that reads output from a GPL program (or that writes data
+to be read by a GPL program) does not automatically fall under the GPL.  As
+another example, you may incorporate GPL code in a plugin for a proprietary
+program, but the sources for the plugin itself would have to be made available
+under the GPL.</p>
+<p> Contributors of software may choose another license conforming to the <a href="https://opensource.org/docs/definition.php" rel="noopener noreferrer" target="other">Open Source
+Definition (OSD)</a>, so that, in the future, other licenses may apply.  Other
+OSD licenses have provisions very similar to those outlined above.</p>
+<p><a href="#top">Top</a></p>
+<h3 id="bug-reports">How should I report a bug?</h3>
+<p> First, be sure that it <em>is</em> a bug.  Try to reproduce it.  Try
+doing so on another computer if possible.</p>
+<p> If you have not read <a href="http://www.chiark.greenend.org.uk/~sgtatham/bugs.html" rel="noopener noreferrer" target="other" title="Not a help desk!">How to Report Bugs Effectively</a>, please take a few
+minutes to do so. (Important: do not send bug reports about PhysioNet to the
+author of How to Report Bugs Effectively;  he is an innocent bystander.)</p>
+<p> Bug reports should provide enough specific information to permit
+duplicating your problem.  At a minimum, this information includes:</p>
+<ol>
+<li> the name and version number of the software in which you found the bug,
+and the location on PhysioNet where the software can be found</li>
+<li> the name and version number of your operating system (e.g., Mac OS X 10.4,
+Fedora Core 4, Windows XP Professional)</li>
+<li> the <em>exact</em> command or sequence of events needed to replicate
+the problem</li>
+<li> an <em>exact</em> copy of any text output, including any errors or warning
+messages encountered</li>
+<li> the symptoms of the bug (how the output varied from what you expected,
+e.g., “v0 is smaller than it should be by a factor of 400”)</li>
+</ol>
+<p> Do not send binary input or output files or core dumps unless requested.
+If you can reproduce the problem using input data available on PhysioNet,
+please tell us how to do so.</p>
+<p> Carefully written bug reports are very valuable to us;  we want our
+software to work reliably, we are grateful for information that helps
+us to fix defects, and we acknowledge the help of those who send us
+useful bug reports.  If you wish to remain anonymous, please let us know
+when you write.</p>
+<p> If you are able, by inspection of the sources, to locate the cause of a
+problem, tell us what you discover.  If you can fix the problem yourself, send
+us a patch against the latest sources.  These things, though very much
+appreciated, are not essential components of a useful bug report, however; what
+is essential is an accurate description of the <em>symptoms</em> of the bug.
+In some cases, what we think of as a feature may be what you think of as a bug;
+please help us understand what looks wrong to you.  Without this context, a
+patch may be of little use to us.</p>
+<p> All software on this site is provided in source form. If the documentation
+for the software in which you have found a bug does not provide an email
+address for bug reports, find it at the top of the source file.  Please send
+all bug reports to both the author/maintainer and <a href="mailto:webmaster@physionet?subject=Bug%20report">PhysioNet</a>.</p>
+<p><a href="#top">Top</a></p>
+<h2 id="help">Help!</h2>
+<h3 id="link-problems">Some links don’t work, but I don’t see any error.
+Why not?</h3>
+<p> On PhysioNet, links to external sites (URLs that point outside of the
+PhysioNet domain) are designed to open the external URL in a separate window or
+tab.  In most cases, this window or tab will open on top (in front) of the
+window that contains the link, but your browser and your window manager or
+operating system may override this behavior, especially if the second window
+was already open and was hidden.  If clicking on a link doesn’t seem to do
+anything, check to see if there is a second browser window that is hidden
+behind other windows, or iconified (minimized, closed).</p>
+<p> If you are sure that a link is broken, please send a note about it to
+<a href="mailto:webmaster@physionet.org?subject=broken%20link"><code>webmaster@physionet.org</code></a>.</p>
+<p><a href="#top">Top</a></p>
+<a id="png-problems"> <h3>I’m having trouble viewing images on this site.
+  Why?</h3>
+</a>
+<p> Most of the graphics on PhysioNet, including all of the dynamically
+generated graphics, are PNG images.  PNG has been a W3C recommendation since
+1996, and is one of only three standard image types that are rendered by all
+current graphical web browsers, most of which have supported PNG for ten years
+or more.  The other supported types are JPEG (which uses lossy compression and
+is best suited for continuous-tone graphics such as photos) and GIF (which uses
+a lossless compression algorithm that is inferior to PNG’s). If you have an
+obsolete browser, upgrading it should fix this problem.</p>
+<p> The QuickTime plugin sometimes interferes with some browsers’ built-in
+capability of rendering PNG images, however, notably when using MSIE.  To
+avoid these problems, update or uninstall QuickTime, or use another browser
+such as Chrome or Firefox.</p>
+<p><a href="#top">Top</a></p>
+<h3 id="ps-printing">I’m having trouble printing PostScript files from this site.  Why?</h3>
+<p>
+PostScript versions of books and papers available here are ready to be printed
+on a PostScript printer without any additional formatting.  Some users have
+experienced problems, particularly with older PostScript versions of the
+<em>WFDB Applications Guide</em> (which consists of several PostScript
+documents concatenated together into one file).  Software that attempts to
+insert additional PostScript code, or that attempts to reformat these files
+rather than simply printing them as is, is generally the cause of these
+difficulties.  MS-Windows users can use <a href="http://pages.cs.wisc.edu/~ghost/gsview/" rel="noopener noreferrer" target="other">GSView</a> to view
+or print these files.  Under UNIX, GNU Linux, or Mac OS X, simply print the
+files using <code>lp</code> or <code>lpr</code>, or view them using <a href="http://pages.cs.wisc.edu/~ghost/gv/" rel="noopener noreferrer" target="other">gv</a>.  (Both GSView
+and gv require <a href="http://pages.cs.wisc.edu/~ghost/" rel="noopener noreferrer" target="other">
+GhostScript</a> to render PostScript or PDF input.)  If your printer has
+insufficient memory, it may stop after printing part of the file; in this case,
+try using GSView or gv to print the file in sections.</p>
+<p>
+If a PDF version of the file is available here, you may also wish to try
+printing it using GSView, gv, or <a href="http://www.foolabs.com/xpdf/" rel="noopener noreferrer" target="other">xpdf</a> (all three of these are free and open-source), or
+<a href="https://acrobat.adobe.com/us/en/acrobat.html" rel="noopener noreferrer" target="other">Adobe Acrobat Reader</a> (free binaries, closed-source).</p>
+<p><a href="#top">Top</a></p>
+<h3 id="where-to-begin">I don’t understand how to use the software or data
+on this site.</h3>
+<p>
+Go back to <a href="#top">the beginning of this FAQ</a> and read it
+carefully.  Still confused?  Read on....</p>
+<p>
+<em>Are you looking for something specific?</em>  Examples might include:</p>
+<ul>
+<li> a set of data or software from a published study</li>
+<li> an answer to a question</li>
+<li> data of a specific type</li>
+<li> software to solve a specific problem</li>
+</ul>
+<p>
+If so, try using the <b>Search</b> tool.  All text on the PhysioNet web site is
+indexed and can be found by searching for it.  To do this, type one or
+more terms related to your topic or question into the search box below,
+then click on the “Search” button to its right:</p>
+<div>
+
+
+</div>
+<p>
+A similar search box and button appear in the top right corner of
+this and almost every other page on PhysioNet.</p>
+<p>
+<em>Have you found something relevant to your interest, but don’t know how to
+use it?</em>  If so, look for tutorial materials that can help you get started.
+Browse through PhysioNet’s list of <a href="https://archive.physionet.org/tutorials/">tutorials</a>, or
+use a PhysioNet search to find information to
+help you get started.</p>
+<p>
+<em>If you have a question about a specific page in the PhysioNet web
+site</em>, click on the “webmaster@physionet.org” link at the bottom
+of that page; doing this opens a preaddressed email window, with the
+URL of the page filled in as the subject, which will help us to
+understand the context of your question and to give you a relevant
+answer.</p>
+<p>
+Before writing, please formulate <em>specific</em> questions (“I don’t
+understand how to use the data.” or “The software doesn’t work, please help
+me!” are examples of non-specific questions that cannot be usefully answered).
+Whoever replies to your question cannot read your mind; if you don’t say
+clearly what you need to know, you will not get a satisfactory answer.</p>
+<p>
+Don’t be offended if the reply to your question is “Read the FAQ!”
+(this page).  If the answers aren’t here, or if they aren’t clear,
+write again, and try to be more specific, or to point out what’s
+confusing or missing in the FAQ.  Doing so will not only help you to
+get a useful answer, but it will also help us to write a better FAQ.</p>
+<p><a href="#top">Top</a></p>
+<a id="man-page"> <h3>What’s a <code>man</code> page?</h3></a>
+<p>
+A <code>man</code> page is a concise description of how to use a piece of software,
+intended to be read using <code>man</code> or one of its work-alikes.  Think of
+<code>man</code> pages as pages from a reference manual.</p>
+<p>
+All Unix platforms, including GNU/Linux and Mac OS X, as well as
+Cygwin/MS-Windows, include a program called <code>man</code> that can be used to
+find and display <code>man</code> pages.  This is the standard form of
+documentation for all Unix software.  Almost all PhysioToolkit applications
+have <code>man</code> pages.  The near-universality of man pages means that you are
+very likely to be able to learn about any program by typing its name as an
+argument to a <code>man</code> command, as in:</p>
+<pre>
+<code>man tar</code>
+</pre>
+<p>
+which will display the <code>man</code> page that describes the standard
+<code>tar</code> command.  On most platforms, the output of <code>man</code> is sent
+through a program such as <code>more</code>, which allows you to read it one
+screenful at a time;  you may usually advance to the next screenful by pressing
+the space bar, go back a screenful by typing ‘b’, or exit by typing ‘q’.</p>
+<p>
+The format of <code>man</code> pages is fairly rigid, which allows a variety of
+software to extract useful information from them for purposes of indexing,
+cross-referencing, etc.  They are not intended as tutorial material, but
+once you are familiar with their format, reading them is usually the quickest
+way to learn how to use the software they document.</p>
+<p>
+The largest collection of <code>man</code> pages on PhysioNet is the <a href="https://archive.physionet.org/physiotools/wag/">WFDB Applications Guide</a>, which includes not only
+the <code>man</code> pages for the roughly 70 applications in the WFDB Software
+Package, but also those for a number of contributed applications that are
+compatible with WFDB Software.  These pages can be read within your web
+browser; if you download and install the WFDB Software Package on your own
+computer, you can use <code>man</code> to read the local copies of these
+<code>man</code> pages that will be installed together with the software itself.</p>
+<p>
+A distinctive feature of PhysioNet’s <code>man</code> pages is the <em>Sources</em>
+section at the end of each one, with one or more URLs that give the location
+of the software sources.  This feature is particularly handy if you are
+reading a man page in your web browser and would like to refer to the
+source of a program in order to see how it is implemented.</p>
+<p>
+The Computer Science Department of McGill University offers a gentle
+introduction to <a href="http://www.cs.mcgill.ca/~guide/help/man.html" rel="noopener noreferrer" target="other">reading man pages</a> that will help you get started if
+you haven’t used man pages previously.</p>
+<p>
+Although you won’t find the acronym “RTFM” used elsewhere on this site, it
+refers to the usefulness of Reading The Fine Manual (i.e., the man pages)
+to inform yourself about software that may be unfamiliar.  Try it!</p>
+<p><a href="#top">Top</a></p>
+<h3 id="external-sites">Are PhysioNet or its mirror maintainers responsible for the content of external sites?</h3>
+<p>
+No.</p>
+<p><a href="#top">Top</a></p>
+<h3 id="new-question">Why isn’t my question here?</h3>
+<p> This FAQ is revised frequently, and we may not have got to your
+question yet.  It’s possible that yours is an infrequently,
+maybe even never-before, asked question.  No matter, we’d like to hear
+it, and we’ll try to answer it as quickly as possible.  Please send
+us feedback by following the link below!</p>
+<p><a href="#top">Top</a></p>
+<h3 id="magic-word">What’s the magic word?</h3>
+<p> “Please.”</p>
+<p><a href="#top">Top</a></p>
+<div>
+<p>
+<a href="https://archive.physionet.org/contact-us.shtml">
+<b>Questions and Comments</b></a>
+</p>
+</div>
+<table><tr><td>
+<div>
+<p>If you would like help understanding, using, or downloading content, please see our <a href="https://archive.physionet.org/faq.shtml">Frequently Asked Questions</a>.
+</p>
+<p>If you have any comments, feedback, or particular questions regarding this page, please send them to the <a href="https://archive.physionet.org/contact-us.shtml" rel="noopener noreferrer" target="_blank">webmaster</a>.</p>
+<p>Comments and issues can also be raised on PhysioNet's <a href="https://github.com/MIT-LCP/physionet" rel="noopener noreferrer" target="_blank">GitHub</a> page.
+</p>
+<p>
+Updated 
+
+Monday,  7 August 2017 at 09:55 EDT</p>
+</div></td>
+<td>
+<div class="funding">
+PhysioNet is supported by the <a href="http://www.nigms.nih.gov/" rel="noopener noreferrer" target="_blank">National Institute of General Medical Sciences (NIGMS)</a> and the <a href="https://www.nibib.nih.gov/" rel="noopener noreferrer" target="_blank">National Institute of Biomedical Imaging and Bioengineering (NIBIB)</a> under NIH grant number 2R01GM104987-09.
+</div> <!-- end funding credits -->
+</td></tr>
+</table>
+</p></p></p></section></article><!-- close article and main, which were  opened in header file -->
+</main>
+</body>
+</html>

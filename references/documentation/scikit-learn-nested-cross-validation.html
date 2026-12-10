@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>scikit-learn, Nested versus non-nested cross-validation</title>
+<style>
+body { font: 16px/1.6 system-ui, sans-serif; color: #202630; margin: 20px auto; max-width: 76rem; padding: 0 1.25rem 3rem; }
+a { color: #185493; }
+header.archive { padding: .5rem 1rem; border: 1px solid #ccd5dc; background: #f5f8fa; margin-bottom: 2rem; }
+img, video, svg { max-width: 100%; }
+pre { background: #f5f8fa; overflow: auto; padding: .8rem; }
+table { display: block; max-width: 100%; overflow: auto; border-collapse: collapse; }
+td, th { text-align: left; vertical-align: top; border: 1px solid #ccd5dc; padding: .35rem .65rem; }
+</style>
+</head>
+<body>
+<header class="archive" lang="fr">
+<p>Copie locale du contenu consulté le 10 décembre 2026.
+<a href="https://scikit-learn.org/stable/auto_examples/model_selection/plot_nested_cross_validation_iris.html">Source citée</a>.
+<a href="https://scikit-learn.org/stable/auto_examples/model_selection/plot_nested_cross_validation_iris.html">Page archivée</a>.
+<a href="../README.md">Index des références</a>.</p>
+</header>
+<main class="bd-main" id="main-content" role="main">
+<div class="bd-content">
+<div class="bd-article-container">
+<div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+<div class="header-article-items__start">
+<div class="header-article-item">
+<nav aria-label="Breadcrumb" class="d-print-none">
+<ul class="bd-breadcrumbs">
+<li class="breadcrumb-item breadcrumb-home">
+<a aria-label="Home" class="nav-link" href="https://scikit-learn.org/stable/index.html">
+<i class="fa-solid fa-house"></i>
+</a>
+</li>
+<li class="breadcrumb-item"><a class="nav-link" href="https://scikit-learn.org/stable/auto_examples/index.html">Examples</a></li>
+<li class="breadcrumb-item"><a class="nav-link" href="https://scikit-learn.org/stable/auto_examples/model_selection/index.html">Model Selection</a></li>
+<li aria-current="page" class="breadcrumb-item active"><span class="ellipsis">Nested versus non-nested cross-validation</span></li>
+</ul>
+</nav>
+</div>
+</div>
+</div>
+</div>
+<div id="searchbox"></div>
+<article class="bd-article">
+<div class="sphx-glr-download-link-note admonition note">
+<p class="admonition-title">Note</p>
+<p><a class="reference internal" href="#sphx-glr-download-auto-examples-model-selection-plot-nested-cross-validation-iris-py"><span class="std std-ref">Go to the end</span></a>
+to download the full example code or to run this example in your browser via JupyterLite or Binder.</p>
+</div>
+<section class="sphx-glr-example-title" id="nested-versus-non-nested-cross-validation">
+<span id="sphx-glr-auto-examples-model-selection-plot-nested-cross-validation-iris-py"></span><h1>Nested versus non-nested cross-validation<a class="headerlink" href="#nested-versus-non-nested-cross-validation" title="Link to this heading">#</a></h1>
+<p>This example compares non-nested and nested cross-validation strategies on a
+classifier of the iris data set. Nested cross-validation (CV) is often used to
+train a model in which hyperparameters also need to be optimized. Nested CV
+estimates the generalization error of the underlying model and its
+(hyper)parameter search. Choosing the parameters that maximize non-nested CV
+biases the model to the dataset, yielding an overly-optimistic score.</p>
+<p>Model selection without nested CV uses the same data to tune model parameters
+and evaluate model performance. Information may thus “leak” into the model
+and overfit the data. The magnitude of this effect is primarily dependent on
+the size of the dataset and the stability of the model. See Cawley and Talbot
+<a class="footnote-reference brackets" href="#id2" id="id1" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a> for an analysis of these issues.</p>
+<p>To avoid this problem, nested CV effectively uses a series of
+train/validation/test set splits. In the inner loop (here executed by
+<a class="reference internal" href="https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.GridSearchCV.html#sklearn.model_selection.GridSearchCV" title="sklearn.model_selection.GridSearchCV"><code class="xref py py-class docutils literal notranslate"><span class="pre">GridSearchCV</span></code></a>), the score is
+approximately maximized by fitting a model to each training set, and then
+directly maximized in selecting (hyper)parameters over the validation set. In
+the outer loop (here in <a class="reference internal" href="https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.cross_val_score.html#sklearn.model_selection.cross_val_score" title="sklearn.model_selection.cross_val_score"><code class="xref py py-func docutils literal notranslate"><span class="pre">cross_val_score</span></code></a>), generalization error is estimated
+by averaging test set scores over several dataset splits.</p>
+<p>The example below uses a support vector classifier with a non-linear kernel to
+build a model with optimized hyperparameters by grid search. We compare the
+performance of non-nested and nested CV strategies by taking the difference
+between their scores.</p>
+<div class="admonition seealso">
+<p class="admonition-title">See also</p>
+<ul class="simple">
+<li><p><a class="reference internal" href="https://scikit-learn.org/stable/modules/cross_validation.html#cross-validation"><span class="std std-ref">Cross-validation: evaluating estimator performance</span></a></p></li>
+<li><p><a class="reference internal" href="https://scikit-learn.org/stable/modules/grid_search.html#grid-search"><span class="std std-ref">Tuning the hyper-parameters of an estimator</span></a></p></li>
+</ul>
+</div>
+<p class="rubric">References</p>
+<aside class="footnote-list brackets">
+<aside class="footnote brackets" id="id2" role="doc-footnote">
+<span class="label"><span class="fn-bracket">[</span><a href="#id1" role="doc-backlink">1</a><span class="fn-bracket">]</span></span>
+<p><a class="reference external" href="http://jmlr.csail.mit.edu/papers/volume11/cawley10a/cawley10a.pdf">Cawley, G.C.; Talbot, N.L.C. On over-fitting in model selection and
+subsequent selection bias in performance evaluation.
+J. Mach. Learn. Res 2010,11, 2079-2107.</a></p>
+</aside>
+</aside>
+<img alt="Non-Nested and Nested Cross Validation on Iris Dataset" class="sphx-glr-single-img" src="https://scikit-learn.org/stable/_images/sphx_glr_plot_nested_cross_validation_iris_001.png"/><div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>Average difference of 0.007581 with std. dev. of 0.007833.
+</pre></div>
+</div>
+<div class="line-block">
+<div class="line"><br/></div>
+</div>
+<div class="highlight-Python notranslate"><div class="highlight"><pre><span class="c1"># Authors: The scikit-learn developers</span><span class="w">
+</span><span class="c1"># SPDX-License-Identifier: BSD-3-Clause</span><span class="w">
+</span><span class="w">
+</span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span><span class="w">
+</span><span class="kn">from</span><span class="w"> </span><span class="nn">matplotlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">pyplot</span> <span class="k">as</span> <span class="n">plt</span><span class="w">
+</span><span class="w">
+</span><span class="kn">from</span><span class="w"> </span><span class="nn">sklearn</span><span class="nn">.</span><span class="nn">datasets</span><span class="w"> </span><span class="kn">import</span> <a class="sphx-glr-backref-module-sklearn-datasets sphx-glr-backref-type-py-function reference internal" href="https://scikit-learn.org/stable/modules/generated/sklearn.datasets.load_iris.html#sklearn.datasets.load_iris" title="sklearn.datasets.load_iris"><span class="n">load_iris</span></a><span class="w">
+</span><span class="kn">from</span><span class="w"> </span><span class="nn">sklearn</span><span class="nn">.</span><span class="nn">model_selection</span><span class="w"> </span><span class="kn">import</span> <a class="sphx-glr-backref-module-sklearn-model_selection sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.GridSearchCV.html#sklearn.model_selection.GridSearchCV" title="sklearn.model_selection.GridSearchCV"><span class="n">GridSearchCV</span></a><span class="p">,</span> <a class="sphx-glr-backref-module-sklearn-model_selection sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.KFold.html#sklearn.model_selection.KFold" title="sklearn.model_selection.KFold"><span class="n">KFold</span></a><span class="p">,</span> <a class="sphx-glr-backref-module-sklearn-model_selection sphx-glr-backref-type-py-function reference internal" href="https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.cross_val_score.html#sklearn.model_selection.cross_val_score" title="sklearn.model_selection.cross_val_score"><span class="n">cross_val_score</span></a><span class="w">
+</span><span class="kn">from</span><span class="w"> </span><span class="nn">sklearn</span><span class="nn">.</span><span class="nn">svm</span><span class="w"> </span><span class="kn">import</span> <a class="sphx-glr-backref-module-sklearn-svm sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="https://scikit-learn.org/stable/modules/generated/sklearn.svm.SVC.html#sklearn.svm.SVC" title="sklearn.svm.SVC"><span class="n">SVC</span></a><span class="w">
+</span><span class="w">
+</span><span class="c1"># Number of random trials</span><span class="w">
+</span><span class="n">NUM_TRIALS</span> <span class="o">=</span> <span class="mi">30</span><span class="w">
+</span><span class="w">
+</span><span class="c1"># Load the dataset</span><span class="w">
+</span><span class="n">iris</span> <span class="o">=</span> <a class="sphx-glr-backref-module-sklearn-datasets sphx-glr-backref-type-py-function reference internal" href="https://scikit-learn.org/stable/modules/generated/sklearn.datasets.load_iris.html#sklearn.datasets.load_iris" title="sklearn.datasets.load_iris"><span class="n">load_iris</span></a><span class="p">(</span><span class="p">)</span><span class="w">
+</span><span class="n">X_iris</span> <span class="o">=</span> <span class="n">iris</span><span class="o">.</span><span class="n">data</span><span class="w">
+</span><span class="n">y_iris</span> <span class="o">=</span> <span class="n">iris</span><span class="o">.</span><span class="n">target</span><span class="w">
+</span><span class="w">
+</span><span class="c1"># Set up possible values of parameters to optimize over</span><span class="w">
+</span><span class="n">p_grid</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"</span><span class="s2">C</span><span class="s2">"</span><span class="p">:</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">100</span><span class="p">]</span><span class="p">,</span> <span class="s2">"</span><span class="s2">gamma</span><span class="s2">"</span><span class="p">:</span> <span class="p">[</span><span class="mf">0.01</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">]</span><span class="p">}</span><span class="w">
+</span><span class="w">
+</span><span class="c1"># We will use a Support Vector Classifier with "rbf" kernel</span><span class="w">
+</span><span class="n">svm</span> <span class="o">=</span> <a class="sphx-glr-backref-module-sklearn-svm sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="https://scikit-learn.org/stable/modules/generated/sklearn.svm.SVC.html#sklearn.svm.SVC" title="sklearn.svm.SVC"><span class="n">SVC</span></a><span class="p">(</span><span class="n">kernel</span><span class="o">=</span><span class="s2">"</span><span class="s2">rbf</span><span class="s2">"</span><span class="p">)</span><span class="w">
+</span><span class="w">
+</span><span class="c1"># Arrays to store scores</span><span class="w">
+</span><span class="n">non_nested_scores</span> <span class="o">=</span> <a class="sphx-glr-backref-module-numpy sphx-glr-backref-type-py-function reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.zeros.html#numpy.zeros" title="numpy.zeros"><span class="n">np</span><span class="o">.</span><span class="n">zeros</span></a><span class="p">(</span><span class="n">NUM_TRIALS</span><span class="p">)</span><span class="w">
+</span><span class="n">nested_scores</span> <span class="o">=</span> <a class="sphx-glr-backref-module-numpy sphx-glr-backref-type-py-function reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.zeros.html#numpy.zeros" title="numpy.zeros"><span class="n">np</span><span class="o">.</span><span class="n">zeros</span></a><span class="p">(</span><span class="n">NUM_TRIALS</span><span class="p">)</span><span class="w">
+</span><span class="w">
+</span><span class="c1"># Loop for each trial</span><span class="w">
+</span><span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">NUM_TRIALS</span><span class="p">)</span><span class="p">:</span><span class="w">
+</span>    <span class="c1"># Choose cross-validation techniques for the inner and outer loops,</span><span class="w">
+</span>    <span class="c1"># independently of the dataset.</span><span class="w">
+</span>    <span class="c1"># E.g "GroupKFold", "LeaveOneOut", "LeaveOneGroupOut", etc.</span><span class="w">
+</span>    <span class="n">inner_cv</span> <span class="o">=</span> <a class="sphx-glr-backref-module-sklearn-model_selection sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.KFold.html#sklearn.model_selection.KFold" title="sklearn.model_selection.KFold"><span class="n">KFold</span></a><span class="p">(</span><span class="n">n_splits</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">shuffle</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">random_state</span><span class="o">=</span><span class="n">i</span><span class="p">)</span><span class="w">
+</span>    <span class="n">outer_cv</span> <span class="o">=</span> <a class="sphx-glr-backref-module-sklearn-model_selection sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.KFold.html#sklearn.model_selection.KFold" title="sklearn.model_selection.KFold"><span class="n">KFold</span></a><span class="p">(</span><span class="n">n_splits</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">shuffle</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">random_state</span><span class="o">=</span><span class="n">i</span><span class="p">)</span><span class="w">
+</span><span class="w">
+</span>    <span class="c1"># Non_nested parameter search and scoring</span><span class="w">
+</span>    <span class="n">clf</span> <span class="o">=</span> <a class="sphx-glr-backref-module-sklearn-model_selection sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.GridSearchCV.html#sklearn.model_selection.GridSearchCV" title="sklearn.model_selection.GridSearchCV"><span class="n">GridSearchCV</span></a><span class="p">(</span><span class="n">estimator</span><span class="o">=</span><span class="n">svm</span><span class="p">,</span> <span class="n">param_grid</span><span class="o">=</span><span class="n">p_grid</span><span class="p">,</span> <span class="n">cv</span><span class="o">=</span><span class="n">outer_cv</span><span class="p">)</span><span class="w">
+</span>    <span class="n">clf</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">X_iris</span><span class="p">,</span> <span class="n">y_iris</span><span class="p">)</span><span class="w">
+</span>    <span class="n">non_nested_scores</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">clf</span><span class="o">.</span><span class="n">best_score_</span><span class="w">
+</span><span class="w">
+</span>    <span class="c1"># Nested CV with parameter optimization</span><span class="w">
+</span>    <span class="n">clf</span> <span class="o">=</span> <a class="sphx-glr-backref-module-sklearn-model_selection sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.GridSearchCV.html#sklearn.model_selection.GridSearchCV" title="sklearn.model_selection.GridSearchCV"><span class="n">GridSearchCV</span></a><span class="p">(</span><span class="n">estimator</span><span class="o">=</span><span class="n">svm</span><span class="p">,</span> <span class="n">param_grid</span><span class="o">=</span><span class="n">p_grid</span><span class="p">,</span> <span class="n">cv</span><span class="o">=</span><span class="n">inner_cv</span><span class="p">)</span><span class="w">
+</span>    <span class="n">nested_score</span> <span class="o">=</span> <a class="sphx-glr-backref-module-sklearn-model_selection sphx-glr-backref-type-py-function reference internal" href="https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.cross_val_score.html#sklearn.model_selection.cross_val_score" title="sklearn.model_selection.cross_val_score"><span class="n">cross_val_score</span></a><span class="p">(</span><span class="n">clf</span><span class="p">,</span> <span class="n">X</span><span class="o">=</span><span class="n">X_iris</span><span class="p">,</span> <span class="n">y</span><span class="o">=</span><span class="n">y_iris</span><span class="p">,</span> <span class="n">cv</span><span class="o">=</span><span class="n">outer_cv</span><span class="p">)</span><span class="w">
+</span>    <span class="n">nested_scores</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">nested_score</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="p">)</span><span class="w">
+</span><span class="w">
+</span><span class="n">score_difference</span> <span class="o">=</span> <span class="n">non_nested_scores</span> <span class="o">-</span> <span class="n">nested_scores</span><span class="w">
+</span><span class="w">
+</span><span class="nb">print</span><span class="p">(</span><span class="w">
+</span>    <span class="s2">"</span><span class="s2">Average difference of </span><span class="si">{:6f}</span><span class="s2"> with std. dev. of </span><span class="si">{:6f}</span><span class="s2">.</span><span class="s2">"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="w">
+</span>        <span class="n">score_difference</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="p">)</span><span class="p">,</span> <span class="n">score_difference</span><span class="o">.</span><span class="n">std</span><span class="p">(</span><span class="p">)</span><span class="w">
+</span>    <span class="p">)</span><span class="w">
+</span><span class="p">)</span><span class="w">
+</span><span class="w">
+</span><span class="c1"># Plot scores on each trial for nested and non-nested CV</span><span class="w">
+</span><a class="sphx-glr-backref-module-matplotlib-pyplot sphx-glr-backref-type-py-function reference external" href="https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.figure.html#matplotlib.pyplot.figure" title="matplotlib.pyplot.figure"><span class="n">plt</span><span class="o">.</span><span class="n">figure</span></a><span class="p">(</span><span class="p">)</span><span class="w">
+</span><a class="sphx-glr-backref-module-matplotlib-pyplot sphx-glr-backref-type-py-function reference external" href="https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.subplot.html#matplotlib.pyplot.subplot" title="matplotlib.pyplot.subplot"><span class="n">plt</span><span class="o">.</span><span class="n">subplot</span></a><span class="p">(</span><span class="mi">211</span><span class="p">)</span><span class="w">
+</span><span class="p">(</span><span class="n">non_nested_scores_line</span><span class="p">,</span><span class="p">)</span> <span class="o">=</span> <a class="sphx-glr-backref-module-matplotlib-pyplot sphx-glr-backref-type-py-function reference external" href="https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.plot.html#matplotlib.pyplot.plot" title="matplotlib.pyplot.plot"><span class="n">plt</span><span class="o">.</span><span class="n">plot</span></a><span class="p">(</span><span class="n">non_nested_scores</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"</span><span class="s2">r</span><span class="s2">"</span><span class="p">)</span><span class="w">
+</span><span class="p">(</span><span class="n">nested_line</span><span class="p">,</span><span class="p">)</span> <span class="o">=</span> <a class="sphx-glr-backref-module-matplotlib-pyplot sphx-glr-backref-type-py-function reference external" href="https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.plot.html#matplotlib.pyplot.plot" title="matplotlib.pyplot.plot"><span class="n">plt</span><span class="o">.</span><span class="n">plot</span></a><span class="p">(</span><span class="n">nested_scores</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"</span><span class="s2">b</span><span class="s2">"</span><span class="p">)</span><span class="w">
+</span><a class="sphx-glr-backref-module-matplotlib-pyplot sphx-glr-backref-type-py-function reference external" href="https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.ylabel.html#matplotlib.pyplot.ylabel" title="matplotlib.pyplot.ylabel"><span class="n">plt</span><span class="o">.</span><span class="n">ylabel</span></a><span class="p">(</span><span class="s2">"</span><span class="s2">score</span><span class="s2">"</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="s2">"</span><span class="s2">14</span><span class="s2">"</span><span class="p">)</span><span class="w">
+</span><a class="sphx-glr-backref-module-matplotlib-pyplot sphx-glr-backref-type-py-function reference external" href="https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.legend.html#matplotlib.pyplot.legend" title="matplotlib.pyplot.legend"><span class="n">plt</span><span class="o">.</span><span class="n">legend</span></a><span class="p">(</span><span class="w">
+</span>    <span class="p">[</span><span class="n">non_nested_scores_line</span><span class="p">,</span> <span class="n">nested_line</span><span class="p">]</span><span class="p">,</span><span class="w">
+</span>    <span class="p">[</span><span class="s2">"</span><span class="s2">Non-Nested CV</span><span class="s2">"</span><span class="p">,</span> <span class="s2">"</span><span class="s2">Nested CV</span><span class="s2">"</span><span class="p">]</span><span class="p">,</span><span class="w">
+</span>    <span class="n">bbox_to_anchor</span><span class="o">=</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mf">0.4</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span><span class="p">,</span><span class="w">
+</span><span class="p">)</span><span class="w">
+</span><a class="sphx-glr-backref-module-matplotlib-pyplot sphx-glr-backref-type-py-function reference external" href="https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.title.html#matplotlib.pyplot.title" title="matplotlib.pyplot.title"><span class="n">plt</span><span class="o">.</span><span class="n">title</span></a><span class="p">(</span><span class="w">
+</span>    <span class="s2">"</span><span class="s2">Non-Nested and Nested Cross Validation on Iris Dataset</span><span class="s2">"</span><span class="p">,</span><span class="w">
+</span>    <span class="n">x</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span><span class="w">
+</span>    <span class="n">y</span><span class="o">=</span><span class="mf">1.1</span><span class="p">,</span><span class="w">
+</span>    <span class="n">fontsize</span><span class="o">=</span><span class="s2">"</span><span class="s2">15</span><span class="s2">"</span><span class="p">,</span><span class="w">
+</span><span class="p">)</span><span class="w">
+</span><span class="w">
+</span><span class="c1"># Plot bar chart of the difference.</span><span class="w">
+</span><a class="sphx-glr-backref-module-matplotlib-pyplot sphx-glr-backref-type-py-function reference external" href="https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.subplot.html#matplotlib.pyplot.subplot" title="matplotlib.pyplot.subplot"><span class="n">plt</span><span class="o">.</span><span class="n">subplot</span></a><span class="p">(</span><span class="mi">212</span><span class="p">)</span><span class="w">
+</span><span class="n">difference_plot</span> <span class="o">=</span> <a class="sphx-glr-backref-module-matplotlib-pyplot sphx-glr-backref-type-py-function reference external" href="https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.bar.html#matplotlib.pyplot.bar" title="matplotlib.pyplot.bar"><span class="n">plt</span><span class="o">.</span><span class="n">bar</span></a><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="n">NUM_TRIALS</span><span class="p">)</span><span class="p">,</span> <span class="n">score_difference</span><span class="p">)</span><span class="w">
+</span><a class="sphx-glr-backref-module-matplotlib-pyplot sphx-glr-backref-type-py-function reference external" href="https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.xlabel.html#matplotlib.pyplot.xlabel" title="matplotlib.pyplot.xlabel"><span class="n">plt</span><span class="o">.</span><span class="n">xlabel</span></a><span class="p">(</span><span class="s2">"</span><span class="s2">Individual Trial #</span><span class="s2">"</span><span class="p">)</span><span class="w">
+</span><a class="sphx-glr-backref-module-matplotlib-pyplot sphx-glr-backref-type-py-function reference external" href="https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.legend.html#matplotlib.pyplot.legend" title="matplotlib.pyplot.legend"><span class="n">plt</span><span class="o">.</span><span class="n">legend</span></a><span class="p">(</span><span class="w">
+</span>    <span class="p">[</span><span class="n">difference_plot</span><span class="p">]</span><span class="p">,</span><span class="w">
+</span>    <span class="p">[</span><span class="s2">"</span><span class="s2">Non-Nested CV - Nested CV Score</span><span class="s2">"</span><span class="p">]</span><span class="p">,</span><span class="w">
+</span>    <span class="n">bbox_to_anchor</span><span class="o">=</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mf">0.8</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span><span class="p">,</span><span class="w">
+</span><span class="p">)</span><span class="w">
+</span><a class="sphx-glr-backref-module-matplotlib-pyplot sphx-glr-backref-type-py-function reference external" href="https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.ylabel.html#matplotlib.pyplot.ylabel" title="matplotlib.pyplot.ylabel"><span class="n">plt</span><span class="o">.</span><span class="n">ylabel</span></a><span class="p">(</span><span class="s2">"</span><span class="s2">score difference</span><span class="s2">"</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="s2">"</span><span class="s2">14</span><span class="s2">"</span><span class="p">)</span><span class="w">
+</span><span class="w">
+</span><a class="sphx-glr-backref-module-matplotlib-pyplot sphx-glr-backref-type-py-function reference external" href="https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.show.html#matplotlib.pyplot.show" title="matplotlib.pyplot.show"><span class="n">plt</span><span class="o">.</span><span class="n">show</span></a><span class="p">(</span><span class="p">)</span><span class="w">
+</span></pre></div></div>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 5.201 seconds)</p>
+<div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-auto-examples-model-selection-plot-nested-cross-validation-iris-py">
+<div class="binder-badge docutils container">
+<a class="reference external image-reference" href="https://mybinder.org/v2/gh/scikit-learn/scikit-learn/1.10.X?urlpath=lab/tree/notebooks/auto_examples/model_selection/plot_nested_cross_validation_iris.ipynb"><img alt="Launch binder" src="https://scikit-learn.org/stable/_images/binder_badge_logo27.svg"/>
+</a>
+</div>
+<div class="lite-badge docutils container">
+<a class="reference external image-reference" href="https://scikit-learn.org/stable/lite/lab/index.html?path=auto_examples/model_selection/plot_nested_cross_validation_iris.ipynb"><img alt="Launch JupyterLite" src="https://scikit-learn.org/stable/_images/jupyterlite_badge_logo27.svg"/>
+</a>
+</div>
+<div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
+<p><a class="reference download internal" href="https://scikit-learn.org/stable/_downloads/45916745bb89ca49be3a50aa80e65e3f/plot_nested_cross_validation_iris.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">plot_nested_cross_validation_iris.ipynb</span></code></a></p>
+</div>
+<div class="sphx-glr-download sphx-glr-download-python docutils container">
+<p><a class="reference download internal" href="https://scikit-learn.org/stable/_downloads/23614d75e8327ef369659da7d2ed62db/plot_nested_cross_validation_iris.py"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Python</span> <span class="pre">source</span> <span class="pre">code:</span> <span class="pre">plot_nested_cross_validation_iris.py</span></code></a></p>
+</div>
+<div class="sphx-glr-download sphx-glr-download-zip docutils container">
+<p><a class="reference download internal" href="https://scikit-learn.org/stable/_downloads/e4e5f5cf3f2329fa034f4cc5287020f8/plot_nested_cross_validation_iris.zip"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">zipped:</span> <span class="pre">plot_nested_cross_validation_iris.zip</span></code></a></p>
+</div>
+</div>
+<p class="rubric">Related examples</p>
+<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="In this example, we discuss the problem of classification when the target variable is composed of more than two classes. This is called multiclass classification."><img alt="" src="https://scikit-learn.org/stable/_images/sphx_glr_plot_multiclass_overview_thumb.png"/>
+<p><a class="reference internal" href="https://scikit-learn.org/stable/auto_examples/multiclass/plot_multiclass_overview.html"><span class="doc">Overview of multiclass training meta-estimators</span></a></p>
+<div class="sphx-glr-thumbnail-title">Overview of multiclass training meta-estimators</div>
+</div><div class="sphx-glr-thumbcontainer" tooltip="In many real-world examples, there are many ways to extract features from a dataset. Often it is beneficial to combine several methods to obtain good performance. This example shows how to use FeatureUnion to combine features obtained by PCA and univariate selection."><img alt="" src="https://scikit-learn.org/stable/_images/sphx_glr_plot_feature_union_thumb.png"/>
+<p><a class="reference internal" href="https://scikit-learn.org/stable/auto_examples/compose/plot_feature_union.html"><span class="doc">Concatenating multiple feature extraction methods</span></a></p>
+<div class="sphx-glr-thumbnail-title">Concatenating multiple feature extraction methods</div>
+</div><div class="sphx-glr-thumbcontainer" tooltip="Choosing the right cross-validation object is a crucial part of fitting a model properly. There are many ways to split data into training and test sets in order to avoid model overfitting, to standardize the number of groups in test sets, etc."><img alt="" src="https://scikit-learn.org/stable/_images/sphx_glr_plot_cv_indices_thumb.png"/>
+<p><a class="reference internal" href="https://scikit-learn.org/stable/auto_examples/model_selection/plot_cv_indices.html"><span class="doc">Visualizing cross-validation behavior in scikit-learn</span></a></p>
+<div class="sphx-glr-thumbnail-title">Visualizing cross-validation behavior in scikit-learn</div>
+</div><div class="sphx-glr-thumbcontainer" tooltip="This example illustrates the effect of the parameters gamma and C of the Radial Basis Function (RBF) kernel SVM."><img alt="" src="https://scikit-learn.org/stable/_images/sphx_glr_plot_rbf_parameters_thumb.png"/>
+<p><a class="reference internal" href="https://scikit-learn.org/stable/auto_examples/svm/plot_rbf_parameters.html"><span class="doc">RBF SVM parameters</span></a></p>
+<div class="sphx-glr-thumbnail-title">RBF SVM parameters</div>
+</div></div><p class="sphx-glr-signature"><a class="reference external" href="https://sphinx-gallery.github.io">Gallery generated by Sphinx-Gallery</a></p>
+</section>
+</article>
+<footer class="bd-footer-article">
+<div class="footer-article-items footer-article__inner">
+<div class="footer-article-item">
+<div class="prev-next-area">
+<a class="left-prev" href="https://scikit-learn.org/stable/auto_examples/model_selection/plot_roc.html" title="previous page">
+<i class="fa-solid fa-angle-left"></i>
+<div class="prev-next-info">
+<p class="prev-next-subtitle">previous</p>
+<p class="prev-next-title">Multiclass Receiver Operating Characteristic (ROC)</p>
+</div>
+</a>
+<a class="right-next" href="https://scikit-learn.org/stable/auto_examples/model_selection/plot_cv_predict.html" title="next page">
+<div class="prev-next-info">
+<p class="prev-next-subtitle">next</p>
+<p class="prev-next-title">Plotting Cross-Validated Predictions</p>
+</div>
+<i class="fa-solid fa-angle-right"></i>
+</a>
+</div></div>
+</div>
+</footer>
+</div>
+<dialog id="pst-secondary-sidebar-modal" tabindex="-1"></dialog>
+<div class="bd-sidebar-secondary bd-toc" id="pst-secondary-sidebar"><div class="sidebar-secondary-items sidebar-secondary__inner">
+<div class="sidebar-secondary-item">
+<div class="sphx-glr-sidebar-component">
+<div class="sphx-glr-sidebar-item sphx-glr-download-python-sidebar" title="plot_nested_cross_validation_iris.py">
+<a href="https://scikit-learn.org/stable/_downloads/23614d75e8327ef369659da7d2ed62db/plot_nested_cross_validation_iris.py">
+<i class="fa-solid fa-download"></i>
+            Download source code
+          </a>
+</div>
+<div class="sphx-glr-sidebar-item sphx-glr-download-jupyter-sidebar" title="plot_nested_cross_validation_iris.ipynb">
+<a href="https://scikit-learn.org/stable/_downloads/45916745bb89ca49be3a50aa80e65e3f/plot_nested_cross_validation_iris.ipynb">
+<i class="fa-solid fa-download"></i>
+            Download Jupyter notebook
+          </a>
+</div>
+<div class="sphx-glr-sidebar-item sphx-glr-download-zip-sidebar" title="plot_nested_cross_validation_iris.zip">
+<a href="https://scikit-learn.org/stable/_downloads/e4e5f5cf3f2329fa034f4cc5287020f8/plot_nested_cross_validation_iris.zip">
+<i class="fa-solid fa-download"></i>
+            Download zipped
+          </a>
+</div>
+</div>
+</div>
+<div class="sidebar-secondary-item">
+<div class="sphx-glr-sidebar-component">
+<div class="sphx-glr-sidebar-item lite-badge-sidebar">
+<a href="https://scikit-learn.org/stable/lite/lab/index.html?path=auto_examples/model_selection/plot_nested_cross_validation_iris.ipynb">
+<img alt="Launch JupyterLite" src="https://scikit-learn.org/stable/_images/jupyterlite_badge_logo27.svg"/>
+</a>
+</div>
+<div class="sphx-glr-sidebar-item binder-badge-sidebar">
+<a href="https://mybinder.org/v2/gh/scikit-learn/scikit-learn/1.10.X?urlpath=lab/tree/notebooks/auto_examples/model_selection/plot_nested_cross_validation_iris.ipynb">
+<img alt="Launch binder" src="https://scikit-learn.org/stable/_images/binder_badge_logo27.svg"/>
+</a>
+</div>
+</div>
+</div>
+<div class="sidebar-secondary-item"><div class="sk-funding-sidepanel">
+<hr/>
+<p>scikit-learn is <a href="https://scikit-learn.org/stable/institutional_support.html#funding">financially supported</a> by Probabl and other
+        institutions.</p>
+<div>
+<div class="text-center">
+<a href="https://probabl.ai/lp/scikit-learn">
+<div class="sk-funding-logos">
+<img alt="Probabl" src="https://scikit-learn.org/stable/_static/probabl.svg" title="Probabl"/>
+</div>
+<p>The Tabular AI company by the creators of scikit-learn</p>
+</a>
+</div>
+</div>
+</div></div>
+</div></div>
+</div>
+<footer class="bd-footer-content">
+</footer>
+</main>
+</body>
+</html>

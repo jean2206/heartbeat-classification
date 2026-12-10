@@ -1,0 +1,628 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mousavi et Afghah (2019), Inter- and Intra-patient ECG Heartbeat Classification for Arrhythmia Detection</title>
+<style>
+body { font: 16px/1.6 system-ui, sans-serif; color: #202630; margin: 20px auto; max-width: 76rem; padding: 0 1.25rem 3rem; }
+a { color: #185493; }
+header.archive { padding: .5rem 1rem; border: 1px solid #ccd5dc; background: #f5f8fa; margin-bottom: 2rem; }
+img, video, svg { max-width: 100%; }
+pre { background: #f5f8fa; overflow: auto; padding: .8rem; }
+table { display: block; max-width: 100%; overflow: auto; border-collapse: collapse; }
+td, th { text-align: left; vertical-align: top; border: 1px solid #ccd5dc; padding: .35rem .65rem; }
+</style>
+</head>
+<body>
+<header class="archive" lang="fr">
+<p>Copie locale du contenu consulté le 10 décembre 2026.
+<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7570975/">Source citée</a>.
+<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7570975/?report=classic">Page archivée</a>.
+<a href="../README.md">Index des références</a>.</p>
+</header>
+<main class="usa-layout-docs__main usa-layout-docs grid-col-12 pmc-layout pmc-prose padding-0" id="main-content">
+<section aria-label="Journal banner" class="pmc-journal-banner text-center line-height-none"><img alt="NIHPA Author Manuscripts logo" height="75" src="https://cdn.ncbi.nlm.nih.gov/pmc/banners/logo-nihpa.png" usemap="#pmc-banner-imagemap" width="500"/><map name="pmc-banner-imagemap"><area alt="Link to NIHPA Author Manuscripts" href="https://pmc.ncbi.nlm.nih.gov/about/public-access/" rel="noopener noreferrer" shape="default" target="_blank" title="Link to NIHPA Author Manuscripts"/></map></section><article lang="en"><section aria-label="Article citation and metadata"><section class="pmc-layout__citation font-secondary font-xs"><div>
+<div class="display-inline-block"><button aria-controls="journal_context_menu" class="cursor-pointer text-no-underline bg-transparent border-0 padding-0 text-left margin-0 text-normal text-primary" type="button">Proc IEEE Int Conf Acoust Speech Signal Process</button></div>. Author manuscript; available in PMC: 2020 Oct 19.</div>
+<div>
+<em>Published in final edited form as: </em>Proc IEEE Int Conf Acoust Speech Signal Process. 2019 Apr 17;2019:1308–1312. doi: <a class="usa-link usa-link--external" data-ga-action="click_feat_suppl" href="https://doi.org/10.1109/icassp.2019.8683140" rel="noopener noreferrer" target="_blank">10.1109/icassp.2019.8683140</a>
+</div>
+<nav id="journal_context_menu"><ul class="menu-list font-family-ui" role="menu">
+<li role="presentation"><a class="usa-link" href='https://pmc.ncbi.nlm.nih.gov/search/?term="Proc%20IEEE%20Int%20Conf%20Acoust%20Speech%20Signal%20Process"[jour]' role="menuitem">Search in PMC</a></li>
+<li role="presentation"><a class="usa-link" href='https://pubmed.ncbi.nlm.nih.gov/?term="Proc%20IEEE%20Int%20Conf%20Acoust%20Speech%20Signal%20Process"[jour]' lang="en" role="menuitem">Search in PubMed</a></li>
+<li role="presentation"><a class="usa-link" href='https://www.ncbi.nlm.nih.gov/nlmcatalog?term="Proc%20IEEE%20Int%20Conf%20Acoust%20Speech%20Signal%20Process"[Title%20Abbreviation]' role="menuitem">View in NLM Catalog</a></li>
+<li role="presentation"><a class="usa-link" data-add-to-search="true" href='https://pmc.ncbi.nlm.nih.gov/articles/PMC7570975/?term="Proc%20IEEE%20Int%20Conf%20Acoust%20Speech%20Signal%20Process"[jour]' role="menuitem">Add to search</a></li>
+</ul></nav></section><section class="front-matter"><div class="ameta p font-secondary font-xs">
+<hgroup><h1>Inter- and intra-patient ECG heartbeat classification for arrhythmia detection: A sequence to sequence deep learning approach</h1></hgroup><div class="cg p">
+<a aria-describedby="id1" class="usa-link" href='https://pubmed.ncbi.nlm.nih.gov/?term="Mousavi%20S"[Author]'><span class="name western">Sajad Mousavi</span></a><div id="id1">
+<h3><span class="name western">Sajad Mousavi</span></h3>
+<div class="p">
+<sup>1</sup>School of Informatics, Computing and Cyber Systems, Northern Arizona University, Flagstaff, AZ</div>
+<div>PhD Candidate</div>
+<div class="p">Find articles by <a class="usa-link" href='https://pubmed.ncbi.nlm.nih.gov/?term="Mousavi%20S"[Author]'><span class="name western">Sajad Mousavi</span></a>
+</div>
+</div>
+<sup>1</sup>, <a aria-describedby="id2" class="usa-link" href='https://pubmed.ncbi.nlm.nih.gov/?term="Afghah%20F"[Author]'><span class="name western">Fatemeh Afghah</span></a><div id="id2">
+<h3>
+<span class="name western">Fatemeh Afghah</span>, <span class="degrees">PhD</span>
+</h3>
+<div class="p">
+<sup>2</sup>School of Informatics, Computing and Cyber Systems, Northern Arizona University, Flagstaff, AZ</div>
+<div>Assistant Professor</div>
+<div class="p">Find articles by <a class="usa-link" href='https://pubmed.ncbi.nlm.nih.gov/?term="Afghah%20F"[Author]'><span class="name western">Fatemeh Afghah</span></a>
+</div>
+</div>
+<sup>2</sup>
+</div>
+<ul class="d-buttons inline-list">
+<li><button aria-controls="aip_a" aria-expanded="false" class="d-button">Author information</button></li>
+<li><button aria-controls="anp_a" aria-expanded="false" class="d-button">Article notes</button></li>
+<li><button aria-controls="clp_a" aria-expanded="false" class="d-button">Copyright and License information</button></li>
+</ul>
+<div class="d-panels font-secondary-light">
+<div class="d-panel p" id="aip_a">
+<div class="p" id="A1">
+<sup>1</sup>School of Informatics, Computing and Cyber Systems, Northern Arizona University, Flagstaff, AZ</div>
+<div id="A2">
+<sup>2</sup>School of Informatics, Computing and Cyber Systems, Northern Arizona University, Flagstaff, AZ</div>
+<div class="author-notes p"><div class="fn" id="CR1">
+<sup>✉</sup><p class="display-inline">Email: <span>Sajad.Mousavi@nau.edu</span></p>
+</div></div>
+<h4 class="font-secondary">Roles</h4>
+<div class="p">
+<strong class="contrib"><span class="name western">Sajad Mousavi</span></strong>: <span class="role">PhD Candidate</span>
+</div>
+<div>
+<strong class="contrib"><span class="name western">Fatemeh Afghah</span></strong>: <span class="degrees">PhD</span>, <span class="role">Assistant Professor</span>
+</div>
+</div>
+<div class="d-panel p" id="anp_a"><div class="notes p"><section class="history" id="historyarticle-meta1"><p>Issue date 2019 May.</p></section></div></div>
+<div class="d-panel p" id="clp_a"><div class="p"><a class="usa-link" href="https://pmc.ncbi.nlm.nih.gov/about/copyright/">PMC Copyright notice</a></div></div>
+</div>
+<div>PMCID: PMC7570975  NIHMSID: NIHMS1634720  PMID: <a class="usa-link" href="https://pubmed.ncbi.nlm.nih.gov/33082716/">33082716</a>
+</div>
+<div aria-label="Related or updated information about this article" class="ra xbox p" role="complementary"><div>The publisher's version of this article is available at <a class="usa-link usa-link--external" data-ga-action="click_feat_suppl" href="https://doi.org/10.1109/icassp.2019.8683140" rel="noopener noreferrer" target="_blank">Proc IEEE Int Conf Acoust Speech Signal Process</a>
+</div></div>
+</div></section></section><section aria-label="Article content"><section class="body main-article-body"><section class="abstract" id="ABS1"><h2>Abstract</h2>
+<p id="P1">Electrocardiogram (ECG) signal is a common and powerful tool to study heart function and diagnose several abnormal arrhythmias. While there have been remarkable improvements in cardiac arrhythmia classification methods, they still cannot offer acceptable performance in detecting different heart conditions, especially when dealing with imbalanced datasets. In this paper, we propose a solution to address this limitation of current classification approaches by developing an automatic heartbeat classification method using deep convolutional neural networks and sequence to sequence models. We evaluated the proposed method on the MIT-BIH arrhythmia database, considering the intra-patient and inter-patient paradigms, and the AAMI EC57 standard. The evaluation results for both paradigms show that our method achieves the best performance in the literature (a positive predictive value of 96.46% and sensitivity of 100% for the category S, and a positive predictive value of 98.68% and sensitivity of 97.40% for the category F for the intra-patient scheme; a positive predictive value of 92.57% and sensitivity of 88.94% for the category S, and a positive predictive value of 99.50% and sensitivity of 99.94% for the category V for the inter-patient scheme.).</p>
+<section class="kwd-group" id="kwd-group1"><p><strong>Index Terms:</strong> ECG analysis, heartbeat classification, deep learning, sequence to sequence model, RNNs</p></section></section><section id="S1"><h2 class="pmc_sec_title">1. Introduction</h2>
+<p id="P2">An electrocardiogram (ECG) is a common non-invasive tool to record heart activities and detect different abnormalities in heart functionality. Classification of the arrhythmic heartbeats in the ECG signal can be a challenging and time-consuming task for a physician, therefore, such heartbeat hand-annotating is often prone to error. This problem calls for automatic heartbeat classification methods that are able to diagnose arrhythmic heartbeats in real-time with high accuracy. Several machine learning algorithms such as support vector machines (SVM), multilayer perceptron (MLP), reservoir computing with logistic regression (RC) and decision trees have been utilized for arrhythmia detection [<a aria-describedby="R1" class="usa-link" href="#R1">1</a>, <a aria-describedby="R2" class="usa-link" href="#R2">2</a>, <a aria-describedby="R3" class="usa-link" href="#R3">3</a>, <a aria-describedby="R4" class="usa-link" href="#R4">4</a>, <a aria-describedby="R5" class="usa-link" href="#R5">5</a>, <a aria-describedby="R6" class="usa-link" href="#R6">6</a>]. These shallow machine learning methods for ECG processing usually follow three main steps, including 1) signal pre-processing, which includes noise removal methods, heartbeat segmentation, etc; 2) feature extraction; and 3) learning/classification. Even though these methods with hand-engineered features and applying noise removal techniques have achieved acceptable performances, deep learning approaches (i.e., automated feature extractions) have shown impressive results in various domains ranging from computer vision and reinforcement learning to natural language processing [<a aria-describedby="R7" class="usa-link" href="#R7">7</a>, <a aria-describedby="R8" class="usa-link" href="#R8">8</a>, <a aria-describedby="R9" class="usa-link" href="#R9">9</a>] as well as more applicable outcomes in biomedical signal processing [<a aria-describedby="R10" class="usa-link" href="#R10">10</a>, <a aria-describedby="R11" class="usa-link" href="#R11">11</a>, <a aria-describedby="R12" class="usa-link" href="#R12">12</a>].</p>
+<p id="P3">One of the main limitations of the current heartbeat classification methods including shallow and deep machine learning methods is their poor performance when dealing with imbalanced datasets. In particular, they attain a low positive predictive value and sensitivity for the classes with lower sample size in the dataset. For instance, the majority of existing ECG analysis techniques achieve a low sensitivity in the MIT-BIH arrhythmia database for ventricular escape beat (S) and fusion of ventricular, and normal beat (F) classes. Furthermore, most previously reported works in the literature have been evaluated based on intra-patient paradigm rather than the interpatient scheme, which is an obviously more realistic scenario to prevent training and test the model using the samples from the same patients. Therefore, although some of these methods achieved good accuracies using the intra-patient scheme, their results are not reliable as their evaluation process was biased [<a aria-describedby="R13" class="usa-link" href="#R13">13</a>].</p>
+<p id="P4">As mentioned above, the conventional arrhythmia classification systems can be generally divided into two categories of inter-patient and intra-patient paradigms in terms of their evaluation mechanism. In intra-patient paradigm, the training and evaluation datasets can include heartbeats from the same patients, while in inter-patient paradigm, a more realistic evaluation mechanism is used where the heartbeat sets for test and training come from different individuals. One of our aims in this paper is to evaluate the proposed method with both the paradigms.</p>
+<p id="P5">Inspired by the aforementioned issues with the previous works, this paper proposes a novel and effective approach for automatic ECG-based heartbeat classification by leveraging a sequence to sequence deep learning method and an oversampling method named Synthetic Minority Over-sampling Technique (SMOTE) to address the aforementioned challenge with minority classes. The proposed model is evaluated using inter-patient and intra-patient paradigms where it achieves the best results compared to the existing works in the literature.</p>
+<p id="P6">The rest of this paper is organized as follows. <a class="usa-link" href="#S2">Section 2</a> introduces the database utilized in this study. <a class="usa-link" href="#S3">Section 3</a> describes the proposed method. <a class="usa-link" href="#S6">Section 4</a> presents the experimental setup and shows the achieved results by the proposed method along with a performance comparison to the state-of-the-art algorithms. Finally, <a class="usa-link" href="#S9">Section 5</a> concludes the paper.</p></section><section id="S2"><h2 class="pmc_sec_title">2. Dataset</h2>
+<p id="P7">In this study, we used the PhysioNet MIT-BIH Arrhythmia database to evaluate the performance of our proposed method [<a aria-describedby="R14" class="usa-link" href="#R14">14</a>, <a aria-describedby="R15" class="usa-link" href="#R15">15</a>]. The MIT-BIH dataset includes the ECG signals for 48 different subjects recorded at the sampling rate of 360Hz. Each record contains two ECG leads; ECG lead II and lead V1. Usually, the lead II signal is used to detect heartbeats in the literature. Similarly, here in all experiments, we have applied ECG lead II. This database is recommended by the American association of medical instrumentation (AAMI) [<a aria-describedby="R16" class="usa-link" href="#R16">16</a>], since it includes the five essential arrhythmia groups as described in <a class="usa-link" href="#T1">Table 1</a>.</p>
+<section class="tw xbox font-sm" id="T1"><h3 class="obj_head">Table 1:</h3>
+<div class="caption p"><p id="P46">Categories of heartbeats existed in the MIT-BIH database based on AAMI.</p></div>
+<div class="tbl-box p" tabindex="0"><table class="content" frame="hsides" rules="cols">
+<colgroup span="1">
+<col align="left" span="1" valign="middle"/>
+<col align="left" span="1" valign="middle"/>
+</colgroup>
+<thead><tr>
+<th align="center" colspan="1" rowspan="1" valign="middle">Category</th>
+<th align="left" colspan="1" rowspan="1" valign="middle">Class</th>
+</tr></thead>
+<tbody>
+<tr>
+<td align="center" colspan="1" rowspan="1" valign="middle"><strong>N</strong></td>
+<td align="left" colspan="1" rowspan="1" valign="middle"><ul class="list" id="L4">
+<li><p id="P47">Normal beat (N)</p></li>
+<li><p id="P32">Left and right bundle branch block beats (L,R)</p></li>
+<li><p id="P33">Atrial escape beat (e)</p></li>
+<li><p id="P34">Nodal (junctional) escape beat (j)</p></li>
+</ul></td>
+</tr>
+<tr>
+<td align="center" colspan="1" rowspan="1" valign="middle"><strong>S</strong></td>
+<td align="left" colspan="1" rowspan="1" valign="middle"><ul class="list" id="L6">
+<li><p id="P35">Atrial premature beat (A)</p></li>
+<li><p id="P36">Aberrated atrial premature beat (a)</p></li>
+<li><p id="P37">Nodal (junctional) premature beat (J)</p></li>
+<li><p id="P38">Supraventricular premature beat (S)</p></li>
+</ul></td>
+</tr>
+<tr>
+<td align="center" colspan="1" rowspan="1" valign="middle"><strong>V</strong></td>
+<td align="left" colspan="1" rowspan="1" valign="middle"><ul class="list" id="L8">
+<li><p id="P39">Premature ventricular contraction (V)</p></li>
+<li><p id="P40">Ventricular escape beat (E)</p></li>
+</ul></td>
+</tr>
+<tr>
+<td align="center" colspan="1" rowspan="1" valign="middle"><strong>F</strong></td>
+<td align="left" colspan="1" rowspan="1" valign="middle"><ul class="list" id="L10"><li><p id="P41">Fusion of ventricular and normal beat (F)</p></li></ul></td>
+</tr>
+<tr>
+<td align="center" colspan="1" rowspan="1" valign="middle"><strong>Q</strong></td>
+<td align="left" colspan="1" rowspan="1" valign="middle"><ul class="list" id="L12">
+<li><p id="P42">Paced beat (/)</p></li>
+<li><p id="P43">Fusion of paced and normal beat (f)</p></li>
+<li><p id="P44">Unclassifiable beat (U)</p></li>
+</ul></td>
+</tr>
+</tbody>
+</table></div>
+<div class="p text-right font-secondary"><a class="usa-link" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7570975/table/T1/" rel="noopener noreferrer" target="_blank">Open in a new tab</a></div></section><p id="P8">We considered two main paradigms of inter-patient and intra-patient to evaluate the proposed model. In the intra-patient paradigm, two sets of data samples (beats) are chosen randomly as training and test samples in which there may be the heartbeat samples of the same patient in the training and test sets. While, in the inter-patient paradigm, the training and test set are constructed from different patients, following the protocol proposed by de Chazal et al. [<a aria-describedby="R13" class="usa-link" href="#R13">13</a>]. In this method, the heartbeats from the MIT-BIH database (44 records based on AAMI) are divided into two sets of records: DS1 = {101, 101, 106, 108, 109, 112, 114, 115, 116, 118, 119, 122, 124, 201, 203, 205, 207, 208, 209, 215, 220, 223,230} and DS2 = { 100, 103, 105, 111, 113, 117, 121, 123, 200, 202, 210, 212, 213, 214, 219, 221, 222, 228, 231, 232, 233, 234}. DS1 is used to build the classification model and DS2 is utilized to test the model. Using this division approach, there is no concern about including the heartbeats from the same patient in both training and test sets.</p></section><section id="S3"><h2 class="pmc_sec_title">3. Methodology</h2>
+<p id="P9">In the following sections, we present a detailed description of our proposed novel model to automatically classify each heartbeat of a given ECG signal.</p>
+<section id="S4"><h3 class="pmc_sec_title">3.1. Pre-processing</h3>
+<p id="P10">The input of this method is a sequence of ECG beats. In order to extract the ECG beats from a given ECG signal, we follow a few simple steps:
+</p>
+<ol class="list" id="L2">
+<li><p id="P11">Normalizing the given ECG signal to the range of between zero and one.</p></li>
+<li><p id="P12">Finding the set of <em>t</em> waves regarding the ECG R-peaks of its corresponding annotation file in the MIT-BIH Arrhythmia database.</p></li>
+<li><p id="P13">Splitting the continuous ECG signal to a sequence of heartbeats based on the extracted <em>t</em> waves and assigning a label to each heartbeat based on the annotation file.</p></li>
+<li><p id="P14">Resizing each heartbeat to a predefined fixed length (280 samples).</p></li>
+</ol>
+<p id="P15">We would like to note that these pre-processing steps for beat extraction are very simple and do not involve any form of filtering or noise removal methods.</p></section><section id="S5"><h3 class="pmc_sec_title">3.2. The architecture</h3>
+<p id="P16">The sequence to sequence models have shown very impassive results in neural machine translation applications, nearly similar to human-level performance [<a aria-describedby="R17" class="usa-link" href="#R17">17</a>]. The architecture of sequence to sequence networks is usually composed of two main parts of the recurrent neural network (RNN) encoder and decoder. In this study, we leverage an RNN sequence to sequence model along with a convolutional neural network (CNN) to perform a heartbeat detection task.</p>
+<p id="P17"><a class="usa-link" href="#F1">Fig. 1</a> illustrates the proposed network architecture for automatic beat classification. The CNN consists of three consecutive one-dimensional convolutional layers. The first layer is composed of 32 1-D convolution filters with a kernel size of 2 × 1 and a stride 1, followed by a Rectified Linear Unit (ReLU) non-linearity. The second layer consists of 64 1-D convolution filters with a kernel size of 2 × 1 and a stride 1, again followed by an ReLU. Finally, the third layer is comprised of 128 1-D convolution filters with a kernel size of 2×1 and a stride 1, followed by a rectifier non-linearity. Each convolutional layer except the last layer is also followed by a max pooling layer of pooling region of size 2 × 1 with a stride 1. At each time-step of training/testing the model, a sequence (size of <em>maxtime</em>) of ECG beats is fed into the CNN in order for feature extraction. The last convolutional layer outputs the <em>maxtime</em> of <em>F</em> feature maps of size <em>k</em> × 1 (e.g, here, we reached 128 feature maps 3 × 1). In the end, each beat of the input sequence is associated with a vector <span xmlns:mml="http://www.w3.org/1998/Math/MathML"><math display="inline" id="M1"><mrow><mi>c</mi><mo>∈</mo><msup><mi>ℝ</mi><mi>d</mi></msup></mrow></math></span></p>
+<figure class="fig xbox font-sm" id="F1"><h4 class="obj_head">Fig. 1:</h4>
+<p class="img-box line-height-none margin-x-neg-2 tablet:margin-x-0 text-center"><img alt="Fig. 1:" class="graphic" height="1216" loading="lazy" src="https://cdn.ncbi.nlm.nih.gov/pmc/blobs/b10c/7570975/fb1bfac1c0aa/nihms-1634720-f0001.jpg" width="1920"/></p>
+<div class="p text-right font-secondary"><a class="usa-link" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7570975/figure/F1/" rel="noopener noreferrer" target="_blank">Open in a new tab</a></div>
+<figcaption><p id="P28">The proposed sequence to sequence deep learning network architecture for automatic heartbeat detection.</p></figcaption></figure><p id="P45">The sequence to sequence model is designed based on the encoder-decoder abstract ideas. The encoder encodes the input sequence, while the decoder computes the category of each beat of the input sequence. The encoder is actually composed of long short-term memory (LSTM) units, which is also called the many to one LSTM. The LSTMs can capture the complex and long short-term context dependencies between the inputs and the targets [<a aria-describedby="R18" class="usa-link" href="#R18">18</a>]. This is due to the fact that they capture non-linear dependencies on entire observation when predicting a target. The (time) sequence of input feature vectors herein are fed to the LSTMs and then the last hidden state calculated by the LSTM is considered as the encoder representation and is used to initialize the fist hidden state of the decoder, as depicted in <a class="usa-link" href="#F1">Fig. 1</a>.</p>
+<p id="P18">We have utilized the bidirectional recurrent neural network (BiRNN) units in the network architecture instead of the standard LSTM (i.e., RNN). Standard RNNs are unidirectional, hence they are restricted to the use of the previous input state. To address this limitation, the BiRNN have been proposed [<a aria-describedby="R19" class="usa-link" href="#R19">19</a>], which can process data in both forward and backward directions. Thus, the current state has access to previous and future input information simultaneously. The BiRNN consists of a forward network and a backward network. The input sequence is fed in normal time order, <em>t</em> = 1, …, <em>T</em> for the forward network, and in reverse time order, <em>t</em> = <em>T</em>, …, 1 for the backward network. Finally, the weighted sum of the outputs of the two networks is computed as the output of the BiRNN. This mechanism can be formulated as follow:
+</p>
+<table class="disp-formula p" id="FD1"><tr>
+<td class="formula"><math display="block" id="M2"><mrow><mover accent="true"><mrow><msub><mi>h</mi><mi>t</mi></msub></mrow><mo stretchy="true">→</mo></mover><mo>=</mo><mtext>tanh</mtext><mrow><mo>(</mo><mrow><mover accent="true"><mi>W</mi><mo>→</mo></mover><msub><mi>x</mi><mi>t</mi></msub><mo>+</mo><mover accent="true"><mi>V</mi><mo>→</mo></mover><msub><mover accent="true"><mi>h</mi><mo>→</mo></mover><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>+</mo><mover accent="true"><mi>b</mi><mo>→</mo></mover></mrow><mo>)</mo></mrow></mrow></math></td>
+<td class="label">(1)</td>
+</tr></table>
+<table class="disp-formula p" id="FD2"><tr>
+<td class="formula"><math display="block" id="M3"><mrow><mover accent="true"><mrow><msub><mi>h</mi><mi>t</mi></msub></mrow><mo stretchy="true">←</mo></mover><mo>=</mo><mtext>tanh</mtext><mrow><mo>(</mo><mrow><mover accent="true"><mi>W</mi><mo>←</mo></mover><msub><mi>x</mi><mi>t</mi></msub><mo>+</mo><mover accent="true"><mi>V</mi><mo>←</mo></mover><msub><mover accent="true"><mi>h</mi><mo>←</mo></mover><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>+</mo><mover accent="true"><mi>b</mi><mo>←</mo></mover></mrow></mrow></mrow></math></td>
+<td class="label">(2)</td>
+</tr></table>
+<table class="disp-formula p" id="FD3"><tr>
+<td class="formula"><math display="block" id="M4"><mrow><msub><mi>y</mi><mi>t</mi></msub><mo>=</mo><mrow><mo>(</mo><mrow><mi>U</mi><mrow><mo>[</mo><mrow><mover accent="true"><mrow><msub><mi>h</mi><mi>t</mi></msub></mrow><mo stretchy="true">→</mo></mover><mo>;</mo><mover accent="true"><mrow><msub><mi>h</mi><mi>t</mi></msub></mrow><mo stretchy="true">←</mo></mover></mrow><mo>]</mo></mrow><mo>+</mo><msub><mi>b</mi><mi>y</mi></msub></mrow><mo>),</mo></mrow></mrow></math></td>
+<td class="label">(3)</td>
+</tr></table>
+<p>
+where <span xmlns:mml="http://www.w3.org/1998/Math/MathML"><math display="inline" id="M5"><mrow><mrow><mo>(</mo><mrow><mover accent="true"><mrow><msub><mi>h</mi><mi>t</mi></msub></mrow><mo stretchy="true">→</mo></mover><mo>,</mo><mover accent="true"><mi>b</mi><mo>→</mo></mover></mrow><mo>)</mo></mrow></mrow></math></span> are the hidden state and the bias of the forward network, and <span xmlns:mml="http://www.w3.org/1998/Math/MathML"><math display="inline" id="M6"><mrow><mrow><mo>(</mo><mrow><mover accent="true"><mrow><msub><mi>h</mi><mi>t</mi></msub></mrow><mo stretchy="true">←</mo></mover><mo>,</mo><mover accent="true"><mi>b</mi><mo>←</mo></mover></mrow><mo>)</mo></mrow></mrow></math></span> are the hidden state and the bias of the backward network. Also, <em>x</em><sub><em>t</em></sub> and <em>y</em><sub><em>t</em></sub> are the input and the output of the BiRNN, respectively. The decoder is used to generate the target sequence beat by beat. Similar to the encoder, the building block of the decoder is an LSTM, but a many-to-many LSTM. The decoder gets a new representation of the input sequence generated by the encoder to initialize its hidden state. It also takes the same given target shifted by one and started with a special feature vector &lt; <em>GO</em> &gt; as input. We should note that the input (the shifted target) is just used during the training phase and is not applied for the testing phase. Then, a softmax is applied to the output of the LSTM to convert it to a vector of probabilities <span xmlns:mml="http://www.w3.org/1998/Math/MathML"><math display="inline" id="M7"><mrow><mi>p</mi><mo>∈</mo><msup><mi>ℝ</mi><mi>C</mi></msup></mrow></math></span>,where <em>C</em> represents the number of categories (i.e., the heartbeat types) and each element of <em>p</em> indicates the probability of each class in the category.</p></section></section><section id="S6"><h2 class="pmc_sec_title">4. Experimental Evaluation</h2>
+<section id="S7"><h3 class="pmc_sec_title">4.1. Experimental setup</h3>
+<p id="P19">The performance of the proposed heartbeat detection method has been evaluated using the MIT-BIH arrhythmia database using both inter-patient and intra-patient evaluation methods. Heartbeat category distribution of extracted beats from the MIT-BIH arrhythmia is not uniform and the numbers of normal beats are much greater than other categories. Machine learning approaches usually have trouble learning when one class dominates the others. To cope with this, the dataset has been over-sampled to nearly reach a balanced number of beats in each category (group). To this end, we used the synthetic minority over-sampling technique (SMOTE) which generates the synthetic data points by considering the similarities between existing minority samples [<a aria-describedby="R23" class="usa-link" href="#R23">23</a>].</p>
+<p id="P20">Similar to several works in the literature, we evaluated the arrhythmia classifier on four cardiac cycles including N (normal and bundle branch block beats), S (supraventricular ectopic beats), V (ventricular ectopic beats), and F (fusion of N and V beats) (for more details refer to <a class="usa-link" href="#T1">Table 1</a>). For the intra-patient scheme, we extracted a total of 101,290 heartbeats, including 90,494 beats for the category N, 2,777 for the category S, 7,217 for the category V and 802 for the category F. To reduce the impact of class imbalance problem, the SMOTE technique was applied to upsample the categories with the small factions of heartbeats. We have trained the proposed model with 80% of the dataset and evaluated it with the remaining 20%. While for the inter-patient scheme, we had 45,796 beats of the category N, 941 beats of the category S, and 3,780 beats of the category V in DS1 (i.e., training set), and 44,196 beats for the category N, 1,836 beats for the category S, and 3,216 beats for the category V in DS2 (i.e., test set). Again, the SMOTE approach was utilized to compensate the number of heartbeats of the categories with the lower heartbeats.</p>
+<p id="P21">The augmented data (i.e., synthetic data generated based on the original available data) should not be considered in the validation phase as the information of the validation set may exist in the training set. For instance, although the work reported in [<a aria-describedby="R11" class="usa-link" href="#R11">11</a>], followed this approach, we believe that the results are not quite accurate. It is worth mentioning that we generated new data samples by the SMOTE algorithm after splitting the heartbeats into the training and test datasets. Indeed, the oversampling was only performed on the training dataset for the intra-patient paradigm (and on DS1 for the inter-patient paradigm) and the information in the test dataset was not used to create synthetic data points. Therefore, the evaluation process is reliable and generalizable. Four main measures usually were considered in the literature to evaluate the performance of heartbeat classification techniques including the sensitivity (SEN), positive predictive value (PPV), specificity (SPEC) (1 - False Positive Rate (FPR)) and accuracy (Acc) as defined in following:
+</p>
+<table class="disp-formula p" id="FD4"><tr>
+<td class="formula"><math display="block" id="M8"><mrow><mi>S</mi><mi>E</mi><mi>N</mi><mo>=</mo><mi>T</mi><mi>P</mi><mo>/</mo><mo stretchy="false">(</mo><mi>T</mi><mi>P</mi><mo>+</mo><mi>F</mi><mi>N</mi><mo stretchy="false">)</mo></mrow></math></td>
+<td class="label">(4)</td>
+</tr></table>
+<table class="disp-formula p" id="FD5"><tr>
+<td class="formula"><math display="block" id="M9"><mrow><mi>P</mi><mi>P</mi><mi>V</mi><mo>=</mo><mi>T</mi><mi>P</mi><mo>/</mo><mo stretchy="false">(</mo><mi>T</mi><mi>P</mi><mo>+</mo><mi>F</mi><mi>P</mi><mo stretchy="false">)</mo></mrow></math></td>
+<td class="label">(5)</td>
+</tr></table>
+<table class="disp-formula p" id="FD6"><tr>
+<td class="formula"><math display="block" id="M10"><mrow><mtext mathvariant="italic">SPEC</mtext><mo>=</mo><mi>T</mi><mi>N</mi><mo>/</mo><mo stretchy="false">(</mo><mi>T</mi><mi>N</mi><mo>+</mo><mi>F</mi><mi>P</mi><mo stretchy="false">)</mo></mrow></math></td>
+<td class="label">(6)</td>
+</tr></table>
+<table class="disp-formula p" id="FD7"><tr>
+<td class="formula"><math display="block" id="M11"><mrow><mi>A</mi><mi>c</mi><mi>c</mi><mo>=</mo><mo stretchy="false">(</mo><mi>T</mi><mi>P</mi><mo>+</mo><mi>T</mi><mi>N</mi><mo stretchy="false">)</mo><mo>/</mo><mo stretchy="false">(</mo><mi>T</mi><mi>N</mi><mo>+</mo><mi>T</mi><mi>P</mi><mo>+</mo><mi>F</mi><mi>P</mi><mo>+</mo><mi>F</mi><mi>N</mi><mo stretchy="false">)</mo><mo>,</mo></mrow></math></td>
+<td class="label">(7)</td>
+</tr></table>
+<p>
+Where TP (True Positive), TN (True Negative), FP (False Positive) and FN (False Negative) indicate the number of heartbeats correctly labeled, number of heartbeats correctly identified as not correspond to the heartbeats, number of heartbeats that incorrectly labeled, and number of heartbeats which were not identified as the heartbeats that they should have been, respectively. The network was trained for a maximum of 300 epochs and the initial LSTM hidden and cell states were set to zero. All network weights were updated by the RMSProp algorithm with mini batches of size 20 and a learning rate of α = 0.001.</p></section><section id="S8"><h3 class="pmc_sec_title">4.2. Results and Discussion</h3>
+<p id="P22">The results are presented for two evaluation scenarios of intar-patient paradigm, in which the training and test sets were randomly chosen from all available patients’ heartbeats, and the inter-patient paradigm, in which the training and test have been performed on the heartbeats of extracted from DS1 and DS2, respectively (i.e., no common individual in test and training sets). <a class="usa-link" href="#T2">Table 2</a> presents a comparison of heartbeat classification results for the proposed method and the existing algorithms, considering intra-patient scheme. As it is clear, our sequence to sequence model outperforms all state-of-the-art algorithms significantly in terms of all evaluation metrics including overall accuracy, sensitivity, positive predictive value and specificity for the considered groups, N, S, V, F. In addition, it is worth noticing that the work done by Acharya et al. [<a aria-describedby="R11" class="usa-link" href="#R11">11</a>] used artificially augmented dataset to build the model, and their model evaluation was performed using augmented data, while we evaluated our model on real data samples without including any augmentations in the test set.</p>
+<section class="tw xbox font-sm" id="T2"><h4 class="obj_head">Table 2:</h4>
+<div class="caption p"><p id="P30">Intra-patient paradigm: Comparison of performance of the proposed heartbeat classifier against the state-of-the-art algorithms, considering randomly chosen sets for the training and testing based on the MIT-BIH arrhythmia database.</p></div>
+<div class="tbl-box p" tabindex="0"><table class="content" frame="hsides" rules="groups">
+<colgroup span="1">
+<col align="left" span="1" valign="middle"/>
+<col align="left" span="1" valign="middle"/>
+<col align="left" span="1" valign="middle"/>
+<col align="left" span="1" valign="middle"/>
+<col align="left" span="1" valign="middle"/>
+<col align="left" span="1" valign="middle"/>
+<col align="left" span="1" valign="middle"/>
+<col align="left" span="1" valign="middle"/>
+<col align="left" span="1" valign="middle"/>
+<col align="left" span="1" valign="middle"/>
+<col align="left" span="1" valign="middle"/>
+<col align="left" span="1" valign="middle"/>
+<col align="left" span="1" valign="middle"/>
+<col align="left" span="1" valign="middle"/>
+<col align="left" span="1" valign="middle"/>
+<col align="left" span="1" valign="middle"/>
+<col align="left" span="1" valign="middle"/>
+</colgroup>
+<thead>
+<tr>
+<th align="center" colspan="1" rowspan="1" valign="top">Method</th>
+<th align="center" colspan="1" rowspan="1" valign="top">ACC %</th>
+<th align="center" colspan="3" rowspan="1" valign="top">N</th>
+<th align="center" colspan="3" rowspan="1" valign="top">S</th>
+<th align="center" colspan="3" rowspan="1" valign="top">V</th>
+<th align="center" colspan="3" rowspan="1" valign="top">F</th>
+<th align="center" colspan="3" rowspan="1" valign="top">Q</th>
+</tr>
+<tr>
+<th align="center" colspan="1" rowspan="1" valign="top"></th>
+<th align="center" colspan="1" rowspan="1" valign="top"></th>
+<th align="center" colspan="1" rowspan="1" valign="top">SEN</th>
+<th align="center" colspan="1" rowspan="1" valign="top">PPV</th>
+<th align="center" colspan="1" rowspan="1" valign="top">SPEC</th>
+<th align="center" colspan="1" rowspan="1" valign="top">SEN</th>
+<th align="center" colspan="1" rowspan="1" valign="top">PPV</th>
+<th align="center" colspan="1" rowspan="1" valign="top">SPEC</th>
+<th align="center" colspan="1" rowspan="1" valign="top">SEN</th>
+<th align="center" colspan="1" rowspan="1" valign="top">PPV</th>
+<th align="center" colspan="1" rowspan="1" valign="top">SPEC</th>
+<th align="center" colspan="1" rowspan="1" valign="top">SEN</th>
+<th align="center" colspan="1" rowspan="1" valign="top">PPV</th>
+<th align="center" colspan="1" rowspan="1" valign="top">SPEC</th>
+<th align="center" colspan="1" rowspan="1" valign="top">SEN</th>
+<th align="center" colspan="1" rowspan="1" valign="top">PPV</th>
+<th align="center" colspan="1" rowspan="1" valign="top">SPEC</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="center" colspan="1" rowspan="1" valign="top"><strong>Proposed method</strong></td>
+<td align="center" colspan="1" rowspan="1" valign="top"><strong>99.92</strong></td>
+<td align="center" colspan="1" rowspan="1" valign="top"><strong>1.00</strong></td>
+<td align="center" colspan="1" rowspan="1" valign="top"><strong>99.86</strong></td>
+<td align="center" colspan="1" rowspan="1" valign="top"><strong>98.87</strong></td>
+<td align="center" colspan="1" rowspan="1" valign="top"><strong>96.48</strong></td>
+<td align="center" colspan="1" rowspan="1" valign="top"><strong>1.00</strong></td>
+<td align="center" colspan="1" rowspan="1" valign="top"><strong>1.00</strong></td>
+<td align="center" colspan="1" rowspan="1" valign="top"><strong>99.50</strong></td>
+<td align="center" colspan="1" rowspan="1" valign="top"><strong>99.79</strong></td>
+<td align="center" colspan="1" rowspan="1" valign="top"><strong>99.98</strong></td>
+<td align="center" colspan="1" rowspan="1" valign="top"><strong>98.68</strong></td>
+<td align="center" colspan="1" rowspan="1" valign="top"><strong>97.40</strong></td>
+<td align="center" colspan="1" rowspan="1" valign="top"><strong>99.98</strong></td>
+<td align="center" colspan="1" rowspan="1" valign="top">-</td>
+<td align="center" colspan="1" rowspan="1" valign="top">-</td>
+<td align="center" colspan="1" rowspan="1" valign="top">-</td>
+</tr>
+<tr>
+<td align="center" colspan="1" rowspan="1" valign="top">
+<strong>Kachuee et al. (2018)</strong>[<a aria-describedby="R10" class="usa-link" href="#R10">10</a>]</td>
+<td align="center" colspan="1" rowspan="1" valign="top">93.4</td>
+<td align="center" colspan="1" rowspan="1" valign="top">-</td>
+<td align="center" colspan="1" rowspan="1" valign="top">-</td>
+<td align="center" colspan="1" rowspan="1" valign="top">-</td>
+<td align="center" colspan="1" rowspan="1" valign="top">-</td>
+<td align="center" colspan="1" rowspan="1" valign="top">-</td>
+<td align="center" colspan="1" rowspan="1" valign="top">-</td>
+<td align="center" colspan="1" rowspan="1" valign="top">-</td>
+<td align="center" colspan="1" rowspan="1" valign="top">-</td>
+<td align="center" colspan="1" rowspan="1" valign="top">-</td>
+<td align="center" colspan="1" rowspan="1" valign="top">-</td>
+<td align="center" colspan="1" rowspan="1" valign="top">-</td>
+<td align="center" colspan="1" rowspan="1" valign="top">-</td>
+<td align="center" colspan="1" rowspan="1" valign="top">-</td>
+<td align="center" colspan="1" rowspan="1" valign="top">-</td>
+<td align="center" colspan="1" rowspan="1" valign="top">-</td>
+</tr>
+<tr>
+<td align="center" colspan="1" rowspan="1" valign="top">
+<strong>Acharya et al. (2017)</strong> [<a aria-describedby="R11" class="usa-link" href="#R11">11</a>]</td>
+<td align="center" colspan="1" rowspan="1" valign="top">97.37</td>
+<td align="center" colspan="1" rowspan="1" valign="top">91.64</td>
+<td align="center" colspan="1" rowspan="1" valign="top">85.17</td>
+<td align="center" colspan="1" rowspan="1" valign="top">96.01</td>
+<td align="center" colspan="1" rowspan="1" valign="top">89.04</td>
+<td align="center" colspan="1" rowspan="1" valign="top">94.76</td>
+<td align="center" colspan="1" rowspan="1" valign="top">98.77</td>
+<td align="center" colspan="1" rowspan="1" valign="top">94.07</td>
+<td align="center" colspan="1" rowspan="1" valign="top">95.08</td>
+<td align="center" colspan="1" rowspan="1" valign="top">98.74</td>
+<td align="center" colspan="1" rowspan="1" valign="top">95.21</td>
+<td align="center" colspan="1" rowspan="1" valign="top">94.69</td>
+<td align="center" colspan="1" rowspan="1" valign="top">98.67</td>
+<td align="center" colspan="1" rowspan="1" valign="top">97.39</td>
+<td align="center" colspan="1" rowspan="1" valign="top">98.40</td>
+<td align="center" colspan="1" rowspan="1" valign="top">99.61</td>
+</tr>
+<tr>
+<td align="center" colspan="1" rowspan="1" valign="top">
+<strong>Ye et al. (2010)</strong> [<a aria-describedby="R1" class="usa-link" href="#R1">1</a>]</td>
+<td align="center" colspan="1" rowspan="1" valign="top">96.50</td>
+<td align="center" colspan="1" rowspan="1" valign="top">98.7</td>
+<td align="center" colspan="1" rowspan="1" valign="top">96.3</td>
+<td align="center" colspan="1" rowspan="1" valign="top">-</td>
+<td align="center" colspan="1" rowspan="1" valign="top">72.4</td>
+<td align="center" colspan="1" rowspan="1" valign="top">94.5</td>
+<td align="center" colspan="1" rowspan="1" valign="top">-</td>
+<td align="center" colspan="1" rowspan="1" valign="top">82.6</td>
+<td align="center" colspan="1" rowspan="1" valign="top">97.8</td>
+<td align="center" colspan="1" rowspan="1" valign="top">-</td>
+<td align="center" colspan="1" rowspan="1" valign="top">65.6</td>
+<td align="center" colspan="1" rowspan="1" valign="top">88.6</td>
+<td align="center" colspan="1" rowspan="1" valign="top">-</td>
+<td align="center" colspan="1" rowspan="1" valign="top">95.8</td>
+<td align="center" colspan="1" rowspan="1" valign="top">99.3</td>
+<td align="center" colspan="1" rowspan="1" valign="top">-</td>
+</tr>
+<tr>
+<td align="center" colspan="1" rowspan="1" valign="top">
+<strong>Yu and Chou (2008)</strong> [<a aria-describedby="R4" class="usa-link" href="#R4">4</a>]</td>
+<td align="center" colspan="1" rowspan="1" valign="top">95.4</td>
+<td align="center" colspan="1" rowspan="1" valign="top">96.9</td>
+<td align="center" colspan="1" rowspan="1" valign="top">97.3</td>
+<td align="center" colspan="1" rowspan="1" valign="top">-</td>
+<td align="center" colspan="1" rowspan="1" valign="top">73.8</td>
+<td align="center" colspan="1" rowspan="1" valign="top">88.4</td>
+<td align="center" colspan="1" rowspan="1" valign="top">-</td>
+<td align="center" colspan="1" rowspan="1" valign="top">92.3</td>
+<td align="center" colspan="1" rowspan="1" valign="top">94.3</td>
+<td align="center" colspan="1" rowspan="1" valign="top">-</td>
+<td align="center" colspan="1" rowspan="1" valign="top">51.0</td>
+<td align="center" colspan="1" rowspan="1" valign="top">73.4</td>
+<td align="center" colspan="1" rowspan="1" valign="top">-</td>
+<td align="center" colspan="1" rowspan="1" valign="top">94.1</td>
+<td align="center" colspan="1" rowspan="1" valign="top">80.8</td>
+<td align="center" colspan="1" rowspan="1" valign="top">-</td>
+</tr>
+<tr>
+<td align="center" colspan="1" rowspan="1" valign="top">
+<strong>Song et al. (2005)</strong> [<a aria-describedby="R20" class="usa-link" href="#R20">20</a>]</td>
+<td align="center" colspan="1" rowspan="1" valign="top">98.7</td>
+<td align="center" colspan="1" rowspan="1" valign="top">99.5</td>
+<td align="center" colspan="1" rowspan="1" valign="top">99.9</td>
+<td align="center" colspan="1" rowspan="1" valign="top">-</td>
+<td align="center" colspan="1" rowspan="1" valign="top">86.4</td>
+<td align="center" colspan="1" rowspan="1" valign="top">94.3</td>
+<td align="center" colspan="1" rowspan="1" valign="top">-</td>
+<td align="center" colspan="1" rowspan="1" valign="top">95.8</td>
+<td align="center" colspan="1" rowspan="1" valign="top">97.4</td>
+<td align="center" colspan="1" rowspan="1" valign="top">-</td>
+<td align="center" colspan="1" rowspan="1" valign="top">73.6</td>
+<td align="center" colspan="1" rowspan="1" valign="top">90.2</td>
+<td align="center" colspan="1" rowspan="1" valign="top">-</td>
+<td align="center" colspan="1" rowspan="1" valign="top">-</td>
+<td align="center" colspan="1" rowspan="1" valign="top">-</td>
+<td align="center" colspan="1" rowspan="1" valign="top">-</td>
+</tr>
+</tbody>
+</table></div>
+<div class="p text-right font-secondary"><a class="usa-link" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7570975/table/T2/" rel="noopener noreferrer" target="_blank">Open in a new tab</a></div></section><p id="P23">As confirmed by the results, our proposed method can provide a robust solution for class imbalance problem as one of the key challenges in dealing with medical data, which is due to the limited availability of abnormal classes compared to the normal classes in biomedical datasets. It is shown in <a class="usa-link" href="#T2">Table 2</a> that our model achieves remarkable outcomes for the category F with only 802 heartbeats and the category S with 2,777 heartbeats.</p>
+<p id="P24">We also validated our method using the more realistic evaluation method of inter-patient for heartbeat classifiers based on using DS1 set for training and DS2 set for testing [<a aria-describedby="R13" class="usa-link" href="#R13">13</a>, <a aria-describedby="R24" class="usa-link" href="#R24">24</a>]. <a class="usa-link" href="#T3">Table 3</a> presents the performance comparison between our proposed method and several state-of-the-art methods using MIT-BIH arrhythmia database where the interpatient paradigm is considered. As it can be seen from the table, overall the proposed method has better performance for classifying all heartbeat categories compared to works listed in <a class="usa-link" href="#T3">Table 3</a>. In spite of the low number of S heartbeats in the training set, our proposed method obtained significant evaluation results.</p>
+<section class="tw xbox font-sm" id="T3"><h4 class="obj_head">Table 3:</h4>
+<div class="caption p"><p id="P31">Inter-patient paradigm: Comparison of performance of the proposed heartbeat classifier against the state-of-the-art algorithms, considering DS1 as the training dataset and DS2 as test dataset based on the MIT-BIH arrhythmia database.</p></div>
+<div class="tbl-box p" tabindex="0"><table class="content" frame="hsides" rules="groups">
+<colgroup span="1">
+<col align="left" span="1" valign="middle"/>
+<col align="left" span="1" valign="middle"/>
+<col align="left" span="1" valign="middle"/>
+<col align="left" span="1" valign="middle"/>
+<col align="left" span="1" valign="middle"/>
+<col align="left" span="1" valign="middle"/>
+<col align="left" span="1" valign="middle"/>
+<col align="left" span="1" valign="middle"/>
+<col align="left" span="1" valign="middle"/>
+<col align="left" span="1" valign="middle"/>
+<col align="left" span="1" valign="middle"/>
+<col align="left" span="1" valign="middle"/>
+<col align="left" span="1" valign="middle"/>
+<col align="left" span="1" valign="middle"/>
+<col align="left" span="1" valign="middle"/>
+<col align="left" span="1" valign="middle"/>
+<col align="left" span="1" valign="middle"/>
+</colgroup>
+<thead>
+<tr>
+<th align="center" colspan="1" rowspan="1" valign="top">Method</th>
+<th align="center" colspan="1" rowspan="1" valign="top">ACC %</th>
+<th align="center" colspan="3" rowspan="1" valign="top">N</th>
+<th align="center" colspan="3" rowspan="1" valign="top">S</th>
+<th align="center" colspan="3" rowspan="1" valign="top">V</th>
+<th align="center" colspan="3" rowspan="1" valign="top">F</th>
+<th align="center" colspan="3" rowspan="1" valign="top">Q</th>
+</tr>
+<tr>
+<th align="center" colspan="1" rowspan="1" valign="top"></th>
+<th align="center" colspan="1" rowspan="1" valign="top"></th>
+<th align="center" colspan="1" rowspan="1" valign="top">SEN</th>
+<th align="center" colspan="1" rowspan="1" valign="top">PPV</th>
+<th align="center" colspan="1" rowspan="1" valign="top">SPEC</th>
+<th align="center" colspan="1" rowspan="1" valign="top">SEN</th>
+<th align="center" colspan="1" rowspan="1" valign="top">PPV</th>
+<th align="center" colspan="1" rowspan="1" valign="top">SPEC</th>
+<th align="center" colspan="1" rowspan="1" valign="top">SEN</th>
+<th align="center" colspan="1" rowspan="1" valign="top">PPV</th>
+<th align="center" colspan="1" rowspan="1" valign="top">SPEC</th>
+<th align="center" colspan="1" rowspan="1" valign="top">SEN</th>
+<th align="center" colspan="1" rowspan="1" valign="top">PPV</th>
+<th align="center" colspan="1" rowspan="1" valign="top">SPEC</th>
+<th align="center" colspan="1" rowspan="1" valign="top">SEN</th>
+<th align="center" colspan="1" rowspan="1" valign="top">PPV</th>
+<th align="center" colspan="1" rowspan="1" valign="top">SPEC</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="center" colspan="1" rowspan="1" valign="middle"><strong>Proposed method</strong></td>
+<td align="center" colspan="1" rowspan="1" valign="middle"><strong>99.53</strong></td>
+<td align="center" colspan="1" rowspan="1" valign="middle"><strong>99.68</strong></td>
+<td align="center" colspan="1" rowspan="1" valign="middle"><strong>99.55</strong></td>
+<td align="center" colspan="1" rowspan="1" valign="middle"><strong>96.05</strong></td>
+<td align="center" colspan="1" rowspan="1" valign="middle"><strong>88.94</strong></td>
+<td align="center" colspan="1" rowspan="1" valign="middle"><strong>92.57</strong></td>
+<td align="center" colspan="1" rowspan="1" valign="middle"><strong>99.72</strong></td>
+<td align="center" colspan="1" rowspan="1" valign="middle"><strong>99.94</strong></td>
+<td align="center" colspan="1" rowspan="1" valign="middle"><strong>99.50</strong></td>
+<td align="center" colspan="1" rowspan="1" valign="middle"><strong>99.97</strong></td>
+<td align="center" colspan="1" rowspan="1" valign="middle">-</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">-</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">-</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">-</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">-</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">-</td>
+</tr>
+<tr>
+<td align="center" colspan="1" rowspan="1" valign="middle">
+<strong>Garcia et al. (2017)</strong>[<a aria-describedby="R21" class="usa-link" href="#R21">21</a>]</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">92.4</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">94.0</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">98.0</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">82.6</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">62.0</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">53.0</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">97.9</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">87.3</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">59.4</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">95.9</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">-</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">-</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">-</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">-</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">-</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">-</td>
+</tr>
+<tr>
+<td align="center" colspan="1" rowspan="1" valign="middle">
+<strong>Lin and Yung (2014)</strong> [<a aria-describedby="R22" class="usa-link" href="#R22">22</a>]</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">93.0</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">91.0</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">99.0</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">-</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">81.0</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">31.0</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">-</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">86.0</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">73.0</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">-</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">-</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">-</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">-</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">-</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">-</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">-</td>
+</tr>
+<tr>
+<td align="center" colspan="1" rowspan="1" valign="middle">
+<strong>Ye et al. (2010)</strong> [<a aria-describedby="R1" class="usa-link" href="#R1">1</a>]</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">75.2</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">80.2</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">78.2</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">-</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">3.2</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">10.3</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">-</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">50.2</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">48.5</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">-</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">-</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">-</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">-</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">-</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">-</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">-</td>
+</tr>
+<tr>
+<td align="center" colspan="1" rowspan="1" valign="middle">
+<strong>Yu and Chou (2008)</strong> [<a aria-describedby="R4" class="usa-link" href="#R4">4</a>]</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">75.2</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">78.3</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">79.2</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">-</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">1.8</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">5.9</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">-</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">83.9</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">66.4</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">-</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">0.3</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">0.1</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">-</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">-</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">-</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">-</td>
+</tr>
+<tr>
+<td align="center" colspan="1" rowspan="1" valign="middle">
+<strong>Song et al. (2005)</strong> [<a aria-describedby="R20" class="usa-link" href="#R20">20</a>]c</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">76.3</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">78.0</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">83.9</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">-</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">27.0</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">48.3</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">-</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">80.8</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">38.7</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">-</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">-</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">-</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">-</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">-</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">-</td>
+<td align="center" colspan="1" rowspan="1" valign="middle">-</td>
+</tr>
+</tbody>
+</table></div>
+<div class="p text-right font-secondary"><a class="usa-link" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7570975/table/T3/" rel="noopener noreferrer" target="_blank">Open in a new tab</a></div></section><p id="P25">The proposed method is generic in nature and it is expected to achieve a promising performance in several biomedical applications dealing with class imbalance problem. In the proposed classification structure, first, the CNN extracts a set of meaningful features of the given ECG heartbeats (Note, the model was trained by added synthetic data generated by SMOTE algorithm to the available samples to compensate the number of small categories such as F). Then, the encoder maps the features to new feature representations, capturing temporal patterns, and finally, the decoder takes the feature representations and produces the outputs (i.e., the labels for each heartbeat of the input sequence), considering complex context dependencies between the inputs and the targets.</p></section></section><section id="S9"><h2 class="pmc_sec_title">5. Conclusion</h2>
+<p id="P26">In this study, we presented a novel and effective automatic heartbeat classification/annotation, considering intra- and inter-patient schemes and validated its performance using the MIT-BIH arrhythmia database. The proposed method leverages the ability of deep convolutional neural network and encoder-decoder network in which we have used a bidirectional recurrent neural network as its building blocks. According to the results, the suggested method significantly outperforms the existing algorithms in the literature for both intra-patient paradigm and inter-patient paradigm. Furthermore, the proposed method can be applied to several biomedical applications such as sleep staging where there are strong dependencies between each stage and sufficient data are not available. Also, the proposed network with a low number of parameters (i.e., with a maximum size of 5.5MB) can be used with wearable devices.</p></section><section id="SM1"><h2 class="pmc_sec_title">Supplementary Material</h2>
+<section class="sm xbox font-sm" id="SD1"><div class="caption p"><span>Mousavi_Supp1_Data</span></div>
+<div class="media p" id="d39e788"><div class="caption">
+<a class="usa-link" data-ga-action="click_feat_suppl" href="https://pmc.ncbi.nlm.nih.gov/articles/instance/7570975/bin/NIHMS1634720-supplement-Mousavi_Supp1_Data.mat">NIHMS1634720-supplement-Mousavi_Supp1_Data.mat</a><sup> (225.6MB, mat) </sup>
+</div></div></section><section class="sm xbox font-sm" id="SD2"><div class="caption p"><span>Mousavi_Supp2_Data2</span></div>
+<div class="media p" id="d39e792"><div class="caption">
+<a class="usa-link" data-ga-action="click_feat_suppl" href="https://pmc.ncbi.nlm.nih.gov/articles/instance/7570975/bin/NIHMS1634720-supplement-Mousavi_Supp2_Data2.mat">NIHMS1634720-supplement-Mousavi_Supp2_Data2.mat</a><sup> (207.5MB, mat) </sup>
+</div></div></section></section><section class="ack" id="S10"><h2 class="pmc_sec_title">Acknowledgements:</h2>
+<p id="P27">This material is based upon work supported by the National Science Foundation under Grant Number 1657260. Research reported in this publication was supported in part by the National Institute on Minority Health and Health Disparities of the National Institutes of Health under Award Number U54MD012388</p></section><section class="contrib-info" id="_ci93_" lang="en"><h2 class="pmc_sec_title">Contributor Information</h2>
+<p>Sajad Mousavi, School of Informatics, Computing and Cyber Systems, Northern Arizona University, Flagstaff, AZ.</p>
+<p>Fatemeh Afghah, School of Informatics, Computing and Cyber Systems, Northern Arizona University, Flagstaff, AZ.</p></section><section class="ref-list" id="ref-list1"><h2 class="pmc_sec_title">6. References</h2>
+<section id="ref-list1_sec2"><ul class="ref-list font-sm">
+<li id="R1">
+<span class="label">[1].</span><cite>Ye Can, Coimbra Miguel Tavares, and Vijaya Kumar BVK, “Arrhythmia detection and classification using morphological and dynamic features of ecg signals,” in Engineering in Medicine and Biology Society (EMBC), 2010 Annual International Conference of the IEEE. IEEE, 2010, pp. 1918–1921.</cite> [<a class="usa-link usa-link--external" data-ga-action="click_feat_suppl" href="https://doi.org/10.1109/IEMBS.2010.5627645" rel="noopener noreferrer" target="_blank">DOI</a>] [<a class="usa-link" href="https://pubmed.ncbi.nlm.nih.gov/21097000/">PubMed</a>] [<a class="usa-link usa-link--external" data-ga-action="click_feat_suppl" href="https://scholar.google.com/scholar_lookup?title=Engineering%20in%20Medicine%20and%20Biology%20Society%20(EMBC),%202010%20Annual%20International%20Conference%20of%20the%20IEEE&amp;author=Can%20Ye&amp;author=Miguel%20Tavares%20Coimbra&amp;author=BVK%20Vijaya%20Kumar&amp;publication_year=2010&amp;" rel="noopener noreferrer" target="_blank">Google Scholar</a>]</li>
+<li id="R2">
+<span class="label">[2].</span><cite>Escalona-Moran Miguel Angel, Soriano Miguel C, Fischer Ingo, and Mirasso Claudio R, “Electrocardiogram classification using reservoir computing with logistic regression,” IEEE Journal of Biomedical and health Informatics, vol. 19, no. 3, pp. 892–898, 2015.</cite> [<a class="usa-link usa-link--external" data-ga-action="click_feat_suppl" href="https://doi.org/10.1109/JBHI.2014.2332001" rel="noopener noreferrer" target="_blank">DOI</a>] [<a class="usa-link" href="https://pubmed.ncbi.nlm.nih.gov/24960667/">PubMed</a>] [<a class="usa-link usa-link--external" data-ga-action="click_feat_suppl" href="https://scholar.google.com/scholar_lookup?journal=IEEE%20Journal%20of%20Biomedical%20and%20health%20Informatics&amp;title=Electrocardiogram%20classification%20using%20reservoir%20computing%20with%20logistic%20regression&amp;author=Miguel%20Angel%20Escalona-Moran&amp;author=Miguel%20C%20Soriano&amp;author=Ingo%20Fischer&amp;author=Claudio%20R%20Mirasso&amp;volume=19&amp;issue=3&amp;publication_year=2015&amp;pages=892-898&amp;pmid=24960667&amp;doi=10.1109/JBHI.2014.2332001&amp;" rel="noopener noreferrer" target="_blank">Google Scholar</a>]</li>
+<li id="R3">
+<span class="label">[3].</span><cite>Zaeri-Amirani Mohammad, Afghah Fatemeh, and Mousavi Sajad, “A feature selection method based on shapley value to false alarm reduction in icus, a geneticalgorithm approach,” arXiv preprint arXiv:1804.11196, 2018.</cite> [<a class="usa-link usa-link--external" data-ga-action="click_feat_suppl" href="https://doi.org/10.1109/EMBC.2018.8512266" rel="noopener noreferrer" target="_blank">DOI</a>] [<a class="usa-link" href="https://pubmed.ncbi.nlm.nih.gov/30440402/">PubMed</a>] [<a class="usa-link usa-link--external" data-ga-action="click_feat_suppl" href="https://scholar.google.com/scholar_lookup?journal=arXiv%20preprint%20arXiv:1804.11196&amp;title=A%20feature%20selection%20method%20based%20on%20shapley%20value%20to%20false%20alarm%20reduction%20in%20icus,%20a%20geneticalgorithm%20approach&amp;author=Mohammad%20Zaeri-Amirani&amp;author=Fatemeh%20Afghah&amp;author=Sajad%20Mousavi&amp;publication_year=2018&amp;pmid=30440402&amp;doi=10.1109/EMBC.2018.8512266&amp;" rel="noopener noreferrer" target="_blank">Google Scholar</a>]</li>
+<li id="R4">
+<span class="label">[4].</span><cite>Yu Sung-Nien and Chou Kuan-To, “Integration of independent component analysis and neural networks for ecg beat classification,” Expert Systems with Applications, vol. 34, no. 4, pp. 2841–2846, 2008.</cite> [<a class="usa-link usa-link--external" data-ga-action="click_feat_suppl" href="https://scholar.google.com/scholar_lookup?journal=Expert%20Systems%20with%20Applications&amp;title=Integration%20of%20independent%20component%20analysis%20and%20neural%20networks%20for%20ecg%20beat%20classification&amp;author=Sung-Nien%20Yu&amp;author=Kuan-To%20Chou&amp;volume=34&amp;issue=4&amp;publication_year=2008&amp;pages=2841-2846&amp;" rel="noopener noreferrer" target="_blank">Google Scholar</a>]</li>
+<li id="R5">
+<span class="label">[5].</span><cite>Afghah Fatemeh, Razi Abolfazl, and Najarian Kayvan, “A shapley value solution to game theoretic-based feature reduction in false alarm detection,” arXiv preprint arXiv:1512.01680, 2015.</cite> [<a class="usa-link usa-link--external" data-ga-action="click_feat_suppl" href="https://scholar.google.com/scholar_lookup?journal=arXiv%20preprint%20arXiv:1512.01680&amp;title=A%20shapley%20value%20solution%20to%20game%20theoretic-based%20feature%20reduction%20in%20false%20alarm%20detection&amp;author=Fatemeh%20Afghah&amp;author=Abolfazl%20Razi&amp;author=Kayvan%20Najarian&amp;publication_year=2015&amp;" rel="noopener noreferrer" target="_blank">Google Scholar</a>]</li>
+<li id="R6">
+<span class="label">[6].</span><cite>Afghah Fatemeh, Razi Abolfazl, Soroushmehr Reza, Ghanbari Hamid, and Najarian Kayvan, “Game theoretic approach for systematic feature selection; application in false alarm detection in intensive care units,” Entropy, vol. 20, no. 3, 2018.</cite> [<a class="usa-link usa-link--external" data-ga-action="click_feat_suppl" href="https://doi.org/10.3390/e20030190" rel="noopener noreferrer" target="_blank">DOI</a>] [<a class="usa-link" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7512707/">PMC free article</a>] [<a class="usa-link" href="https://pubmed.ncbi.nlm.nih.gov/33265281/">PubMed</a>] [<a class="usa-link usa-link--external" data-ga-action="click_feat_suppl" href="https://scholar.google.com/scholar_lookup?journal=Entropy&amp;title=Game%20theoretic%20approach%20for%20systematic%20feature%20selection;%20application%20in%20false%20alarm%20detection%20in%20intensive%20care%20units&amp;author=Fatemeh%20Afghah&amp;author=Abolfazl%20Razi&amp;author=Reza%20Soroushmehr&amp;author=Hamid%20Ghanbari&amp;author=Kayvan%20Najarian&amp;volume=20&amp;issue=3&amp;publication_year=2018&amp;pmid=33265281&amp;doi=10.3390/e20030190&amp;" rel="noopener noreferrer" target="_blank">Google Scholar</a>]</li>
+<li id="R7">
+<span class="label">[7].</span><cite>Sutskever Ilya, Vinyals Oriol, and Le Quoc V, “Sequence to sequence learning with neural networks,” in Advances in neural information processing systems, 2014, pp. 3104–3112.</cite> [<a class="usa-link usa-link--external" data-ga-action="click_feat_suppl" href="https://scholar.google.com/scholar_lookup?journal=Advances%20in%20neural%20information%20processing%20systems&amp;title=Sequence%20to%20sequence%20learning%20with%20neural%20networks&amp;author=Ilya%20Sutskever&amp;author=Oriol%20Vinyals&amp;author=Quoc%20V%20Le&amp;publication_year=2014&amp;pages=3104-3112&amp;" rel="noopener noreferrer" target="_blank">Google Scholar</a>]</li>
+<li id="R8">
+<span class="label">[8].</span><cite>Mousavi Sajad, Schukat Michael, Howley Enda, Borji Ali, and Mozayani Nasser, “Learning to predict where to look in interactive environments using deep recurrent q-learning,” arXiv preprint arXiv:1612.05753, 2016.</cite> [<a class="usa-link usa-link--external" data-ga-action="click_feat_suppl" href="https://scholar.google.com/scholar_lookup?journal=arXiv%20preprint%20arXiv:1612.05753&amp;title=Learning%20to%20predict%20where%20to%20look%20in%20interactive%20environments%20using%20deep%20recurrent%20q-learning&amp;author=Sajad%20Mousavi&amp;author=Michael%20Schukat&amp;author=Enda%20Howley&amp;author=Ali%20Borji&amp;author=Nasser%20Mozayani&amp;publication_year=2016&amp;" rel="noopener noreferrer" target="_blank">Google Scholar</a>]</li>
+<li id="R9">
+<span class="label">[9].</span><cite>Seyed Sajad Mousavi Michael Schukat, and Howley Enda, “Deep reinforcement learning: an overview,” in Proceedings of SAI Intelligent Systems Conference. Springer, 2016, pp. 426–440.</cite> [<a class="usa-link usa-link--external" data-ga-action="click_feat_suppl" href="https://scholar.google.com/scholar_lookup?title=Proceedings%20of%20SAI%20Intelligent%20Systems%20Conference&amp;author=Michael%20Schukat%20Seyed%20Sajad%20Mousavi&amp;author=Enda%20Howley&amp;publication_year=2016&amp;" rel="noopener noreferrer" target="_blank">Google Scholar</a>]</li>
+<li id="R10">
+<span class="label">[10].</span><cite>Kachuee Mohammad, Fazeli Shayan, and Sarrafzadeh Majid, “Ecg heartbeat classification: A deep transferable representation,” arXiv preprint arXiv:1805.00794, 2018.</cite> [<a class="usa-link usa-link--external" data-ga-action="click_feat_suppl" href="https://scholar.google.com/scholar_lookup?journal=arXiv%20preprint%20arXiv:1805.00794&amp;title=Ecg%20heartbeat%20classification:%20A%20deep%20transferable%20representation&amp;author=Mohammad%20Kachuee&amp;author=Shayan%20Fazeli&amp;author=Majid%20Sarrafzadeh&amp;publication_year=2018&amp;" rel="noopener noreferrer" target="_blank">Google Scholar</a>]</li>
+<li id="R11">
+<span class="label">[11].</span><cite>Acharya U Rajendra, Lih Oh Shu, Hagiwara Yuki, Hong Tan Jen, Adam Muhammad, Gertych Arkadiusz, and San Tan Ru, “A deep convolutional neural network model to classify heartbeats,” Computers in biology and medicine, vol. 89, pp. 389–396, 2017.</cite> [<a class="usa-link usa-link--external" data-ga-action="click_feat_suppl" href="https://doi.org/10.1016/j.compbiomed.2017.08.022" rel="noopener noreferrer" target="_blank">DOI</a>] [<a class="usa-link" href="https://pubmed.ncbi.nlm.nih.gov/28869899/">PubMed</a>] [<a class="usa-link usa-link--external" data-ga-action="click_feat_suppl" href="https://scholar.google.com/scholar_lookup?journal=Computers%20in%20biology%20and%20medicine&amp;title=A%20deep%20convolutional%20neural%20network%20model%20to%20classify%20heartbeats&amp;author=U%20Rajendra%20Acharya&amp;author=Shu%20Lih%20Oh&amp;author=Yuki%20Hagiwara&amp;author=Jen%20Hong%20Tan&amp;author=Muhammad%20Adam&amp;volume=89&amp;publication_year=2017&amp;pages=389-396&amp;pmid=28869899&amp;doi=10.1016/j.compbiomed.2017.08.022&amp;" rel="noopener noreferrer" target="_blank">Google Scholar</a>]</li>
+<li id="R12">
+<span class="label">[12].</span><cite>Mousavi Sajad, Afghah Fatemeh, Razi Abolfazl, and Acharya U. Rajendra, “ECGNET: Learning where to attend for detection of atrial fibrillation with deep visual attention,” arXiv preprint arXiv:1812.07422, 2018</cite> [<a class="usa-link usa-link--external" data-ga-action="click_feat_suppl" href="https://doi.org/10.1109/BHI.2019.8834637" rel="noopener noreferrer" target="_blank">DOI</a>] [<a class="usa-link" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7570949/">PMC free article</a>] [<a class="usa-link" href="https://pubmed.ncbi.nlm.nih.gov/33083788/">PubMed</a>] [<a class="usa-link usa-link--external" data-ga-action="click_feat_suppl" href="https://scholar.google.com/scholar_lookup?journal=arXiv%20preprint%20arXiv:1812.07422&amp;title=ECGNET:%20Learning%20where%20to%20attend%20for%20detection%20of%20atrial%20fibrillation%20with%20deep%20visual%20attention&amp;author=Sajad%20Mousavi&amp;author=Fatemeh%20Afghah&amp;author=Abolfazl%20Razi&amp;author=U.%20Rajendra%20Acharya&amp;publication_year=2018&amp;pmid=33083788&amp;doi=10.1109/BHI.2019.8834637&amp;" rel="noopener noreferrer" target="_blank">Google Scholar</a>]</li>
+<li id="R13">
+<span class="label">[13].</span><cite>De Chazal Philip, O’Dwyer Maria, and Reilly Richard B, “Automatic classification of heartbeats using ecg morphology and heartbeat interval features,” IEEE transactions on biomedical engineering, vol. 51, no. 7, pp. 1196–1206, 2004.</cite> [<a class="usa-link usa-link--external" data-ga-action="click_feat_suppl" href="https://doi.org/10.1109/TBME.2004.827359" rel="noopener noreferrer" target="_blank">DOI</a>] [<a class="usa-link" href="https://pubmed.ncbi.nlm.nih.gov/15248536/">PubMed</a>] [<a class="usa-link usa-link--external" data-ga-action="click_feat_suppl" href="https://scholar.google.com/scholar_lookup?journal=IEEE%20transactions%20on%20biomedical%20engineering&amp;title=Automatic%20classification%20of%20heartbeats%20using%20ecg%20morphology%20and%20heartbeat%20interval%20features&amp;author=Philip%20De%20Chazal&amp;author=Maria%20O%E2%80%99Dwyer&amp;author=Richard%20B%20Reilly&amp;volume=51&amp;issue=7&amp;publication_year=2004&amp;pages=1196-1206&amp;pmid=15248536&amp;doi=10.1109/TBME.2004.827359&amp;" rel="noopener noreferrer" target="_blank">Google Scholar</a>]</li>
+<li id="R14">
+<span class="label">[14].</span><cite>PhysioNet, “Physionet MIT-BIH arrhythmia database,” 2001.</cite> [<a class="usa-link usa-link--external" data-ga-action="click_feat_suppl" href="https://scholar.google.com/scholar_lookup?journal=Physionet%20MIT-BIH%20arrhythmia%20database&amp;publication_year=2001&amp;" rel="noopener noreferrer" target="_blank">Google Scholar</a>]</li>
+<li id="R15">
+<span class="label">[15].</span><cite>Moody George B and Mark Roger G, “The impact of the mit-bih arrhythmia database,” IEEE Engineering in Medicine and Biology Magazine, vol. 20, no. 3, pp. 45– 50, 2001.</cite> [<a class="usa-link usa-link--external" data-ga-action="click_feat_suppl" href="https://doi.org/10.1109/51.932724" rel="noopener noreferrer" target="_blank">DOI</a>] [<a class="usa-link" href="https://pubmed.ncbi.nlm.nih.gov/11446209/">PubMed</a>] [<a class="usa-link usa-link--external" data-ga-action="click_feat_suppl" href="https://scholar.google.com/scholar_lookup?journal=IEEE%20Engineering%20in%20Medicine%20and%20Biology%20Magazine&amp;title=The%20impact%20of%20the%20mit-bih%20arrhythmia%20database&amp;author=George%20B%20Moody&amp;author=Roger%20G%20Mark&amp;volume=20&amp;issue=3&amp;publication_year=2001&amp;pages=45-50&amp;pmid=11446209&amp;doi=10.1109/51.932724&amp;" rel="noopener noreferrer" target="_blank">Google Scholar</a>]</li>
+<li id="R16">
+<span class="label">[16].</span><cite>ANSI-AAMI, “Testing and reporting performance results of cardiac rhythm and st segment measurement algorithms,” American National Standards Institute, Inc. (ANSI), Association for the Advancement of Medical Instrumentation (AAMI), ANSI/AAMI/ISO, 1998–2008.</cite> [<a class="usa-link usa-link--external" data-ga-action="click_feat_suppl" href="https://scholar.google.com/scholar_lookup?journal=American%20National%20Standards%20Institute,%20Inc.%20(ANSI),%20Association%20for%20the%20Advancement%20of%20Medical%20Instrumentation%20(AAMI),%20ANSI/AAMI/ISO&amp;title=Testing%20and%20reporting%20performance%20results%20of%20cardiac%20rhythm%20and%20st%20segment%20measurement%20algorithms&amp;publication_year=1998%E2%80%932008&amp;" rel="noopener noreferrer" target="_blank">Google Scholar</a>]</li>
+<li id="R17">
+<span class="label">[17].</span><cite>Johnson Melvin, Schuster Mike, V Le Quoc, Krikun Maxim, Wu Yonghui, Chen Zhifeng, Thorat Nikhil, Viegas Fernanda, Wattenberg Martin, Corrado Greg, et al. , “Google’s multilingual neural machine translation system: enabling zero-shot translation,” arXiv preprint arXiv:1611.04558, 2016.</cite> [<a class="usa-link usa-link--external" data-ga-action="click_feat_suppl" href="https://scholar.google.com/scholar_lookup?journal=arXiv%20preprint%20arXiv:1611.04558&amp;title=Google%E2%80%99s%20multilingual%20neural%20machine%20translation%20system:%20enabling%20zero-shot%20translation&amp;author=Melvin%20Johnson&amp;author=Mike%20Schuster&amp;author=Quoc%20V%20Le&amp;author=Maxim%20Krikun&amp;author=Yonghui%20Wu&amp;publication_year=2016&amp;" rel="noopener noreferrer" target="_blank">Google Scholar</a>]</li>
+<li id="R18">
+<span class="label">[18].</span><cite>Fernandez Raul, Rendel Asaf, Ramabhadran Bhuvana, and Hoory Ron, “Using deep bidirectional recurrent neural networks for prosodic-target prediction in a unitselection text-to-speech system,” in Sixteenth Annual Conference of the International Speech Communication Association, 2015.</cite> [<a class="usa-link usa-link--external" data-ga-action="click_feat_suppl" href="https://scholar.google.com/scholar_lookup?journal=Sixteenth%20Annual%20Conference%20of%20the%20International%20Speech%20Communication%20Association&amp;title=Using%20deep%20bidirectional%20recurrent%20neural%20networks%20for%20prosodic-target%20prediction%20in%20a%20unitselection%20text-to-speech%20system&amp;author=Raul%20Fernandez&amp;author=Asaf%20Rendel&amp;author=Bhuvana%20Ramabhadran&amp;author=Ron%20Hoory&amp;publication_year=2015&amp;" rel="noopener noreferrer" target="_blank">Google Scholar</a>]</li>
+<li id="R19">
+<span class="label">[19].</span><cite>Schuster Mike and Paliwal Kuldip K, “Bidirectional recurrent neural networks,” IEEE Transactions on Signal Processing, vol. 45, no. 11, pp. 2673–2681, 1997.</cite> [<a class="usa-link usa-link--external" data-ga-action="click_feat_suppl" href="https://scholar.google.com/scholar_lookup?journal=IEEE%20Transactions%20on%20Signal%20Processing&amp;title=Bidirectional%20recurrent%20neural%20networks&amp;author=Mike%20Schuster&amp;author=Kuldip%20K%20Paliwal&amp;volume=45&amp;issue=11&amp;publication_year=1997&amp;pages=2673-2681&amp;" rel="noopener noreferrer" target="_blank">Google Scholar</a>]</li>
+<li id="R20">
+<span class="label">[20].</span><cite>Hye Song Mi, Lee Jeon, Pil Cho Sung, Joung Lee Kyoung, and Kook Yoo Sun, “Support vector machine-based arrhythmia classification using reduced features <em>,”</em>
+International Journal of Control, Automation, and Systems, vol. 3, no. 4, pp. 571–579, 2005.</cite> [<a class="usa-link usa-link--external" data-ga-action="click_feat_suppl" href="https://scholar.google.com/scholar_lookup?journal=International%20Journal%20of%20Control,%20Automation,%20and%20Systems&amp;title=Support%20vector%20machine-based%20arrhythmia%20classification%20using%20reduced%20features&amp;author=Mi%20Hye%20Song&amp;author=Jeon%20Lee&amp;author=Sung%20Pil%20Cho&amp;author=Kyoung%20Joung%20Lee&amp;author=Sun%20Kook%20Yoo&amp;volume=3&amp;issue=4&amp;publication_year=2005&amp;pages=571-579&amp;" rel="noopener noreferrer" target="_blank">Google Scholar</a>]</li>
+<li id="R21">
+<span class="label">[21].</span><cite>Garcia Gabriel, Moreira Gladston, Menotti David, and Luz Eduardo, “Inter-patient ecg heartbeat classification with temporal vcg optimized by pso,” Scientific Reports, vol. 7, no. 1, pp. 10543, 2017.</cite> [<a class="usa-link usa-link--external" data-ga-action="click_feat_suppl" href="https://doi.org/10.1038/s41598-017-09837-3" rel="noopener noreferrer" target="_blank">DOI</a>] [<a class="usa-link" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5585360/">PMC free article</a>] [<a class="usa-link" href="https://pubmed.ncbi.nlm.nih.gov/28874683/">PubMed</a>] [<a class="usa-link usa-link--external" data-ga-action="click_feat_suppl" href="https://scholar.google.com/scholar_lookup?journal=Scientific%20Reports&amp;title=Inter-patient%20ecg%20heartbeat%20classification%20with%20temporal%20vcg%20optimized%20by%20pso&amp;author=Gabriel%20Garcia&amp;author=Gladston%20Moreira&amp;author=David%20Menotti&amp;author=Eduardo%20Luz&amp;volume=7&amp;issue=1&amp;publication_year=2017&amp;pages=10543&amp;pmid=28874683&amp;doi=10.1038/s41598-017-09837-3&amp;" rel="noopener noreferrer" target="_blank">Google Scholar</a>]</li>
+<li id="R22">
+<span class="label">[22].</span><cite>Lin Chun-Cheng and Yang Chun-Min, “Heartbeat classification using normalized rr intervals and morphological features,” Mathematical Problems in Engineering, vol. 2014, 2014.</cite> [<a class="usa-link usa-link--external" data-ga-action="click_feat_suppl" href="https://scholar.google.com/scholar_lookup?journal=Mathematical%20Problems%20in%20Engineering&amp;title=Heartbeat%20classification%20using%20normalized%20rr%20intervals%20and%20morphological%20features&amp;author=Chun-Cheng%20Lin&amp;author=Chun-Min%20Yang&amp;volume=2014&amp;publication_year=2014&amp;" rel="noopener noreferrer" target="_blank">Google Scholar</a>]</li>
+<li id="R23">
+<span class="label">[23].</span><cite>Chawla Nitesh V, Bowyer Kevin W, Hall Lawrence O, and Kegelmeyer W Philip, “Smote: synthetic minority over-sampling technique,” Journal of artificial intelligence research, vol. 16, pp. 321–357, 2002.</cite> [<a class="usa-link usa-link--external" data-ga-action="click_feat_suppl" href="https://scholar.google.com/scholar_lookup?journal=Journal%20of%20artificial%20intelligence%20research&amp;title=Smote:%20synthetic%20minority%20over-sampling%20technique&amp;author=Nitesh%20V%20Chawla&amp;author=Kevin%20W%20Bowyer&amp;author=Lawrence%20O%20Hall&amp;author=W%20Philip%20Kegelmeyer&amp;volume=16&amp;publication_year=2002&amp;pages=321-357&amp;" rel="noopener noreferrer" target="_blank">Google Scholar</a>]</li>
+<li id="R24">
+<span class="label">[24].</span><cite>da S Luz Eduardo Jose, Robson Schwartz William, Camara-Chavez Guillermo, and Menotti David, “Ecg-based heartbeat classification for arrhythmia detection: A survey,” Computer methods and programs in biomedicine, vol. 127, pp. 144–164, 2016.</cite> [<a class="usa-link usa-link--external" data-ga-action="click_feat_suppl" href="https://doi.org/10.1016/j.cmpb.2015.12.008" rel="noopener noreferrer" target="_blank">DOI</a>] [<a class="usa-link" href="https://pubmed.ncbi.nlm.nih.gov/26775139/">PubMed</a>] [<a class="usa-link usa-link--external" data-ga-action="click_feat_suppl" href="https://scholar.google.com/scholar_lookup?journal=Computer%20methods%20and%20programs%20in%20biomedicine&amp;title=Ecg-based%20heartbeat%20classification%20for%20arrhythmia%20detection:%20A%20survey&amp;author=Eduardo%20Jose%20da%20S%20Luz&amp;author=William%20Robson%20Schwartz&amp;author=Guillermo%20Camara-Chavez&amp;author=David%20Menotti&amp;volume=127&amp;publication_year=2016&amp;pages=144-164&amp;pmid=26775139&amp;doi=10.1016/j.cmpb.2015.12.008&amp;" rel="noopener noreferrer" target="_blank">Google Scholar</a>]</li>
+</ul></section></section><section class="associated-data" id="_ad93_" lang="en"><h2 class="pmc_sec_title">Associated Data</h2>
+<p class="font-secondary"><em>This section collects any data citations, data availability statements, or supplementary materials included in this article.</em></p>
+<section class="supplementary-materials" id="_adsm93_" lang="en"><h3 class="pmc_sec_title">Supplementary Materials</h3>
+<section class="sm xbox font-sm" id="db_ds_supplementary-material1_reqid_"><div class="caption p"><span>Mousavi_Supp1_Data</span></div>
+<div class="media p"><div class="caption">
+<a class="usa-link" data-ga-action="click_feat_suppl" href="https://pmc.ncbi.nlm.nih.gov/articles/instance/7570975/bin/NIHMS1634720-supplement-Mousavi_Supp1_Data.mat">NIHMS1634720-supplement-Mousavi_Supp1_Data.mat</a><sup> (225.6MB, mat) </sup>
+</div></div></section><section class="sm xbox font-sm" id="db_ds_supplementary-material2_reqid_"><div class="caption p"><span>Mousavi_Supp2_Data2</span></div>
+<div class="media p"><div class="caption">
+<a class="usa-link" data-ga-action="click_feat_suppl" href="https://pmc.ncbi.nlm.nih.gov/articles/instance/7570975/bin/NIHMS1634720-supplement-Mousavi_Supp2_Data2.mat">NIHMS1634720-supplement-Mousavi_Supp2_Data2.mat</a><sup> (207.5MB, mat) </sup>
+</div></div></section></section></section></section></section></article>
+</main>
+</body>
+</html>
