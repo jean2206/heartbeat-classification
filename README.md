@@ -26,3 +26,13 @@ Les notebooks 04 et 05 utilisent PyTorch avec CUDA. La commande de vérification
 - `scripts/` contient les modules prévus pour le code partagé entre les notebooks.
 - `models/`, `results/` et `visualizations/` accueillent les modèles entraînés, les métriques et les figures.
 - `reports/` contient les documents de référence et les livrables du projet.
+
+## Export LaTeX du rapport
+
+Avec Pandoc et XeLaTeX, lancer l’export sous PowerShell depuis la racine.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File reports/latex/export.ps1
+```
+
+Le rapport est édité dans le fichier Markdown. La commande génère le `.tex` dans `output/latex/` et le PDF dans `output/pdf/`. L’option `-TexOnly` produit le `.tex` seul. Le nom, la cohorte et la date sont définis dans les paramètres de la page de garde. Les options `-Author` et `-Date` permettent de remplacer les valeurs de l’auteur et de la date pour un export. [Source du rapport](reports/heartbeat_classification.md) · [Paramètres de la page de garde](reports/latex/cover.yaml)
