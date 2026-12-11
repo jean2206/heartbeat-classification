@@ -1,0 +1,2 @@
+mean_f1,Recall S,Precision S,Recall F,Precision F,Recall min S/F,Mean F2 S/F,False alerts per 1000 N,Model,Representation,Strategy,Epochs,Internal tuning F2,Model file
+0.7906391134909287,0.5362123256860098,0.7198067632850241,0.4102964118564742,0.8511326860841424,0.4102964118564742,0.5113728684451276,6.443956893102069,CNN 2D,CWT scalogram,Original,30,0.513310657510462,models/f2_s_f/cnn_2d_cwt_original.pt

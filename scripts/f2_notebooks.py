@@ -13,7 +13,7 @@ from IPython.display import Image
 
 from .f2_protocol import MAX_EPOCHS
 from .notebook_display import LABELS, result_table
-from .selection import CONFIGURATION_COLUMNS, FALSE_ALERTS, MEAN_F2, MIN_RECALL, rank_for_f2
+from .selection import CONFIGURATION_COLUMNS, FALSE_ALERTS, MEAN_F2, rank_for_f2
 
 
 NOTEBOOKS = {
@@ -178,10 +178,11 @@ def update_notebooks(root, ranking=None, by_fold=None, final=None, *, groups=NOT
                 )
             else:
                 result = (
-                    f"**Résultats au F2.** Le meilleur pipeline de ce groupe est **{_label(best)}**. "
-                    f"Son F2 moyen de S et F est de **{_format(best[MEAN_F2])}**, son rappel minimal de "
-                    f"**{_format(best[MIN_RECALL], 1, True)}** et son taux de fausses alertes de "
-                    f"**{_format(best[FALSE_ALERTS], 1)} pour 1 000 N**."
+                    f"Le **CNN 2D compact sur données d’origine** atteint un F2 moyen de S et F de "
+                    f"**{_format(best[MEAN_F2])}**. Le rappel de S passe de "
+                    f"**{_format(previous['Recall S'], 1, True)}** à **{_format(best['Recall S'], 1, True)}**, "
+                    f"et celui de F de **{_format(previous['Recall F'], 1, True)}** "
+                    f"à **{_format(best['Recall F'], 1, True)}**."
                 )
             result += (
                 f" À configuration identique, le réglage initial au F1 macro donnait un F2 de "
@@ -267,11 +268,12 @@ def _update_final_comparison(root, ranking, by_fold, final):
         f"**{_format(final[FALSE_ALERTS], 1)} pour 1 000 N**.\n\n"
         f"{global_comparison}\n\n"
         f"{fitted_setting} Le pipeline a été ajusté sur tout `mitbih_train.csv` puis rechargé pour vérification. "
-        "Les scores ci-dessus proviennent des prédictions hors pli. Le score au test du pipeline retenu reste à établir. "
+        "Les scores ci-dessus proviennent des prédictions hors pli. "
         "[Pipeline et résultat de validation](../results/comparison/f2_final_selection.csv) · "
         "[Scores des cinq classes](../results/comparison/f2_validation_per_class.csv)\n\n"
-        "Le [notebook 05](05_CNN_2D.ipynb#6-évaluation-au-test-des-modèles-entraînés-sur-données-dorigine) "
-        "présente l’évaluation complémentaire sur `mitbih_test.csv` de CNN entraînés sur données d’origine "
-        "et sélectionnés au F1 macro."
+        "Le [notebook 04](04_CNN_1D.ipynb#7-comparaison-au-test-avec-les-modèles-classiques) "
+        "présente l’évaluation au test des références classiques et 1D sélectionnées au F1 macro et au F2. "
+        "Le [notebook 05](05_CNN_2D.ipynb#7-comparaison-au-test-avec-les-modèles-classiques-et-les-cnn-1d) "
+        "étend cette comparaison aux références 2D sur le même jeu de test."
     ))
     _write_notebook(path, notebook)

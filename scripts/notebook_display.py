@@ -1,8 +1,16 @@
 """Libellés et formats communs aux notebooks de comparaison MIT-BIH."""
 
-import pandas as pd
+from io import BytesIO
 
-from .evaluation import plot_confusion_matrices
+import matplotlib.pyplot as plt
+import pandas as pd
+from IPython.display import Image
+from sklearn.metrics import ConfusionMatrixDisplay
+
+from .eda import EDA_PLOT_STYLE
+from .evaluation import macro_f1, plot_confusion_matrices
+from .preprocessing import CLASS_CODES
+from .selection import FALSE_ALERTS, MEAN_F2, rare_class_scores
 
 
 LABELS = {
@@ -16,6 +24,8 @@ LABELS = {
     "CWT scalogram": "Scalogramme CWT",
     "Residual CNN 1D": "CNN 1D résiduel",
     "Compact CNN 1D": "CNN 1D compact",
+    "CNN 2D": "CNN 2D compact",
+    "Residual CNN 2D": "CNN 2D résiduel",
     "Logistic regression": "Régression logistique",
     "Random forest": "Forêt aléatoire",
     "RBF SVM approximation": "SVM RBF approché",
@@ -106,3 +116,41 @@ def confusion_figure(labels, predictions, *, partition: str, representation: str
     suffix = f" · {LABELS.get(representation, representation)}" if representation else ""
     figure.suptitle(f"{partition}{suffix}")
     return figure
+
+
+def test_comparison_outputs(candidates, labels, predictions):
+    """Comparer au test les familles, sur une ligne par critère de sélection."""
+    selection = "Critère de sélection"
+    metrics = pd.DataFrame([
+        {"F1 macro": macro_f1(labels, predicted), **rare_class_scores(labels, predicted)}
+        for predicted in predictions
+    ])
+    columns = [
+        "Model", "Representation", "Strategy", "F1 macro", MEAN_F2,
+        "Recall S", "Precision S", "Recall F", "Precision F", FALSE_ALERTS,
+    ]
+    comparison = candidates.join(metrics).set_index(selection)
+    criteria = candidates[selection].nunique()
+    families = len(candidates) // criteria
+    with plt.rc_context(EDA_PLOT_STYLE):
+        figure, axes = plt.subplots(
+            criteria, families, figsize=(8.6 + 3.1 * (families - 2), 3.4 * criteria),
+            layout="constrained",
+        )
+        for axis, candidate, predicted in zip(axes.flat, candidates.to_dict("records"), predictions, strict=True):
+            matrix = ConfusionMatrixDisplay.from_predictions(
+                labels, predicted, labels=list(CLASS_CODES), display_labels=list(CLASS_CODES.values()),
+                normalize="true", values_format=".0%", colorbar=False,
+                cmap="Blues", im_kw={"vmin": 0, "vmax": 1}, ax=axis,
+            )
+            name = LABELS.get(candidate["Model"], candidate["Model"])
+            axis.set(
+                title=f"{candidate[selection]} · {name}",
+                xlabel="Classe prédite", ylabel="Classe réelle",
+            )
+        figure.colorbar(matrix.im_, ax=axes, fraction=0.035, format=lambda value, _: f"{value:.0%}")
+        with BytesIO() as data:
+            figure.savefig(data, format="png", dpi=150, bbox_inches="tight")
+            rendered = Image(data=data.getvalue())
+        plt.close(figure)
+    return result_table(comparison[columns]), rendered

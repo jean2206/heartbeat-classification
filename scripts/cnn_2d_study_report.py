@@ -13,10 +13,10 @@ from .cnn_1d_artifacts import TRAINING_SETTINGS, _save_record
 from .cnn_2d_study import ARCHITECTURES, MODEL_NAME, RESIDUAL_NAME, publish
 from .eda import EDA_PLOT_STYLE
 from .evaluation import STRATEGIES
-from .f2_notebooks import _format, _render_cell
+from .f2_notebooks import _format, _render_cell, update_notebooks
 from .notebook_display import LABELS, confusion_figure
 from .run_f2_experiment import load_training
-from .selection import FALSE_ALERTS, MEAN_F2, rank_for_f2
+from .selection import FALSE_ALERTS, MEAN_F2
 
 
 DISPLAY_NAMES = {MODEL_NAME: "CNN 2D compact", RESIDUAL_NAME: "CNN 2D résiduel"}
@@ -75,39 +75,54 @@ def _write_comparison(results):
     return paired
 
 
+def write_validation_predictions(run, labels, results):
+    """Archiver les prédictions hors pli utilisées pour les matrices par zone."""
+    np.savez_compressed(
+        results / "cnn_2d_benchmark_predictions.npz",
+        configurations=np.asarray(list(run.predictions)),
+        predictions=np.stack(list(run.predictions.values())).astype(np.int8),
+        labels=np.asarray(labels, dtype=np.int8),
+    )
+
+
 def write_study_outputs(root, run, labels):
-    """Écrire les figures et le tableau apparié lus par le notebook."""
+    """Écrire les prédictions, les figures et le tableau apparié lus par le notebook."""
     results = root / "results"
+    write_validation_predictions(run, labels, results / "cnn_2d")
     _write_figures(run, labels, results / "cnn_2d")
     return _write_comparison(results)
 
 
-def update_notebook(root, run, report, labels):
+def update_notebook(root):
     results = root / "results"
-    paired = write_study_outputs(root, run, labels)
+    report = pd.read_csv(results / "cnn_2d/cnn_2d_model_selection.csv")
+    paired = pd.read_csv(results / "comparison/cnn_2d_vs_1d_strategies_validation.csv")
     path = root / "notebooks/05_CNN_2D.ipynb"
     raw = json.loads(path.read_bytes())
     cells = {cell["id"]: cell for cell in raw["cells"]}
-    for cell_id in ("classement-validation-familles", "cnn-2d-strategies-results", "cnn-2d-models-results"):
+    for cell_id in (
+        "courbes-entrainement", "cnn-2d-strategies-results", "cnn-2d-comparaison-appariee",
+        "analyse-sensibilite-fbeta-2d", "cnn-2d-models-results",
+    ):
         _render_cell(cells[cell_id], results)
     best_f1 = report.loc[report["mean_f1"].idxmax()]
-    best_f2 = rank_for_f2(report).iloc[0]
     f1_label = f"{DISPLAY_NAMES[best_f1['Model']]} · {LABELS[best_f1['Strategy']]}"
-    f2_label = f"{DISPLAY_NAMES[best_f2['Model']]} · {LABELS[best_f2['Strategy']]}"
     f1_pairs_1d = paired["mean_f1 1D"].gt(paired["mean_f1 2D"]).sum()
     f2_pairs_1d = paired[f"{MEAN_F2} 1D"].gt(paired[f"{MEAN_F2} 2D"]).sum()
     cells["cnn-2d-strategies-interpretation"]["source"] = [
         f"Les **{len(report)} configurations** ont été évaluées sur les mêmes cinq plis. "
-        f"**{f1_label}** obtient le meilleur F1 macro hors pli (**{_format(best_f1['mean_f1'])}**). "
-        f"Sur les mêmes prédictions, **{f2_label}** obtient le meilleur F2 moyen de S et F "
-        f"(**{_format(best_f2[MEAN_F2])}**) avec **{_format(best_f2[FALSE_ALERTS], 1)}** "
-        "fausses alertes pour 1 000 battements N. "
-        f"Ses rappels sont de **{_format(best_f2['Recall S'], 1, True)}** pour S et de "
-        f"**{_format(best_f2['Recall F'], 1, True)}** pour F, avec des précisions de "
-        f"**{_format(best_f2['Precision S'], 1, True)}** et **{_format(best_f2['Precision F'], 1, True)}**.\n\n"
+        f"**{f1_label}** obtient le meilleur F1 macro (**{_format(best_f1['mean_f1'])}**). "
+        f"Ses rappels atteignent **{_format(best_f1['Recall S'], 1, True)}** pour S et "
+        f"**{_format(best_f1['Recall F'], 1, True)}** pour F, avec des précisions de "
+        f"**{_format(best_f1['Precision S'], 1, True)}** et **{_format(best_f1['Precision F'], 1, True)}**. "
+        "Le score global masque donc une part importante des battements S et F manqués."
+    ]
+    cells["cnn-2d-comparaison-lecture"]["source"] = [
         f"À type d’architecture et stratégie identiques, le 1D obtient un F1 macro supérieur "
         f"dans **{f1_pairs_1d} comparaisons sur {len(paired)}** et un F2 moyen supérieur "
-        f"dans **{f2_pairs_1d} sur {len(paired)}**."
+        f"dans **{f2_pairs_1d} sur {len(paired)}**. Ces comparaisons portent sur les chaînes complètes, "
+        "de la représentation au classifieur. Le [notebook 06](06_Final_Comparison.ipynb) "
+        "compare les candidats des trois familles après le réglage au F2."
     ]
     tested = report.loc[report["Model"].eq(MODEL_NAME) & report["Strategy"].eq("Original")].iloc[0]
     cells["cnn-2d-models-interpretation"]["source"] = [
@@ -130,8 +145,11 @@ def main():
     root = Path(__file__).resolve().parents[1]
     signals, labels = load_training(root)
     architectures = (MODEL_NAME,) if args.compact_only else tuple(ARCHITECTURES)
-    run, report = publish(root, signals, labels, architectures=architectures)
-    update_notebook(root, run, report, labels)
+    run, _ = publish(root, signals, labels, architectures=architectures)
+    write_study_outputs(root, run, labels)
+    update_notebook(root)
+    if (root / "results/cnn_2d/f2_cnn_2d_validation.csv").is_file():
+        update_notebooks(root, groups=("cnn_2d",))
 
 
 if __name__ == "__main__":
