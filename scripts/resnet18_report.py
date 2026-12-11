@@ -300,7 +300,7 @@ resnet_folds = pd.read_csv(study_directory / FOLDS)
 
 Le tableau indique le nombre d’époques retenu au F1 macro pour chaque architecture et chaque pli externe.
 Les courbes du compact du benchmark initial et les trajectoires internes au F2 complètent cette lecture.
-[Courbes du compact et du premier résiduel](../results/cnn_2d/cnn_2d_benchmark_learning_curves.png)
+[Courbes du compact sur données d’origine](../results/cnn_2d/cnn_2d_learning_curves.png)
 """)
     _set_text(cells["courbes-entrainement"], """
 from scripts.resnet18_report import COMPACT, MODEL_NAME
@@ -344,7 +344,7 @@ display(f1_confusions(study_directory))
         f"**{_format(best_f1['Recall S'], 1, True)}** pour S et "
         f"**{_format(best_f1['Recall F'], 1, True)}** pour F. Le classement suivant "
         "examine spécifiquement la détection de ces deux classes. "
-        "[Benchmark initial par architecture et stratégie](../results/comparison/cnn_2d_vs_1d_strategies_validation.csv)"
+        "[Détail des scores du compact et du ResNet-18](../results/cnn_2d/resnet18_validation_summary.csv)"
     ))
     _set_text(cells["choix-fbeta-2d"], """
 ### 5.2 Classement orienté vers les classes S et F
@@ -376,17 +376,6 @@ def _update_05(root, results, scores):
         "f2-cnn_2d-protocol", "f2-cnn_2d-results", "f2-cnn_2d-lecture-figures", "f2-cnn_2d-interpretation",
     }
     notebook["cells"] = [cell for cell in notebook["cells"] if cell["id"] not in archive_cells]
-    introduction = "".join(cells["titre"]["source"]).replace(
-        "sur les mêmes scalogrammes et à stratégie d’apprentissage identique.",
-        "sur les mêmes scalogrammes, avec les données d’origine et avec augmentation.",
-    )
-    _set_text(cells["titre"], introduction)
-    data = "".join(cells["donnees-protocole"]["source"]).replace(
-        "L’expérience ResNet-18 fixe la stratégie aux **données d’origine** pour comparer les\n"
-        "architectures lors de ce premier essai.",
-        "Le ResNet-18 est évalué sur **données d’origine** et avec **augmentation**.",
-    )
-    _set_text(cells["donnees-protocole"], data)
     _set_text(cells["resnet18-protocol"], """
 ### 5.3 Vérification du réglage au F2 sur le ResNet-18
 
@@ -429,7 +418,7 @@ display(validation_figure(pd.read_csv(archive_dir / TUNING), folds))
     _set_text(cells["synthese"], """
 ## 8. Bilan et suite du projet
 
-Le benchmark initial compare les performances sur les cinq classes au F1 macro. Le classement au Fβ rend
+Le benchmark compare les performances sur les cinq classes au F1 macro. Le classement au Fβ rend
 visible le compromis entre la détection de S et F et les fausses alertes. Le **ResNet-18** est comparé au
 compact sur les cinq plis et selon les deux règles de sélection du nombre d’époques en section 5.3.
 La section 7 présente l’évaluation au test des références du protocole initial. La séparation des patients
@@ -491,25 +480,6 @@ Le F2 et le F3 sont calculés séparément sur S et F à partir des prédictions
 Les six premières références ont été présélectionnées à partir des benchmarks de validation.
 [Protocole initial](../results/comparison/f2_protocol.json) ·
 [Définition du Fβ](03_Machine_Learning.ipynb#53-classement-orienté-vers-les-classes-s-et-f)
-""")
-    _set_text(cells["justification-beta-f2"], """
-## 2. Du F1 macro au F3
-
-Le **F1 macro** donne le même poids aux cinq classes et sert de référence pour la qualité globale de la
-classification. Les rappels par classe révèlent combien de battements S et F échappent à la reconnaissance.
-Le **F2** a orienté le réglage vers ces classes en donnant un poids de **4 pour 1** aux faux négatifs
-par rapport aux faux positifs dans le dénominateur.
-
-Pour la **sélection finale**, on donne davantage de poids au rappel, avec **β = 3**, soit **9 pour 1**
-dans la même formule. On applique le F3 aux prédictions de validation des modèles déjà réglés au F2.
-Le critère de réglage reste donc le F2 et le critère de classement final est le F3. Ce reclassement
-conserve les configurations évaluées et isole l’effet du changement de score sur le choix du modèle.
-Le tableau final conserve les deux scores, les rappels, les précisions et le taux de fausses alertes.
-
-L’expérimentation porte sur des **battements ECG**. Pour éclairer l’objectif de détection, on examine
-aussi les battements S et F classés N, en complément du rappel de chacune des deux classes.
-Le tableau ci-dessous montre d’abord la sensibilité à **β entre 1 et 3** pour les six références initiales,
-avec leurs prédictions issues du réglage au F1 macro puis avec celles du réglage au F2.
 """)
     _set_text(cells["f2-comparaison-protocole"], """
 ## 3. Comparaison au F2 sur les mêmes plis externes

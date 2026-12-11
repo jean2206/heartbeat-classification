@@ -175,7 +175,7 @@ local function normalise(document)
         if number then
           figures[number] = true
           item.src = repository_path(item.src)
-          local matrices = number == "24" or number == "25" or number == "C.2" or number == "C.3"
+          local matrices = number == "C.2" or number == "C.3"
           local multi_panel = number == "6" or number == "20" or number == "21" or number:match("^A%.")
           item.attributes.width = matrices and "54%" or "100%"
           item.attributes.height = multi_panel and "64%" or "54%"
