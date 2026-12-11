@@ -100,6 +100,10 @@ def update_notebook(root):
     path = root / "notebooks/05_CNN_2D.ipynb"
     raw = json.loads(path.read_bytes())
     cells = {cell["id"]: cell for cell in raw["cells"]}
+    if "architecture-resnet18" in cells:
+        _render_cell(cells["cnn-2d-models-results"], results)
+        _save_record(path, raw, indent=1)
+        return
     for cell_id in (
         "courbes-entrainement", "cnn-2d-strategies-results", "cnn-2d-comparaison-appariee",
         "analyse-sensibilite-fbeta-2d", "cnn-2d-models-results",

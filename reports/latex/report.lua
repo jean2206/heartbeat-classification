@@ -128,9 +128,9 @@ local function normalise(document)
         document.meta.title = pandoc.MetaInlines(block.content)
       elseif title == "Sommaire" then
         skip_contents = true
-        blocks:insert(latex("\\tableofcontents\n\\clearpage"))
-      elseif title == "Résumé" then
-        blocks:insert(latex("\\section*{Résumé}"))
+        blocks:insert(latex("\\clearpage\n\\tableofcontents\n\\clearpage"))
+      elseif title == "Résumé" or title == "Remerciements" then
+        blocks:insert(latex("\\section*{" .. title .. "}"))
       else
         skip_contents = false
         local annex_id = title:match("^Annexe ([A-Z])%. ")

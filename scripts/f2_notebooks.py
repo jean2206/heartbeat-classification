@@ -133,6 +133,8 @@ def update_notebooks(root, ranking=None, by_fold=None, final=None, *, groups=NOT
         path = root / "notebooks" / f"{NOTEBOOKS[group]}.ipynb"
         notebook = json.loads(path.read_bytes())
         cells = {cell["id"]: cell for cell in notebook["cells"]}
+        if group == "cnn_2d" and "architecture-resnet18" in cells:
+            continue
         _render_cell(cells[f"f2-{group}-results"], results)
         if "test-final" in cells:
             _render_cell(cells["test-final"], results)
@@ -277,3 +279,7 @@ def _update_final_comparison(root, ranking, by_fold, final):
         "étend cette comparaison aux références 2D sur le même jeu de test."
     ))
     _write_notebook(path, notebook)
+    if "f3-selection-results" in cells:
+        from .resnet18_report import update_selection_notebook
+
+        update_selection_notebook(root)

@@ -1,12 +1,20 @@
 # Classification automatique de battements ECG
 
-*Projet de fin de formation en data science · DataScientest*
+*Projet de fin de formation en data science · DataScientest / Liora*
 
 ## Résumé
 
 Cette étude compare plusieurs représentations d’un battement ECG pour la classification en cinq classes sur l’export MIT-BIH. L’exploration porte également sur PTB, qui fournit un second corpus de battements normalisés. Le protocole expérimental combine une validation croisée imbriquée à cinq plis externes et trois plis internes et une évaluation sur les 21 892 battements du test MIT-BIH. Il couvre 36 configurations classiques, six configurations de CNN 1D et un CNN 2D entraîné sur des scalogrammes.
 
 Parmi les modèles entraînés sur données d’origine et sélectionnés au F1 macro, le CNN 1D résiduel obtient **0,901** de F1 macro au test, contre **0,876** pour XGBoost avec MiniRocket et **0,748** pour le CNN 2D. La comparaison finale en validation croisée, orientée vers la détection de S et F, retient le **CNN 1D résiduel augmenté**, avec un F2 moyen de **0,841** sur ces deux classes. La séparation des sujets entre les partitions reste indéterminée. [Comparaison classique et CNN 1D][test1] · [Comparaison CNN 1D et CNN 2D][test2] · [Classement final au F2][f2-comparaison]
+
+## Remerciements
+
+Je remercie tout d’abord **Romain LESIEUR** pour avoir supervisé ce projet, ainsi que pour la qualité de ses interventions et sa disponibilité malgré un calendrier très serré.
+
+Je remercie ensuite l’organisme **DataScientest / Liora** pour la qualité de la formation en Data Science que j’ai suivie au cours de ces neuf derniers mois.
+
+Je remercie enfin **Thomas BOEHLER**, chef de cohorte, et **Camille Roux De Reilhac**, program manager, pour leur accompagnement durant cette formation.
 
 ## Sommaire
 
