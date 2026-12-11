@@ -14,7 +14,7 @@ from .cnn_2d_study import ARCHITECTURES, MODEL_NAME, RESIDUAL_NAME, publish
 from .eda import EDA_PLOT_STYLE
 from .evaluation import STRATEGIES
 from .f2_notebooks import _format, _render_cell, update_notebooks
-from .notebook_display import LABELS, confusion_figure
+from .notebook_display import F1_LABEL, LABELS, confusion_figure
 from .run_f2_experiment import load_training
 from .selection import FALSE_ALERTS, MEAN_F2
 
@@ -26,9 +26,8 @@ MATCHED_ARCHITECTURES = {
 }
 
 
-def _write_figures(run, labels, results):
-    first = run.folds.loc[run.folds["Fold"].eq(1)].set_index(["Model", "Strategy"])
-    models = list(first.index.unique(level="Model"))
+def learning_curves(first, models):
+    """Tracer le premier pli interne pour les modèles demandés."""
     with plt.rc_context(EDA_PLOT_STYLE):
         figure, axes = plt.subplots(
             2 * len(models), len(STRATEGIES), figsize=(11, 4.2 * len(models)),
@@ -37,7 +36,7 @@ def _write_figures(run, labels, results):
         for i, model in enumerate(models):
             loss_axes, score_axes = axes[2 * i:2 * i + 2]
             loss_axes[0].set_ylabel(f"{DISPLAY_NAMES[model]}\nEntropie croisée")
-            score_axes[0].set_ylabel("F1 macro")
+            score_axes[0].set_ylabel(F1_LABEL)
             score_axes[0].set_ylim(0, 1)
             for j, strategy in enumerate(STRATEGIES):
                 history = first.at[(model, strategy), "Inner histories"][0]
@@ -54,9 +53,21 @@ def _write_figures(run, labels, results):
         axes[-1, 0].set_xlim(1, max_epochs)
         axes[-1, 0].set_xticks([1, *range(5, max_epochs + 1, 5)])
         axes[0, 0].legend()
-        figure.savefig(results / "cnn_2d_benchmark_learning_curves.png", dpi=150, bbox_inches="tight")
+    return figure
+
+
+def _write_figures(run, labels, results):
+    first = run.folds.loc[run.folds["Fold"].eq(1)].set_index(["Model", "Strategy"])
+    models = list(first.index.unique(level="Model"))
+    figures = {"cnn_2d_benchmark_learning_curves.png": models}
+    if MODEL_NAME in models:
+        figures["cnn_2d_compact_learning_curves.png"] = [MODEL_NAME]
+    for filename, candidates in figures.items():
+        figure = learning_curves(first, candidates)
+        figure.savefig(results / filename, dpi=150, bbox_inches="tight")
         plt.close(figure)
 
+    with plt.rc_context(EDA_PLOT_STYLE):
         predictions = {(DISPLAY_NAMES[name], strategy): values for (name, _, strategy), values in run.predictions.items()}
         matrices = confusion_figure(labels, predictions, partition="Validation externe")
         matrices.savefig(results / "cnn_2d_validation_confusions.png", dpi=150, bbox_inches="tight")
@@ -94,19 +105,17 @@ def write_study_outputs(root, run, labels):
 
 
 def update_notebook(root):
-    results = root / "results"
-    report = pd.read_csv(results / "cnn_2d/cnn_2d_model_selection.csv")
-    paired = pd.read_csv(results / "comparison/cnn_2d_vs_1d_strategies_validation.csv")
     path = root / "notebooks/05_CNN_2D.ipynb"
     raw = json.loads(path.read_bytes())
     cells = {cell["id"]: cell for cell in raw["cells"]}
     if "architecture-resnet18" in cells:
-        _render_cell(cells["cnn-2d-models-results"], results)
-        _save_record(path, raw, indent=1)
         return
+    results = root / "results"
+    report = pd.read_csv(results / "cnn_2d/cnn_2d_model_selection.csv")
+    paired = pd.read_csv(results / "comparison/cnn_2d_vs_1d_strategies_validation.csv")
     for cell_id in (
         "courbes-entrainement", "cnn-2d-strategies-results", "cnn-2d-comparaison-appariee",
-        "analyse-sensibilite-fbeta-2d", "cnn-2d-models-results",
+        "analyse-sensibilite-fbeta-2d",
     ):
         _render_cell(cells[cell_id], results)
     best_f1 = report.loc[report["mean_f1"].idxmax()]
@@ -123,10 +132,10 @@ def update_notebook(root):
     ]
     cells["cnn-2d-comparaison-lecture"]["source"] = [
         f"À type d’architecture et stratégie identiques, le 1D obtient un F1 macro supérieur "
-        f"dans **{f1_pairs_1d} comparaisons sur {len(paired)}** et un F2 moyen supérieur "
+        f"dans **{f1_pairs_1d} comparaisons sur {len(paired)}** et un F2 moyen sur S et F supérieur "
         f"dans **{f2_pairs_1d} sur {len(paired)}**. Ces comparaisons portent sur les chaînes complètes, "
         "de la représentation au classifieur. Le [notebook 06](06_Final_Comparison.ipynb) "
-        "compare les candidats des trois familles après le réglage au F2."
+        "compare les candidats des trois familles après le réglage au F2 moyen sur S et F."
     ]
     tested = report.loc[report["Model"].eq(MODEL_NAME) & report["Strategy"].eq("Original")].iloc[0]
     cells["cnn-2d-models-interpretation"]["source"] = [

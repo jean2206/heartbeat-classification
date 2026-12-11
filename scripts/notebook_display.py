@@ -8,9 +8,15 @@ from IPython.display import Image
 from sklearn.metrics import ConfusionMatrixDisplay
 
 from .eda import EDA_PLOT_STYLE
-from .evaluation import macro_f1, plot_confusion_matrices
+from .evaluation import class_report, macro_f1, plot_confusion_matrices
 from .preprocessing import CLASS_CODES
 from .selection import FALSE_ALERTS, MEAN_F2, rare_class_scores
+
+
+F1_LABEL = "F1(all)"
+FBETA_LABEL = "Fβ(S,F)"
+F2_LABEL = "F2(S,F)"
+F3_LABEL = "F3(S,F)"
 
 
 LABELS = {
@@ -38,10 +44,23 @@ LABELS = {
     "Share (%)": "Part (%)",
     "Accuracy": "Exactitude",
     "mean_accuracy": "Exactitude moyenne",
-    "mean_f1": "F1 macro moyen",
-    "std_f1": "Écart-type du F1 macro",
+    "F1 macro": F1_LABEL,
+    "Outer F1 macro": f"{F1_LABEL} externe",
+    "mean_f1": f"{F1_LABEL} moyen",
+    "std_f1": f"Écart-type de {F1_LABEL}",
     "Recall min S/F": "Rappel minimal de S et F",
-    "Mean F2 S/F": "F2 moyen sur S et F",
+    "F2": F2_LABEL,
+    "F3": F3_LABEL,
+    "Fβ moyen sur S et F": FBETA_LABEL,
+    "Mean F2 S/F": F2_LABEL,
+    "F3 moyen sur S et F": F3_LABEL,
+    "F2 (réglage F1 macro)": f"{F2_LABEL} après réglage au {F1_LABEL}",
+    "F2 (réglage F2)": f"{F2_LABEL} après réglage ciblé",
+    "Mean F2 S/F 1D": f"{F2_LABEL} · 1D",
+    "Mean F2 S/F 2D": f"{F2_LABEL} · 2D",
+    "mean_f1 1D": f"{F1_LABEL} · 1D",
+    "mean_f1 2D": f"{F1_LABEL} · 2D",
+    "Internal tuning F2": f"{F2_LABEL} de réglage interne",
     "False alerts per 1000 N": "Fausses alertes pour 1 000 N",
     "mean_fit_seconds": "Réentraînement moyen (s)",
     "mean_training_seconds": "Entraînement moyen par pli (s)",
@@ -61,7 +80,7 @@ LABELS = {
     "Batch size": "Taille du lot",
     "Learning rate": "Taux d’apprentissage",
     "Optimal parameters": "Hyperparamètres retenus",
-    "Tuning F1 macro": "F1 macro de réglage",
+    "Tuning F1 macro": f"{F1_LABEL} de réglage",
     "Model file": "Fichier du modèle",
     "Device": "Périphérique",
     "Outer workers": "Plis traités en parallèle",
@@ -89,7 +108,7 @@ def result_table(table: pd.DataFrame) -> pd.DataFrame:
     shown = table.round(3)
     for column in table.columns:
         field = column[-1] if isinstance(column, tuple) else column
-        if field in {"Model", "Representation", "Strategy"}:
+        if field in {"Model", "Representation", "Strategy", "Réglage", "Critère de sélection"}:
             shown[column] = shown[column].replace(LABELS)
         elif field.startswith(("Recall", "Precision")) or field in {"Accuracy", "mean_accuracy"}:
             shown[column] = table[column].map(lambda value: f"{100 * value:.1f} %".replace(".", ","))
@@ -100,6 +119,24 @@ def result_table(table: pd.DataFrame) -> pd.DataFrame:
     shown.index.names = [LABELS.get(name, name) for name in shown.index.names]
     shown.columns.names = [LABELS.get(name, name) for name in shown.columns.names]
     return shown
+
+
+def f1_validation_table(summary: pd.DataFrame, *, with_times: bool = False) -> pd.DataFrame:
+    """Afficher les cinq premiers CNN au F1 macro avec les mêmes colonnes de performance."""
+    columns = ["Model", "Strategy", "mean_f1", "std_f1", "mean_accuracy", "Recall S", "Recall F"]
+    if with_times:
+        columns.extend(["mean_fit_seconds", "mean_training_seconds", "median_epochs"])
+    ranked = summary.sort_values("mean_f1", ascending=False, kind="stable").head(5)
+    ranked = ranked[columns].set_axis(pd.RangeIndex(1, len(ranked) + 1, name="Rang"))
+    return result_table(ranked)
+
+
+def validation_per_class(labels, predictions):
+    """Regrouper les métriques par classe des prédictions hors pli de chaque configuration."""
+    return pd.concat(
+        {(model, strategy): class_report(labels, values) for (model, strategy), values in predictions.items()},
+        names=["Model", "Strategy", "Class"],
+    )
 
 
 def confusion_figure(labels, predictions, *, partition: str, representation: str | None = None):
@@ -144,8 +181,9 @@ def test_comparison_outputs(candidates, labels, predictions):
                 cmap="Blues", im_kw={"vmin": 0, "vmax": 1}, ax=axis,
             )
             name = LABELS.get(candidate["Model"], candidate["Model"])
+            criterion = LABELS.get(candidate[selection], candidate[selection])
             axis.set(
-                title=f"{candidate[selection]} · {name}",
+                title=f"{criterion} · {name}",
                 xlabel="Classe prédite", ylabel="Classe réelle",
             )
         figure.colorbar(matrix.im_, ax=axes, fraction=0.035, format=lambda value, _: f"{value:.0%}")

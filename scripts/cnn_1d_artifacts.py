@@ -137,17 +137,14 @@ def save_f1_models(root, signals, labels, *, seed=42, device="cuda", **training_
 
 
 def update_f1_notebook(root):
-    """Insérer les résultats de la sauvegarde dans le notebook 04."""
+    """Actualiser les durées des modèles sauvegardés dans le notebook 04."""
     import nbformat
-
-    from .f2_notebooks import _render_cell
 
     results = root / "results"
     report = pd.read_csv(results / "cnn_1d" / "cnn_1d_model_selection.csv")
     path = root / "notebooks" / "04_CNN_1D.ipynb"
     notebook = json.loads(path.read_bytes())
     cells = {cell["id"]: cell for cell in notebook["cells"]}
-    _render_cell(cells["sauvegarde-cnn-1d-resultats"], results)
     indexed = report.set_index(["Model", "Strategy"])
     compact, residual = (int(indexed.at[name, "Epochs"]) for name in [
         ("Compact CNN 1D", "uniform"), ("Residual CNN 1D", "uniform"),
@@ -162,8 +159,7 @@ def update_f1_notebook(root):
     if original["Epochs"] != original["Epochs from tuning"]:
         paragraph += (
             f" La reproduction du réglage sur les trois plis retient "
-            f"**{int(original['Epochs from tuning'])} époques** pour cette configuration. "
-            "La colonne « Époques du modèle » indique la durée utilisée pour le fichier sauvegardé."
+            f"**{int(original['Epochs from tuning'])} époques** pour cette configuration."
         )
     cells["sauvegarde-cnn-1d-bilan"]["source"] = [paragraph]
     nbformat.validate(nbformat.from_dict(notebook))

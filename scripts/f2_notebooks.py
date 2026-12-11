@@ -12,7 +12,7 @@ from IPython.core.interactiveshell import InteractiveShell
 from IPython.display import Image
 
 from .f2_protocol import MAX_EPOCHS
-from .notebook_display import LABELS, result_table
+from .notebook_display import F2_LABEL, LABELS, result_table
 from .selection import CONFIGURATION_COLUMNS, FALSE_ALERTS, MEAN_F2, rank_for_f2
 
 
@@ -48,7 +48,7 @@ def f2_training_figure(history, selected):
             f2.scatter(epoch, point, color=color, zorder=3)
         name = LABELS.get(strategy, strategy)
         losses.set(title=f"{name} · entropie croisée", xlabel="Époque", ylabel="Perte")
-        f2.set(title=f"{name} · F2 et époque retenue", xlabel="Époque", ylabel="F2 moyen sur S et F")
+        f2.set(title=f"{name} · époque retenue", xlabel="Époque", ylabel=F2_LABEL)
         losses.legend(ncol=3, fontsize="small")
         for ax in (losses, f2):
             ax.grid(alpha=0.2)
@@ -148,8 +148,9 @@ def update_notebooks(root, ranking=None, by_fold=None, final=None, *, groups=NOT
             scores_match = comparison[CLASSICAL_F2_BEFORE].round(12).eq(comparison[CLASSICAL_F2_AFTER].round(12))
             if same == total and scores_match.all():
                 result += (
-                    " Les F2 externes coïncident pour les trois candidats. Avec ces grilles, "
-                    "**reclasser au F2 les prédictions du benchmark initial suffit** à retrouver leur ordre."
+                    " Les scores F2 moyens sur S et F coïncident en validation externe pour les trois candidats. "
+                    "Avec ces grilles, reclasser les prédictions du benchmark initial selon ce critère "
+                    "suffit à retrouver leur ordre."
                 )
                 trials_path = group_results / "f2_classical_tuning.csv"
                 if trials_path.is_file():
@@ -162,7 +163,7 @@ def update_notebooks(root, ranking=None, by_fold=None, final=None, *, groups=NOT
                         result += (
                             f" La grille offre **{counts.iloc[0]} combinaisons par candidat**, ce qui limite "
                             "la possibilité que les deux critères retiennent des réglages différents. "
-                            f"L’écart entre les deux meilleurs F2 internes va de **{_format(margins.min())} "
+                            f"L’écart entre les deux meilleurs scores en validation interne va de **{_format(margins.min())} "
                             f"à {_format(margins.max())}** selon le pli."
                         )
         else:
@@ -174,20 +175,20 @@ def update_notebooks(root, ranking=None, by_fold=None, final=None, *, groups=NOT
             key = [*CONFIGURATION_COLUMNS, "Fold"]
             if group == "cnn_1d":
                 result = (
-                    f"**{_label(best)}** obtient le meilleur F2 des deux candidats réévalués "
+                    f"**{_label(best)}** obtient le meilleur F2 moyen sur S et F des deux candidats réévalués "
                     f"(**{_format(best[MEAN_F2])}**), avec des rappels de "
                     f"**{_format(best['Recall S'], 1, True)}** pour S et de **{_format(best['Recall F'], 1, True)}** pour F."
                 )
             else:
                 result = (
-                    f"Le **CNN 2D compact sur données d’origine** atteint un F2 moyen de S et F de "
+                    f"Le **CNN 2D compact sur données d’origine** atteint un F2 moyen sur S et F de "
                     f"**{_format(best[MEAN_F2])}**. Le rappel de S passe de "
                     f"**{_format(previous['Recall S'], 1, True)}** à **{_format(best['Recall S'], 1, True)}**, "
                     f"et celui de F de **{_format(previous['Recall F'], 1, True)}** "
                     f"à **{_format(best['Recall F'], 1, True)}**."
                 )
             result += (
-                f" À configuration identique, le réglage initial au F1 macro donnait un F2 de "
+                f" À configuration identique, le réglage initial au F1 macro donnait pour ce score "
                 f"**{_format(previous[MEAN_F2])}**. Le F1 macro externe passe de "
                 f"**{_format(previous['mean_f1'])}** à **{_format(best['mean_f1'])}**, "
                 f"et les fausses alertes de **{_format(previous[FALSE_ALERTS], 1)}** "
@@ -216,14 +217,14 @@ def update_notebooks(root, ranking=None, by_fold=None, final=None, *, groups=NOT
             if late:
                 fold_word = "pli" if late == 1 else "plis"
                 result += (
-                    f" Dans **{late} {fold_word}**, le meilleur F2 apparaît durant les trois dernières époques autorisées. "
+                    f" Dans **{late} {fold_word}**, le meilleur score apparaît durant les trois dernières époques autorisées. "
                     "Un budget plus long permettrait de mesurer l’évolution du score au-delà de cette limite."
                 )
             if group == "cnn_1d":
                 original = group_scores.loc[group_scores["Strategy"].eq("Original")].iloc[0]
                 original_baseline = baseline.loc[tuple(original[CONFIGURATION_COLUMNS])]
                 result += (
-                    f"\n\nSur données d’origine, le changement de protocole fait passer le F2 de "
+                    f"\n\nSur données d’origine, le changement de protocole fait passer le F2 moyen sur S et F de "
                     f"**{_format(original_baseline[MEAN_F2])}** à **{_format(original[MEAN_F2])}** "
                     f"et les fausses alertes de **{_format(original_baseline[FALSE_ALERTS], 1)}** "
                     f"à **{_format(original[FALSE_ALERTS], 1)} pour 1 000 N**."
@@ -251,7 +252,7 @@ def _update_final_comparison(root, ranking, by_fold, final):
     else:
         global_comparison = (
             f"**{_label(best_global)}** obtient le meilleur F1 macro "
-            f"(**{_format(best_global['mean_f1'])}**), avec un F2 de **{_format(best_global[MEAN_F2])}** "
+            f"(**{_format(best_global['mean_f1'])}**), avec un F2 moyen sur S et F de **{_format(best_global[MEAN_F2])}** "
             f"et **{_format(best_global[FALSE_ALERTS], 1)}** fausses alertes pour 1 000 N."
         )
     fitted_setting = (
@@ -260,10 +261,10 @@ def _update_final_comparison(root, ranking, by_fold, final):
         else f"Le réglage final a retenu les hyperparamètres `{final['Parameters']}`."
     )
     _set_text(cells["f2-modele-retenu"], (
-        "## 4. Pipeline retenu au F2\n\n"
+        "## 4. Pipeline retenu au F2 moyen sur S et F\n\n"
         f"**{_label(final)}** arrive en tête des six configurations avec un F2 moyen sur S et F de "
         f"**{_format(final[MEAN_F2])}**, contre **{_format(next_score)}** pour la seconde configuration. "
-        f"Son F2 par pli externe varie de **{_format(fold_scores.min())} à {_format(fold_scores.max())}**. "
+        f"Ce score varie de **{_format(fold_scores.min())} à {_format(fold_scores.max())}** selon le pli externe. "
         f"Le rappel est de **{_format(final['Recall S'], 1, True)}** pour S et de "
         f"**{_format(final['Recall F'], 1, True)}** pour F. "
         f"Le F1 macro moyen est de **{_format(final['mean_f1'])}** et le taux de fausses alertes de "
@@ -274,7 +275,7 @@ def _update_final_comparison(root, ranking, by_fold, final):
         "[Pipeline et résultat de validation](../results/comparison/f2_final_selection.csv) · "
         "[Scores des cinq classes](../results/comparison/f2_validation_per_class.csv)\n\n"
         "Le [notebook 04](04_CNN_1D.ipynb#7-comparaison-au-test-avec-les-modèles-classiques) "
-        "présente l’évaluation au test des références classiques et 1D sélectionnées au F1 macro et au F2. "
+        "présente l’évaluation au test des références classiques et 1D sélectionnées au F1 macro et au F2 moyen sur S et F. "
         "Le [notebook 05](05_CNN_2D.ipynb#7-comparaison-au-test-avec-les-modèles-classiques-et-les-cnn-1d) "
         "étend cette comparaison aux références 2D sur le même jeu de test."
     ))
