@@ -1,0 +1,270 @@
+"""Présenter les scores et les courbes du benchmark F2 dans les notebooks."""
+
+import io
+import json
+from pathlib import Path
+from tempfile import NamedTemporaryFile
+
+import matplotlib.pyplot as plt
+import nbformat
+import pandas as pd
+from IPython.core.interactiveshell import InteractiveShell
+from IPython.display import Image
+
+from .f2_protocol import MAX_EPOCHS
+from .notebook_display import LABELS, result_table
+from .selection import CONFIGURATION_COLUMNS, FALSE_ALERTS, MEAN_F2, MIN_RECALL, rank_for_f2
+
+
+NOTEBOOKS = {
+    "classical": "03_Machine_Learning",
+    "cnn_1d": "04_CNN_1D",
+    "cnn_2d": "05_CNN_2D",
+}
+BASELINES = {
+    "classical": "ml_validation_selection.csv",
+    "cnn_1d": "cnn_1d_validation_selection.csv",
+    "cnn_2d": "cnn_2d_validation_selection.csv",
+}
+CLASSICAL_F2_BEFORE = "F2 (réglage F1 macro)"
+CLASSICAL_F2_AFTER = "F2 (réglage F2)"
+
+
+def f2_training_figure(history, selected):
+    """Montrer les trajectoires des plis internes et les époques sélectionnées."""
+    groups = list(history.query("Stage == 'Validation interne'").groupby("Strategy", sort=False))
+    figure, axes = plt.subplots(len(groups), 2, figsize=(10, 3.6 * len(groups)), squeeze=False)
+    colors = plt.get_cmap("tab10")
+    for row, (strategy, traces) in enumerate(groups):
+        losses, f2 = axes[row]
+        for fold, trace in traces.groupby("Fold", sort=True):
+            trace = trace.sort_values("Epoch")
+            color = colors(int(fold) - 1)
+            losses.plot(trace["Epoch"], trace["Train loss"], color=color, linestyle="--", alpha=0.75)
+            losses.plot(trace["Epoch"], trace["Validation loss"], color=color, label=f"Pli {fold}")
+            f2.plot(trace["Epoch"], trace[MEAN_F2], color=color)
+            epoch = selected.loc[selected["Strategy"].eq(strategy) & selected["Fold"].eq(fold), "Epochs"].iloc[0]
+            point = trace.loc[trace["Epoch"].eq(epoch), MEAN_F2].iloc[0]
+            f2.scatter(epoch, point, color=color, zorder=3)
+        name = LABELS.get(strategy, strategy)
+        losses.set(title=f"{name} · entropie croisée", xlabel="Époque", ylabel="Perte")
+        f2.set(title=f"{name} · F2 et époque retenue", xlabel="Époque", ylabel="F2 moyen sur S et F")
+        losses.legend(ncol=3, fontsize="small")
+        for ax in (losses, f2):
+            ax.grid(alpha=0.2)
+    figure.tight_layout()
+    with io.BytesIO() as data:
+        figure.savefig(data, format="png", dpi=150, bbox_inches="tight")
+        rendered = Image(data=data.getvalue())
+    plt.close(figure)
+    return rendered
+
+
+def _format(value, digits=3, percent=False):
+    return f"{100 * value if percent else value:.{digits}f}".replace(".", ",") + (" %" if percent else "")
+
+
+def _label(row):
+    values = [LABELS.get(row[column], row[column]) for column in CONFIGURATION_COLUMNS]
+    return " · ".join(values)
+
+
+def _set_text(cell, text):
+    cell["source"] = text.strip().splitlines(keepends=True)
+
+
+def _render_cell(cell, results):
+    captured = []
+
+    def capture(*values):
+        captured.extend(values)
+
+    scope = {"results_dir": results, "pd": pd, "result_table": result_table, "display": capture}
+    exec(compile("".join(cell["source"]), cell["id"], "exec"), scope)
+    formatter = InteractiveShell.instance().display_formatter
+    cell["outputs"] = []
+    for value in captured:
+        data, metadata = formatter.format(value)
+        cell["outputs"].append({"output_type": "display_data", "data": data, "metadata": metadata})
+
+
+def _write_notebook(path, notebook):
+    raw = json.dumps(notebook, ensure_ascii=False, indent=1) + "\n"
+    nbformat.validate(nbformat.reads(raw, as_version=4))
+    with NamedTemporaryFile("w", dir=path.parent, encoding="utf-8", newline="\n", delete=False) as file:
+        file.write(raw)
+        pending = Path(file.name)
+    pending.replace(path)
+
+
+def classical_tuning_comparison(results):
+    """Aligner les réglages des trois candidats classiques sur les mêmes plis."""
+    directory = results / "classical"
+    key = [*CONFIGURATION_COLUMNS, "Fold"]
+    initial_folds = pd.read_csv(directory / "ml_benchmark_folds.csv", usecols=[*key, "Parameters"])
+    retuned_folds = pd.read_csv(directory / "f2_classical_folds.csv", usecols=[*key, "Parameters"])
+    paired = retuned_folds.merge(
+        initial_folds, how="left", on=key, validate="one_to_one", suffixes=("_f2", "_f1"),
+    )
+    if paired["Parameters_f1"].isna().any():
+        raise ValueError("Un pli du réglage au F2 est absent du benchmark initial.")
+    counts = (
+        paired.assign(same_parameters=paired["Parameters_f2"].eq(paired["Parameters_f1"]))
+        .groupby(CONFIGURATION_COLUMNS, as_index=False)["same_parameters"]
+        .agg(same="sum", folds="size")
+    )
+
+    columns = [*CONFIGURATION_COLUMNS, MEAN_F2]
+    initial_scores = pd.read_csv(directory / BASELINES["classical"], usecols=columns)
+    retuned_scores = pd.read_csv(directory / "f2_classical_validation.csv", usecols=columns)
+    comparison = retuned_scores.rename(columns={MEAN_F2: CLASSICAL_F2_AFTER}).merge(
+        initial_scores.rename(columns={MEAN_F2: CLASSICAL_F2_BEFORE}),
+        how="left", on=CONFIGURATION_COLUMNS, validate="one_to_one",
+    ).merge(counts, how="left", on=CONFIGURATION_COLUMNS, validate="one_to_one")
+    if comparison[[CLASSICAL_F2_BEFORE, "folds"]].isna().any().any():
+        raise ValueError("Les scores externes et les réglages par pli doivent couvrir les mêmes candidats.")
+    return comparison.sort_values(CLASSICAL_F2_AFTER, ascending=False, ignore_index=True)
+
+
+def update_notebooks(root, ranking=None, by_fold=None, final=None, *, groups=NOTEBOOKS):
+    results = root / "results"
+    for group in groups:
+        group_results = results / group
+        path = root / "notebooks" / f"{NOTEBOOKS[group]}.ipynb"
+        notebook = json.loads(path.read_bytes())
+        cells = {cell["id"]: cell for cell in notebook["cells"]}
+        _render_cell(cells[f"f2-{group}-results"], results)
+        if "test-final" in cells:
+            _render_cell(cells["test-final"], results)
+        if group == "classical":
+            comparison = classical_tuning_comparison(results)
+            same = int(comparison["same"].sum())
+            total = int(comparison["folds"].sum())
+            result = (
+                f"Les deux critères ont retenu les mêmes hyperparamètres dans **{same} évaluations sur {total}**."
+            )
+            scores_match = comparison[CLASSICAL_F2_BEFORE].round(12).eq(comparison[CLASSICAL_F2_AFTER].round(12))
+            if same == total and scores_match.all():
+                result += (
+                    " Les F2 externes coïncident pour les trois candidats. Avec ces grilles, "
+                    "**reclasser au F2 les prédictions du benchmark initial suffit** à retrouver leur ordre."
+                )
+                trials_path = group_results / "f2_classical_tuning.csv"
+                if trials_path.is_file():
+                    trial_key = [*CONFIGURATION_COLUMNS, "Fold"]
+                    trials = pd.read_csv(trials_path, usecols=[*trial_key, MEAN_F2])
+                    trial_groups = trials.groupby(trial_key)[MEAN_F2]
+                    counts = trial_groups.size()
+                    if counts.nunique() == 1 and counts.iloc[0] >= 2:
+                        margins = trial_groups.agg(lambda scores: scores.max() - scores.nlargest(2).iloc[-1])
+                        result += (
+                            f" La grille offre **{counts.iloc[0]} combinaisons par candidat**, ce qui limite "
+                            "la possibilité que les deux critères retiennent des réglages différents. "
+                            f"L’écart entre les deux meilleurs F2 internes va de **{_format(margins.min())} "
+                            f"à {_format(margins.max())}** selon le pli."
+                        )
+        else:
+            group_scores = pd.read_csv(group_results / f"f2_{group}_validation.csv")
+            best = rank_for_f2(group_scores).iloc[0]
+            baseline = pd.read_csv(group_results / BASELINES[group]).set_index(CONFIGURATION_COLUMNS)
+            previous = baseline.loc[tuple(best[CONFIGURATION_COLUMNS])]
+            folds = pd.read_csv(group_results / f"f2_{group}_folds.csv")
+            key = [*CONFIGURATION_COLUMNS, "Fold"]
+            result = (
+                f"**Résultats au F2.** Le meilleur pipeline de ce groupe est **{_label(best)}**. "
+                f"Son F2 moyen de S et F est de **{_format(best[MEAN_F2])}**, son rappel minimal de "
+                f"**{_format(best[MIN_RECALL], 1, True)}** et son taux de fausses alertes de "
+                f"**{_format(best[FALSE_ALERTS], 1)} pour 1 000 N**."
+                f" À configuration identique, le réglage initial au F1 macro donnait un F2 de "
+                f"**{_format(previous[MEAN_F2])}**. Le F1 macro externe passe de "
+                f"**{_format(previous['mean_f1'])}** à **{_format(best['mean_f1'])}**, "
+                f"et les fausses alertes de **{_format(previous[FALSE_ALERTS], 1)}** "
+                f"à **{_format(best[FALSE_ALERTS], 1)} pour 1 000 N**."
+            )
+            history = pd.read_csv(group_results / f"f2_{group}_tuning.csv").query("Stage == 'Validation interne'")
+            total = history.groupby(key)["Epoch"].max()
+            capped = int(total.eq(MAX_EPOCHS).sum())
+            at_best = history.merge(
+                folds[[*key, "Epochs"]].rename(columns={"Epochs": "Epoch"}),
+                on=[*key, "Epoch"], validate="one_to_one",
+            )
+            first_loss = history.loc[
+                history["Strategy"].eq(best["Strategy"]) & history["Epoch"].eq(1), "Validation loss"
+            ].median()
+            best_loss = at_best.loc[at_best["Strategy"].eq(best["Strategy"]), "Validation loss"].median()
+            result += (
+                f"\n\nPour ce pipeline, la perte de validation interne médiane passe de "
+                f"**{_format(first_loss)}** à la première époque à **{_format(best_loss)}** à l’époque retenue. "
+                f"Sur l’ensemble du groupe, les époques retenues vont de **{int(folds.Epochs.min())} à {int(folds.Epochs.max())}**. "
+                f"Le plafond de {MAX_EPOCHS} époques est atteint dans **{capped} réglages sur {len(total)}**. "
+                "Les courbes renseignent la progression de l’apprentissage pendant la durée étudiée."
+                " Le mode d’agrégation des plis internes et le budget d’époques ont aussi changé depuis le benchmark initial."
+            )
+            late = int(folds["Epochs"].ge(MAX_EPOCHS - 2).sum())
+            if late:
+                fold_word = "pli" if late == 1 else "plis"
+                result += (
+                    f" Dans **{late} {fold_word}**, le meilleur F2 apparaît durant les trois dernières époques autorisées. "
+                    "Un budget plus long permettrait de mesurer l’évolution du score au-delà de cette limite."
+                )
+            if group == "cnn_1d":
+                by_strategy = group_scores.set_index("Strategy")
+                original, augmented = by_strategy.loc["Original"], by_strategy.loc["uniform"]
+                recall_s = [_format(row["Recall S"], 1, True) for row in (original, augmented)]
+                recall_f = [_format(row["Recall F"], 1, True) for row in (original, augmented)]
+                alerts = [_format(row[FALSE_ALERTS], 1) for row in (original, augmented)]
+                result += (
+                    f"\n\nÀ architecture identique, l’augmentation fait passer le rappel de S de "
+                    f"**{recall_s[0]}** à **{recall_s[1]}**, et celui de F de **{recall_f[0]}** à **{recall_f[1]}**. "
+                    f"Les fausses alertes passent de **{alerts[0]}** à **{alerts[1]} pour 1 000 N**."
+                )
+        _set_text(cells[f"f2-{group}-interpretation"], result)
+        _write_notebook(path, notebook)
+
+    if final is not None:
+        _update_final_comparison(root, ranking, by_fold, final)
+
+
+def _update_final_comparison(root, ranking, by_fold, final):
+    path = root / "notebooks/06_Final_Comparison.ipynb"
+    notebook = json.loads(path.read_bytes())
+    cells = {cell["id"]: cell for cell in notebook["cells"]}
+    for cell_id in ("sensibilite-beta-finalistes", "f2-comparaison-results"):
+        _render_cell(cells[cell_id], root / "results")
+
+    mask = by_fold[CONFIGURATION_COLUMNS].eq(final[CONFIGURATION_COLUMNS].to_dict()).all(axis=1)
+    fold_scores = by_fold.loc[mask, MEAN_F2]
+    next_score = float(ranking.iloc[1][MEAN_F2])
+    best_global = ranking.loc[ranking["mean_f1"].idxmax()]
+    if best_global[CONFIGURATION_COLUMNS].eq(final[CONFIGURATION_COLUMNS]).all():
+        global_comparison = "Ce pipeline obtient aussi le meilleur F1 macro des six configurations."
+    else:
+        global_comparison = (
+            f"**{_label(best_global)}** obtient le meilleur F1 macro "
+            f"(**{_format(best_global['mean_f1'])}**), avec un F2 de **{_format(best_global[MEAN_F2])}** "
+            f"et **{_format(best_global[FALSE_ALERTS], 1)}** fausses alertes pour 1 000 N."
+        )
+    fitted_setting = (
+        f"Le réajustement final a retenu **{int(final['Epochs'])} époques**."
+        if pd.notna(final.get("Epochs"))
+        else f"Le réglage final a retenu les hyperparamètres `{final['Parameters']}`."
+    )
+    _set_text(cells["f2-modele-retenu"], (
+        "## 4. Pipeline retenu au F2\n\n"
+        f"**{_label(final)}** arrive en tête des six configurations avec un F2 moyen sur S et F de "
+        f"**{_format(final[MEAN_F2])}**, contre **{_format(next_score)}** pour la seconde configuration. "
+        f"Son F2 par pli externe varie de **{_format(fold_scores.min())} à {_format(fold_scores.max())}**. "
+        f"Le rappel est de **{_format(final['Recall S'], 1, True)}** pour S et de "
+        f"**{_format(final['Recall F'], 1, True)}** pour F. "
+        f"Le F1 macro moyen est de **{_format(final['mean_f1'])}** et le taux de fausses alertes de "
+        f"**{_format(final[FALSE_ALERTS], 1)} pour 1 000 N**.\n\n"
+        f"{global_comparison}\n\n"
+        f"{fitted_setting} Le pipeline a été ajusté sur tout `mitbih_train.csv` puis rechargé pour vérification. "
+        "Les scores ci-dessus proviennent des prédictions hors pli. Le score au test du pipeline retenu reste à établir. "
+        "[Pipeline et résultat de validation](../results/comparison/f2_final_selection.csv) · "
+        "[Scores des cinq classes](../results/comparison/f2_validation_per_class.csv)\n\n"
+        "Le [notebook 05](05_CNN_2D.ipynb#6-évaluation-au-test-des-modèles-entraînés-sur-données-dorigine) "
+        "présente l’évaluation complémentaire sur `mitbih_test.csv` de CNN entraînés sur données d’origine "
+        "et sélectionnés au F1 macro."
+    ))
+    _write_notebook(path, notebook)

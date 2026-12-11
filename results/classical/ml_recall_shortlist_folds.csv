@@ -1,0 +1,6 @@
+Fold,Model,Representation,Strategy,Parameters,Inner recall min S/F,Inner false alerts per 1000 N,Inner mean F2 S/F,Outer F1 macro
+1,XGBoost,MiniRocket,Weighted,"{""model__learning_rate"": 0.15, ""model__max_depth"": 3, ""model__n_estimators"": 60}",0.8341765036537381,78.58424175520905,0.5774689934458034,0.6960863181405028
+2,XGBoost,MiniRocket,Weighted,"{""model__learning_rate"": 0.15, ""model__max_depth"": 3, ""model__n_estimators"": 60}",0.8368953880764904,80.10072959966884,0.5826301571634211,0.6860177090504265
+3,XGBoost,MiniRocket,Weighted,"{""model__learning_rate"": 0.15, ""model__max_depth"": 5, ""model__n_estimators"": 60}",0.837890625,28.977008123911205,0.7340116293721619,0.7969236056250646
+4,XGBoost,MiniRocket,Weighted,"{""model__learning_rate"": 0.15, ""model__max_depth"": 3, ""model__n_estimators"": 60}",0.8363329583802025,80.53193507770322,0.5827955115109279,0.6896272458823637
+5,XGBoost,MiniRocket,Weighted,"{""model__learning_rate"": 0.15, ""model__max_depth"": 5, ""model__n_estimators"": 60}",0.836424957841484,25.837832243820827,0.7463695010447877,0.8090946777774196

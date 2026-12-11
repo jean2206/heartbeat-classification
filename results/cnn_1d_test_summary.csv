@@ -1,2 +1,0 @@
-Model,Strategy,Representation,Epochs,Batch size,Learning rate,Device,CUDA,Accuracy,F1 macro,Model file
-Residual CNN 1D,Original,Samples,14,256,0.001,NVIDIA GeForce RTX 4060 Laptop GPU,12.8,0.9822309519459164,0.9010041263245562,models/cnn_1d.pt

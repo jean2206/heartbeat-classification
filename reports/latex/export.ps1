@@ -2,7 +2,8 @@ param(
     [string]$EnginePath,
     [string]$Author,
     [string]$Date,
-    [switch]$TexOnly
+    [switch]$TexOnly,
+    [switch]$LocalLinks
 )
 
 $ErrorActionPreference = 'Stop'
@@ -56,14 +57,16 @@ if ($Date) { $argsPandoc += "--metadata=date:$Date" }
 
 Push-Location $root
 try {
-    $remote = git remote get-url origin 2>$null
-    if ($LASTEXITCODE -eq 0 -and $remote -match '^(?:https://github\.com/|git@github\.com:)([^/]+/[^/]+)$') {
-        $repository = $Matches[1] -replace '\.git$', ''
-        $published = git symbolic-ref --quiet refs/remotes/origin/HEAD 2>$null
-        if ($LASTEXITCODE -eq 0) {
-            $revision = git rev-parse --verify $published 2>$null
+    if (-not $LocalLinks) {
+        $remote = git remote get-url origin 2>$null
+        if ($LASTEXITCODE -eq 0 -and $remote -match '^(?:https://github\.com/|git@github\.com:)([^/]+/[^/]+)$') {
+            $repository = $Matches[1] -replace '\.git$', ''
+            $published = git symbolic-ref --quiet refs/remotes/origin/HEAD 2>$null
             if ($LASTEXITCODE -eq 0) {
-                $argsPandoc += @("--metadata=report-repo:https://github.com/$repository", "--metadata=report-revision:$revision")
+                $revision = git rev-parse --verify $published 2>$null
+                if ($LASTEXITCODE -eq 0) {
+                    $argsPandoc += @("--metadata=report-repo:https://github.com/$repository", "--metadata=report-revision:$revision")
+                }
             }
         }
     }

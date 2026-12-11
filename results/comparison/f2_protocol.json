@@ -1,0 +1,60 @@
+{
+  "configurations": {
+    "classical": [
+      [
+        "XGBoost",
+        "MiniRocket",
+        "Original"
+      ],
+      [
+        "XGBoost",
+        "MiniRocket",
+        "Weighted"
+      ],
+      [
+        "Random forest",
+        "MiniRocket",
+        "uniform"
+      ]
+    ],
+    "cnn_1d": [
+      [
+        "Residual CNN 1D",
+        "Samples",
+        "Original"
+      ],
+      [
+        "Residual CNN 1D",
+        "Samples",
+        "uniform"
+      ]
+    ],
+    "cnn_2d": [
+      [
+        "CNN 2D",
+        "CWT scalogram",
+        "Original"
+      ]
+    ]
+  },
+  "seed": 42,
+  "outer_splits": 5,
+  "inner_splits": 3,
+  "max_epochs": 30,
+  "patience": 6,
+  "batch_size": 256,
+  "learning_rate": 0.001,
+  "cpu_threads": 6,
+  "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+  "python": "3.12.10",
+  "packages": {
+    "numpy": "2.3.5",
+    "pandas": "3.0.6",
+    "scikit-learn": "1.9.1",
+    "aeon": "1.6.0",
+    "xgboost": "3.4.1",
+    "torch": "2.11.0+cu128",
+    "PyWavelets": "1.10.0"
+  },
+  "train_data_digest": "8139a68638a10a49cc1d1b277c5b64be4093acaf868dbf51e5806029bc656ddd"
+}

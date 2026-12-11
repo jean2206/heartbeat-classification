@@ -2,14 +2,15 @@
 __pycache__/
 *.py[cod]
 .ipynb_checkpoints/
-/results/.ml_benchmark_checkpoints/
-/results/.cnn_1d_checkpoints/
-/results/.cnn_2d_checkpoints/
+/results/**/.*_checkpoints/
+/results/.cnn_1d_artifact_run/
+/results/cnn_2d/.study_runs/
+/results/.f2_runs/
 /reports/latex/heartbeat_classification.*
 /reports/pdf/
-/models/classical_ml/**/*
-!/models/classical_ml/**/
-!/models/classical_ml/**/*.joblib
+/models/**/classical/**/*
+!/models/**/classical/**/
+!/models/**/classical/**/*.joblib
 
 /reports/03 - HeartBeat Classification.pdf
 /reports/Projet_Soutenance_Méthodologie_DS.pdf

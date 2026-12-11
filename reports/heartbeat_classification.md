@@ -6,7 +6,7 @@
 
 Cette étude compare plusieurs représentations d’un battement ECG pour la classification en cinq classes sur l’export MIT-BIH. L’exploration porte également sur PTB, qui fournit un second corpus de battements normalisés. Le protocole expérimental combine une validation croisée imbriquée à cinq plis externes et trois plis internes et une évaluation sur les 21 892 battements du test MIT-BIH. Il couvre 36 configurations classiques, six configurations de CNN 1D et un CNN 2D entraîné sur des scalogrammes.
 
-Sur le test, le CNN 1D résiduel obtient un F1 macro de **0,901**, contre **0,876** pour XGBoost avec MiniRocket et **0,748** pour le CNN 2D étudié. Par rapport à XGBoost avec MiniRocket, il reconnaît 36 battements S et 9 battements F supplémentaires. En validation, le rééquilibrage permet de reconnaître davantage de S et de F, avec une baisse de précision. La séparation des sujets entre les partitions reste indéterminée dans l’export. [Comparaison classique et CNN 1D][test1] · [Comparaison CNN 1D et CNN 2D][test2]
+Parmi les modèles entraînés sur données d’origine et sélectionnés au F1 macro, le CNN 1D résiduel obtient **0,901** de F1 macro au test, contre **0,876** pour XGBoost avec MiniRocket et **0,748** pour le CNN 2D. La comparaison finale en validation croisée, orientée vers la détection de S et F, retient le **CNN 1D résiduel augmenté**, avec un F2 moyen de **0,841** sur ces deux classes. La séparation des sujets entre les partitions reste indéterminée. [Comparaison classique et CNN 1D][test1] · [Comparaison CNN 1D et CNN 2D][test2] · [Classement final au F2][f2-comparaison]
 
 ## Sommaire
 
@@ -258,9 +258,9 @@ L’augmentation porte le rappel F à 82,5 %, mais la précision de 54,8 % signi
 
 ### 4.4 Sélection des hyperparamètres et test
 
-Les 36 pipelines ont été réglés à nouveau sur trois plis du fichier d’entraînement complet, ajustés sur tout l’entraînement puis enregistrés. Pour la configuration évaluée au test, le réglage de XGBoost retient une profondeur de 5, un taux d’apprentissage de 0,10 et 100 arbres. **35 configurations sur 36** retiennent au moins une valeur sur une borne des grilles. Pour XGBoost, la forêt aléatoire et le SVM, un même réglage est retrouvé dans les 45 recherches internes de chaque classifieur. Comme les grilles sont peu étendues et font parfois varier plusieurs paramètres conjointement, ces résultats décrivent les meilleurs réglages parmi les combinaisons essayées. L’annexe A détaille le contrôle des bornes. [Rapport de sélection des pipelines][ml-selection] · [Contrôle des bornes][nb03]
+Les 36 pipelines ont été réglés à nouveau sur trois plis du fichier d’entraînement complet, ajustés sur tout l’entraînement puis enregistrés. Pour la configuration évaluée au test, le réglage de XGBoost retient une profondeur de 5, un taux d’apprentissage de 0,10 et 100 arbres. **35 configurations sur 36** retiennent au moins une valeur sur une borne des grilles. Pour XGBoost, la forêt aléatoire et le SVM, un même réglage est retrouvé dans les 45 recherches internes de chaque classifieur. Comme les grilles sont peu étendues et font parfois varier plusieurs paramètres conjointement, ces résultats décrivent les meilleurs réglages parmi les combinaisons essayées. L’annexe A détaille le contrôle des bornes. [Rapport de sélection des pipelines][ml-selection]
 
-Au test, XGBoost avec MiniRocket atteint **0,8759 de F1 macro** et **97,69 % d’exactitude**. Parmi les 556 battements S, 209 sont prédits N. Parmi les 162 F, 42 sont prédits N et 14 sont prédits V. Le rappel atteint 60,4 % pour S et 65,4 % pour F, avec des précisions de 93,9 % et 85,5 %. Le test confirme que ces deux classes restent les plus difficiles pour la référence classique. [Scores globaux et détaillés au test][test1] · [Rapport par classe][class-ml] · [Matrice classique au test](../results/ml_test_confusion.png)
+Au test, XGBoost avec MiniRocket entraîné sur données d’origine atteint **0,8759 de F1 macro** et **97,69 % d’exactitude**. Parmi les 556 battements S, 209 sont prédits N. Parmi les 162 F, 42 sont prédits N et 14 sont prédits V. Le rappel atteint 60,4 % pour S et 65,4 % pour F, avec des précisions de 93,9 % et 85,5 %. Le test confirme que ces deux classes restent les plus difficiles pour la référence classique. [Scores globaux et détaillés au test][test1] · [Rapport par classe][class-ml] · [Matrice classique au test](../results/classical/ml_test_confusion.png)
 
 ## 5. Deep learning
 
@@ -289,7 +289,7 @@ La moyenne globale résume chaque canal indépendamment de la position temporell
 
 Sur chaque pli interne, le F1 macro de validation est suivi jusqu’à 20 époques, avec un arrêt après quatre époques consécutives sans amélioration. La médiane des trois meilleures époques fixe le nombre d’époques de réentraînement de la configuration sur la partie d’apprentissage externe. Le protocole est identique pour les deux architectures et les trois stratégies. Il produit 30 évaluations externes, avec des battements et des variantes identiques à stratégie égale. [Protocole des CNN 1D][nb04]
 
-![Courbes de perte et de F1 macro des deux CNN 1D](../results/cnn_1d_learning_curves.png)
+![Courbes de perte et de F1 macro des deux CNN 1D](../results/cnn_1d/cnn_1d_learning_curves.png)
 
 **Figure 20. Apprentissage sur le premier pli interne du premier tour externe.** Avec les données d’origine, le résiduel atteint 0,918 de F1 macro de validation à la 15e époque et le compact 0,809 à la 19e. Avec augmentation, le résiduel atteint 0,880 dès la troisième époque, puis son F1 d’apprentissage continue de progresser tandis que le F1 de validation recule. Ce comportement est compatible avec un surajustement sur le pli illustré. La sélection fondée sur les trois plis internes réduit la dépendance à cette seule courbe. [Courbes et interprétation][nb04]
 
@@ -308,7 +308,7 @@ Le CNN résiduel dépasse le compact en F1 macro sur chacun des cinq plis et pou
 
 Pour le résiduel, l’augmentation porte le rappel S à 87,6 % et le rappel F à 84,4 %. Les précisions correspondantes reculent de 89,0 % à 70,3 % et de 85,9 % à 75,0 %. La pondération augmente encore les rappels, mais fait chuter les précisions à 40,8 % et 29,5 %. L’augmentation porte aussi la durée moyenne du résiduel de 3 min 47 s à 15 min 23 s par pli, soit environ quatre fois plus. Le résiduel sur données d’origine est retenu pour le test sur la base de son F1 macro externe. [Scores par classe et coûts][cnn1-cv-class] · [Temps par architecture][cnn1-cv]
 
-Le réglage final retient 14 époques, médiane des trois valeurs 8, 16 et 14. Le modèle réentraîné sur l’ensemble de la partition d’apprentissage est conservé avec ses poids. Son encodeur fournit 32 variables par battement. Les résultats du test sont consolidés à la section 6. [Configuration et évaluation finales][cnn1-test] · [Notebook de référence][nb04]
+Pour le résiduel sur données d’origine évalué au test, le réglage retient 14 époques, médiane des trois valeurs 8, 16 et 14. Le modèle réentraîné sur l’ensemble de la partition d’apprentissage est conservé avec ses poids. Son encodeur fournit 32 variables par battement. Les résultats du test sont consolidés à la section 6. [Configuration et résultats au test][cnn1-test] · [Notebook de référence][nb04]
 
 ### 5.3 Représentation temps-fréquence et CNN 2D
 
@@ -328,7 +328,7 @@ Le CNN 2D utilise trois blocs de 8, 16 et 32 canaux. Le premier filtre couvre 3 
 
 ### 5.4 Évaluation du CNN 2D
 
-![Courbes d’entraînement et de validation du CNN 2D sur un pli interne](../results/cnn_2d_learning_curves.png)
+![Courbes d’entraînement et de validation du CNN 2D sur un pli interne](../results/cnn_2d/cnn_2d_learning_curves.png)
 
 **Figure 23. Courbes sur le premier pli interne du premier tour externe.** La perte d’apprentissage passe de 0,595 à 0,140. Le F1 macro de validation atteint 0,781 à la 18e époque, tombe à 0,506 puis remonte à 0,772. Les trois meilleures époques du premier tour sont 18, 19 et 20. Leur médiane fixe le réentraînement à 19 époques pour ce tour. Les valeurs retenues sur les cinq tours vont de 14 à 19 époques. [Courbes et scores des plis][nb05] · [Détail des plis 2D][cnn2-folds]
 
@@ -348,7 +348,9 @@ Dans l’expérience archivée, les cinq plis 2D occupent 25 min 39 s de calcul 
 
 ## 6. Comparaison des modèles et interprétabilité
 
-### 6.1 Comparaison sur le test commun
+### 6.1 Évaluation au test des modèles entraînés sur données d’origine
+
+Les trois modèles ont été sélectionnés au F1 macro. Leur évaluation sur `mitbih_test.csv` fournit un repère commun à stratégie d’apprentissage identique. La sélection finale au F2 est établie sur les prédictions hors pli de `mitbih_train.csv`. [Classement final au F2][f2-comparaison]
 
 | Modèle | F1 macro | Exactitude | Rappel S | Précision S | Rappel F | Précision F |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -364,11 +366,11 @@ Le CNN 2D atteint 95,59 % d’exactitude avec un F1 macro de 0,748. Le rappel N 
 
 ### 6.2 Lecture des erreurs
 
-![Matrice de confusion au test du CNN 1D résiduel](../results/cnn_1d_test_confusion.png)
+![Matrice de confusion au test du CNN 1D résiduel](../results/cnn_1d/cnn_1d_test_confusion.png)
 
-**Figure 24. Matrice de confusion du CNN 1D résiduel.** Environ 30 % des S et 19 % des F sont prédits N. Environ 10 % des F sont prédits V. Le résiduel améliore le rappel de ces classes tout en conservant des erreurs vers N et vers d’autres classes. [Comparaison avec la référence classique][nb04] · [Matrice de XGBoost avec MiniRocket](../results/ml_test_confusion.png)
+**Figure 24. Matrice de confusion du CNN 1D résiduel.** Environ 30 % des S et 19 % des F sont prédits N. Environ 10 % des F sont prédits V. Le résiduel améliore le rappel de ces classes tout en conservant des erreurs vers N et vers d’autres classes. [Comparaison avec la référence classique][nb04] · [Matrice de XGBoost avec MiniRocket](../results/classical/ml_test_confusion.png)
 
-![Matrice de confusion au test du CNN 2D](../results/cnn_2d_test_confusion.png)
+![Matrice de confusion au test du CNN 2D](../results/cnn_2d/cnn_2d_test_confusion.png)
 
 **Figure 25. Matrice de confusion du CNN 2D.** Environ 55 % des S et 51 % des F sont prédits N. La perte de rappel touche aussi V. L’ampleur et la direction des confusions expliquent l’écart de F1 macro entre les deux CNN sur ce test. [Comparaison des matrices au test][nb05]
 
@@ -390,17 +392,17 @@ La sauvegarde progressive conserve, selon le benchmark, les hyperparamètres, le
 
 ### 7.3 Reproductibilité et portée du découpage
 
-Les pipelines classiques sont enregistrés avec leur représentation et leurs réglages. Pour les CNN, les notebooks chargent les poids de l’expérience publiée pour reproduire les scores du test. Le notebook 05 conserve aussi les paramètres de la transformée. Un réentraînement est possible et ses résultats peuvent différer de ceux présentés. Les durées de calcul se rapportent aux mesures de l’environnement utilisé. [Sélection et artefacts classiques][ml-selection] · [Test et poids du CNN 1D][nb04] · [Test et poids du CNN 2D][nb05]
+Les pipelines classiques sont enregistrés avec leur représentation et leurs réglages. Pour les CNN entraînés sur données d’origine, les notebooks relisent les scores et les matrices enregistrés au test. Les fichiers sauvegardés contiennent les poids des modèles évalués et, pour le CNN 2D, les paramètres de la transformée. Un réentraînement est possible et ses résultats peuvent différer de ceux présentés. Les durées de calcul se rapportent aux mesures de l’environnement utilisé. [Sélection et artefacts classiques][ml-selection] · [Test et poids du CNN 1D][nb04] · [Test et poids du CNN 2D][nb05]
 
 La validation stratifiée conserve approximativement les proportions des classes et compare les modèles sur les mêmes battements. Une validation par sujet demanderait les identifiants absents des CSV. Cette limite empêche de quantifier directement la généralisation à des patients nouveaux. [Contrôle de recouvrement][nb01] · [Évaluation intra- et interpatients][interpatient]
 
 ## 8. Conclusion, limites et perspectives
 
-Sur le protocole commun MIT-BIH, le CNN 1D résiduel obtient la meilleure performance globale parmi les chaînes testées et relève le rappel des deux classes les plus difficiles. XGBoost avec MiniRocket reste proche en F1 macro, ce qui confirme l’intérêt expérimental d’une représentation par motifs locaux pour ces battements. La chaîne CNN 2D étudiée est moins performante, en particulier sur F, avec un coût de calcul supérieur dans l’expérience mesurée. La comparaison à données et plis communs rend ces écarts interprétables pour les chaînes étudiées. [Métriques de test][test1] · [Comparaison CNN au test][test2] · [Comparaison CNN en validation][cnn2-cv]
+Sur le jeu de test des trois chaînes entraînées sur données d’origine, le CNN 1D résiduel obtient le meilleur F1 macro et relève le rappel des deux classes les plus difficiles. XGBoost avec MiniRocket reste proche en F1 macro, ce qui confirme l’intérêt expérimental d’une représentation par motifs locaux pour ces battements. La chaîne CNN 2D étudiée est moins performante, en particulier sur F, avec un coût de calcul supérieur dans l’expérience de validation mesurée. [Métriques de test][test1] · [Comparaison CNN au test][test2] · [Comparaison CNN en validation][cnn2-cv]
 
-Le résultat principal appelle un arbitrage sur les erreurs. L’augmentation et la pondération améliorent le rappel de S et F en validation, avec davantage de prédictions erronées dans ces classes. Le résiduel sur données d’origine offre le meilleur F1 macro mesuré, mais une part substantielle de S et F reste manquée au test. Si la priorité est de limiter les omissions dans chaque classe, un niveau de rappel minimal par classe peut servir de critère de sélection en validation, avec la précision pour apprécier le coût des erreurs supplémentaires. Les modèles rééquilibrés sont documentés sur les plis de validation. [Résultats des stratégies][cnn1-cv] · [Scores par classe en validation][cnn1-cv-class] · [Rapport du test][class-1d]
+La sélection finale privilégie le rappel de S et F tout en tenant compte de la précision avec leur **F2 moyen**. Sur les six configurations réévaluées en validation croisée, le **CNN 1D résiduel augmenté** arrive en tête avec un F2 de **0,841**, des rappels de **87,8 % pour S** et de **86,0 % pour F**, et **9,5 fausses alertes pour 1 000 battements N**. Son évaluation sur un jeu de test reste à établir. [Classement final au F2][f2-comparaison] · [Protocole et comparaison des six configurations][nb05]
 
-La priorité pour étendre la portée de l’étude est une évaluation sur des partitions séparées par sujet. Une analyse des prédictions individuelles permettrait d’examiner les motifs associés aux confusions et la possible influence du remplissage. Des plages plus restreintes de déformation, un élargissement ciblé des grilles classiques et une comparaison à architecture mieux contrôlée pour les scalogrammes permettraient d’isoler des effets suggérés par les expériences actuelles. [Protocole et limites exploratoires][nb01] · [Bornes des grilles][nb03] · [Chaîne 2D][nb05]
+La priorité pour étendre la portée de l’étude est une évaluation sur des partitions séparées par sujet. Une analyse des prédictions individuelles permettrait d’examiner les motifs associés aux confusions et la possible influence du remplissage. Des plages plus restreintes de déformation, un élargissement ciblé des grilles classiques et une comparaison à architecture mieux contrôlée pour les scalogrammes permettraient d’isoler des effets suggérés par les expériences actuelles. [Protocole et limites exploratoires][nb01] · [Bornes des grilles](#annexe-a-résultats-détaillés-du-benchmark-classique) · [Chaîne 2D][nb05]
 
 ## 9. Bibliographie
 
@@ -477,17 +479,17 @@ Les tableaux A.1 à A.4 couvrent les 36 configurations. Les écarts-types décri
 | MiniRocket | Pondération | 0,8165 | 0,0068 | 95,36 % | 85,9 % | 86,0 % | 42,9 % | 3,10 |
 | MiniRocket | Augmentation | 0,7764 | 0,0054 | 94,25 % | 76,2 % | 85,0 % | 33,4 % | 8,26 |
 
-Les trois planches de matrices par représentation complètent les tableaux. Chaque planche compare quatre classifieurs et trois conditions d’apprentissage. Les lignes des matrices sont normalisées par classe réelle, sur les mêmes prédictions hors pli qui servent à calculer les rappels. [Matrices sur les amplitudes](../results/ml_validation_confusions_samples.png) · [Matrices sur l’ACP](../results/ml_validation_confusions_samples_pca.png) · [Matrices sur MiniRocket](../results/ml_validation_confusions_minirocket.png)
+Les trois planches de matrices par représentation complètent les tableaux. Chaque planche compare quatre classifieurs et trois conditions d’apprentissage. Les lignes des matrices sont normalisées par classe réelle, sur les mêmes prédictions hors pli qui servent à calculer les rappels. [Matrices sur les amplitudes](../results/classical/ml_validation_confusions_samples.png) · [Matrices sur l’ACP](../results/classical/ml_validation_confusions_samples_pca.png) · [Matrices sur MiniRocket](../results/classical/ml_validation_confusions_minirocket.png)
 
-![Matrices des douze configurations classiques sur les amplitudes ECG](../results/ml_validation_confusions_samples.png)
+![Matrices des douze configurations classiques sur les amplitudes ECG](../results/classical/ml_validation_confusions_samples.png)
 
 *Figure A.1. Matrices de validation des configurations classiques sur les amplitudes.*
 
-![Matrices des douze configurations classiques sur les composantes de l’ACP](../results/ml_validation_confusions_samples_pca.png)
+![Matrices des douze configurations classiques sur les composantes de l’ACP](../results/classical/ml_validation_confusions_samples_pca.png)
 
 *Figure A.2. Matrices de validation des configurations classiques sur les composantes de l’ACP.*
 
-![Matrices des douze configurations classiques avec MiniRocket](../results/ml_validation_confusions_minirocket.png)
+![Matrices des douze configurations classiques avec MiniRocket](../results/classical/ml_validation_confusions_minirocket.png)
 
 *Figure A.3. Matrices de validation des configurations classiques avec MiniRocket.*
 
@@ -622,9 +624,9 @@ Le total de 14,23 h est une estimation à partir d’un pilote, sensible au mat�
 
 ### C.1 Validation externe du CNN 1D
 
-Les cellules du tableau indiquent **précision / rappel / F1**. La précision et le rappel sont exprimés en pourcentage. Les effectifs correspondent aux battements d’entraînement qui ont reçu une prédiction hors pli. [Résultats CNN 1D par classe][cnn1-cv-class] · [Matrice des six configurations](../results/cnn_1d_validation_confusions.png)
+Les cellules du tableau indiquent **précision / rappel / F1**. La précision et le rappel sont exprimés en pourcentage. Les effectifs correspondent aux battements d’entraînement qui ont reçu une prédiction hors pli. [Résultats CNN 1D par classe][cnn1-cv-class] · [Matrice des six configurations](../results/cnn_1d/cnn_1d_validation_confusions.png)
 
-![Matrices en validation pour les deux CNN 1D sous trois stratégies](../results/cnn_1d_validation_confusions.png)
+![Matrices en validation pour les deux CNN 1D sous trois stratégies](../results/cnn_1d/cnn_1d_validation_confusions.png)
 
 *Figure C.1. Comparaison des erreurs des CNN 1D par architecture et condition d’apprentissage.*
 
@@ -658,13 +660,13 @@ Les cellules du tableau indiquent **précision / rappel / F1**. La précision et
 | F | 641 | 87,6 % | 30,7 % | 0,455 |
 | Q | 6 431 | 98,4 % | 92,2 % | 0,952 |
 
-*Bilan du CNN 2D sur les prédictions hors pli, à données d’origine.* [Scores du CNN 2D par classe][cnn2-cv-class] · [Matrice du CNN 2D en validation](../results/cnn_2d_validation_confusion.png)
+*Bilan du CNN 2D sur les prédictions hors pli, à données d’origine.* [Scores du CNN 2D par classe][cnn2-cv-class] · [Matrice du CNN 2D en validation](../results/cnn_2d/cnn_2d_validation_confusion.png)
 
-![Matrice de confusion du CNN 2D sur les prédictions hors pli](../results/cnn_2d_validation_confusion.png)
+![Matrice de confusion du CNN 2D sur les prédictions hors pli](../results/cnn_2d/cnn_2d_validation_confusion.png)
 
 *Figure C.2. Confusions hors pli observées pour le CNN 2D.*
 
-### C.3 Test commun
+### C.3 Jeu de test des modèles entraînés sur données d’origine
 
 | Classe | Effectif | XGBoost avec MiniRocket | CNN 1D résiduel | CNN 2D avec scalogrammes |
 | --- | --- | --- | --- | --- |
@@ -676,7 +678,7 @@ Les cellules du tableau indiquent **précision / rappel / F1**. La précision et
 
 *Les cellules indiquent précision / rappel / F1. La précision et le rappel sont exprimés en pourcentage.* [Rapports de test par classe][class-ml] · [CNN 1D][class-1d] · [CNN 2D][class-2d]
 
-![Matrice de confusion de XGBoost avec MiniRocket sur le test commun](../results/ml_test_confusion.png)
+![Matrice de confusion de XGBoost avec MiniRocket sur le test commun](../results/classical/ml_test_confusion.png)
 
 *Figure C.3. Confusions de la référence classique au test. Les matrices des deux CNN sont présentées en section 6.*
 
@@ -701,13 +703,13 @@ Le tableau reprend les premier quartile, médiane et troisième quartile sur les
 | --- | --- | --- |
 | [01 · Exploration][nb01] | Bases et format, extraction des segments, intégrité, classes, profils et descripteurs MIT-BIH, exploration PTB | Figures 1 à 14 et tableaux 1 à 4 |
 | [02 · Augmentation][nb02] | Alternatives, choix du rééchantillonnage, quotas et donneurs, contrôles et utilisation dans les plis | Figures 15 à 17, tableau 5, annexe D |
-| [03 · Machine learning][nb03] | MiniRocket et ACP, classifieurs, validation imbriquée, benchmark, sélection, limites des grilles et test | [Synthèse des configurations][ml-cv], [sélection][ml-selection], annexes A et B |
+| [03 · Machine learning][nb03] | MiniRocket et ACP, classifieurs, validation imbriquée, benchmark, sélection, limites des grilles et liens vers les résultats au test | [Synthèse des configurations][ml-cv], [sélection][ml-selection], annexes A et B |
 | [04 · CNN 1D][nb04] | Architectures, réglage des époques, stratégies, courbes, validation, test et encodeur | [Synthèse CNN 1D][cnn1-cv], [test][cnn1-test], figures 18 à 20 et 24 |
 | [05 · CNN 2D][nb05] | CWT, scalogrammes, architecture, validation appariée, temps et test | [Comparaison en validation][cnn2-cv], [test][cnn2-test], figures 21 à 23 et 25 |
 
 Les images du dossier [figures](figures/) reprennent les sorties ou les schémas intégrés aux notebooks 02, 04 et 05. Les autres illustrations sont liées dans les répertoires [exploration](../visualizations/eda/) et [résultats](../results/). [Installation et organisation du dépôt](../README.md)
 
-Les rapports de référence des CNN indiquent PyTorch avec CUDA 12.8 sur une GeForce RTX 4060 Laptop GPU. Les fichiers `ml_benchmark_folds.csv`, `cnn_1d_benchmark_folds.csv` et `cnn_2d_benchmark_folds.csv` conservent les scores par pli. Le dossier `models/classical_ml/` contient les pipelines classiques et leurs transformations. Les fichiers `models/cnn_1d.pt` et `models/cnn_2d.pt` fournissent les poids utilisés pour les scores publiés. [Sélection et chemin des pipelines classiques][ml-selection] · [Configuration du CNN 1D][cnn1-test] · [Configuration du CNN 2D][cnn2-test]
+Les rapports de référence des CNN indiquent PyTorch avec CUDA 12.8 sur une GeForce RTX 4060 Laptop GPU. Les fichiers `ml_benchmark_folds.csv`, `cnn_1d_benchmark_folds.csv` et `cnn_2d_benchmark_folds.csv` conservent les scores par pli. Le dossier `models/f1_macro/` contient les pipelines classiques et leurs transformations dans `classical/`, ainsi que les poids des CNN évalués lors des tests publiés. Le fichier `cnn_1d_residual_original.pt` correspond au CNN 1D résiduel. Le fichier `cnn_2d_cwt_original.pt` correspond au CNN 2D sur scalogrammes. [Sélection et chemin des pipelines classiques][ml-selection] · [Configuration du CNN 1D][cnn1-test] · [Configuration du CNN 2D][cnn2-test]
 
 [mitdb]: https://physionet.org/content/mitdb/1.0.0/
 [ptbdb]: https://physionet.org/content/ptbdb/1.0.0/
@@ -735,20 +737,21 @@ Les rapports de référence des CNN indiquent PyTorch avec CUDA 12.8 sur une GeF
 [models-code]: ../scripts/models.py
 [cnn-code]: ../scripts/cnn.py
 [cnn2-code]: ../scripts/cnn_2d.py
-[ml-cv]: ../results/ml_benchmark_summary.csv
-[ml-cv-class]: ../results/ml_validation_per_class.csv
-[ml-folds]: ../results/ml_benchmark_folds.csv
-[ml-selection]: ../results/ml_model_selection.csv
-[cnn1-cv]: ../results/cnn_1d_benchmark_summary.csv
-[cnn1-cv-class]: ../results/cnn_1d_validation_per_class.csv
-[cnn1-folds]: ../results/cnn_1d_benchmark_folds.csv
-[cnn1-test]: ../results/cnn_1d_test_summary.csv
-[cnn2-cv]: ../results/cnn_2d_vs_1d_validation.csv
-[cnn2-cv-class]: ../results/cnn_2d_validation_per_class.csv
-[cnn2-folds]: ../results/cnn_2d_benchmark_folds.csv
-[cnn2-test]: ../results/cnn_2d_test_summary.csv
-[test1]: ../results/cnn_1d_vs_classical_test.csv
-[test2]: ../results/cnn_2d_vs_1d_test.csv
-[class-ml]: ../results/ml_test_per_class.csv
-[class-1d]: ../results/cnn_1d_test_per_class.csv
-[class-2d]: ../results/cnn_2d_test_per_class.csv
+[ml-cv]: ../results/classical/ml_benchmark_summary.csv
+[ml-cv-class]: ../results/classical/ml_validation_per_class.csv
+[ml-folds]: ../results/classical/ml_benchmark_folds.csv
+[ml-selection]: ../results/classical/ml_model_selection.csv
+[cnn1-cv]: ../results/cnn_1d/cnn_1d_benchmark_summary.csv
+[cnn1-cv-class]: ../results/cnn_1d/cnn_1d_validation_per_class.csv
+[cnn1-folds]: ../results/cnn_1d/cnn_1d_benchmark_folds.csv
+[cnn1-test]: ../results/cnn_1d/cnn_1d_test_summary.csv
+[cnn2-cv]: ../results/comparison/cnn_2d_vs_1d_validation.csv
+[cnn2-cv-class]: ../results/cnn_2d/cnn_2d_validation_per_class.csv
+[cnn2-folds]: ../results/cnn_2d/cnn_2d_benchmark_folds.csv
+[cnn2-test]: ../results/cnn_2d/cnn_2d_test_summary.csv
+[test1]: ../results/comparison/cnn_1d_vs_classical_test.csv
+[test2]: ../results/comparison/cnn_2d_vs_1d_test.csv
+[f2-comparaison]: ../results/comparison/f2_comparison.csv
+[class-ml]: ../results/classical/ml_test_per_class.csv
+[class-1d]: ../results/cnn_1d/cnn_1d_test_per_class.csv
+[class-2d]: ../results/cnn_2d/cnn_2d_test_per_class.csv

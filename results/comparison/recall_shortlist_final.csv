@@ -1,0 +1,2 @@
+Model,Representation,Strategy,Réglage,mean_f1,Recall S,Precision S,Recall F,Precision F,Recall min S/F,Mean F2 S/F,False alerts per 1000 N,Model file
+XGBoost,MiniRocket,Weighted,F1 macro,0.8164531342665254,0.8587494376968061,0.5415602836879433,0.859594383775351,0.4287937743190661,0.8587494376968061,0.7422372629081733,30.770929061279684,models/f1_macro/classical/0ca11aa62cba237be42c9243c68857207b699f87/xgboost__minirocket__weighted.joblib

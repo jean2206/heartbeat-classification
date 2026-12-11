@@ -24,7 +24,9 @@ Les notebooks 04 et 05 utilisent PyTorch avec CUDA. La commande de vérification
 - `notebooks/` contient les six canevas de travail, de l’exploration à la comparaison finale.
 - `references/` rassemble les articles, les fiches de données et la documentation cités dans les notebooks.
 - `scripts/` contient les modules prévus pour le code partagé entre les notebooks.
-- `models/`, `results/` et `visualizations/` accueillent les modèles entraînés, les métriques et les figures.
+- `models/f1_macro/` regroupe les modèles par famille dans `classical/`, `cnn_1d/` et `cnn_2d/`. Le modèle retenu au F2 est dans `models/f2_s_f/`.
+- `results/` reprend les trois dossiers par famille. `results/comparison/` rassemble les comparaisons entre familles et le classement final au F2.
+- `visualizations/` contient les autres figures du projet.
 - `reports/` contient le rapport, ses figures et ses exports LaTeX et PDF.
 
 ## Export LaTeX du rapport
@@ -35,4 +37,4 @@ Avec Pandoc et XeLaTeX, lancer l’export sous PowerShell depuis la racine.
 powershell -ExecutionPolicy Bypass -File reports/latex/export.ps1
 ```
 
-Le rapport est édité dans le fichier Markdown. La commande génère le `.tex` et les fichiers de compilation dans `reports/latex/`, puis publie le PDF dans `reports/pdf/`. L’option `-TexOnly` produit le `.tex` seul. Le nom, la cohorte et la date sont définis dans les paramètres de la page de garde. Les options `-Author` et `-Date` permettent de remplacer les valeurs de l’auteur et de la date pour un export. [Source du rapport](reports/heartbeat_classification.md) · [Paramètres de la page de garde](reports/latex/cover.yaml)
+Le rapport est édité dans le fichier Markdown. La commande génère le `.tex` et les fichiers de compilation dans `reports/latex/`, puis publie le PDF dans `reports/pdf/`. L’option `-TexOnly` produit le `.tex` seul. L’option `-LocalLinks` lie les fichiers locaux du projet pour vérifier un export avant publication. Le nom, la cohorte et la date sont définis dans les paramètres de la page de garde. Les options `-Author` et `-Date` permettent de remplacer les valeurs de l’auteur et de la date pour un export. [Source du rapport](reports/heartbeat_classification.md) · [Paramètres de la page de garde](reports/latex/cover.yaml)

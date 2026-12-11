@@ -1,0 +1,16 @@
+Model,Representation,Strategy,Fold,Parameters,Inner mean F2 S/F,Outer F1 macro
+XGBoost,MiniRocket,Original,1,"{""model__learning_rate"": 0.1, ""model__max_depth"": 5, ""model__n_estimators"": 100}",0.6796969731658309,0.9029840947633412
+XGBoost,MiniRocket,Original,2,"{""model__learning_rate"": 0.1, ""model__max_depth"": 5, ""model__n_estimators"": 100}",0.705692153392633,0.8823933978984646
+XGBoost,MiniRocket,Original,3,"{""model__learning_rate"": 0.1, ""model__max_depth"": 5, ""model__n_estimators"": 100}",0.6772748594626019,0.8985307200812885
+XGBoost,MiniRocket,Original,4,"{""model__learning_rate"": 0.1, ""model__max_depth"": 5, ""model__n_estimators"": 100}",0.7087120173866482,0.8846198472596928
+XGBoost,MiniRocket,Original,5,"{""model__learning_rate"": 0.1, ""model__max_depth"": 5, ""model__n_estimators"": 100}",0.6987734023159614,0.8836374911645162
+XGBoost,MiniRocket,Weighted,1,"{""model__learning_rate"": 0.1, ""model__max_depth"": 5, ""model__n_estimators"": 100}",0.7512812256972541,0.8277049746525205
+XGBoost,MiniRocket,Weighted,2,"{""model__learning_rate"": 0.1, ""model__max_depth"": 5, ""model__n_estimators"": 100}",0.7470999424741193,0.8134611615560201
+XGBoost,MiniRocket,Weighted,3,"{""model__learning_rate"": 0.1, ""model__max_depth"": 5, ""model__n_estimators"": 100}",0.7409200049548289,0.8113814102974131
+XGBoost,MiniRocket,Weighted,4,"{""model__learning_rate"": 0.1, ""model__max_depth"": 5, ""model__n_estimators"": 100}",0.7599033784432123,0.8117419396533121
+XGBoost,MiniRocket,Weighted,5,"{""model__learning_rate"": 0.1, ""model__max_depth"": 5, ""model__n_estimators"": 100}",0.7581383578581962,0.8179761851733616
+Random forest,MiniRocket,uniform,1,"{""model__max_depth"": 20, ""model__min_samples_leaf"": 2}",0.7516804365458509,0.8544702487675359
+Random forest,MiniRocket,uniform,2,"{""model__max_depth"": 20, ""model__min_samples_leaf"": 2}",0.7517273218757274,0.8437206852214544
+Random forest,MiniRocket,uniform,3,"{""model__max_depth"": 20, ""model__min_samples_leaf"": 2}",0.7535593803466076,0.8442055330125002
+Random forest,MiniRocket,uniform,4,"{""model__max_depth"": 20, ""model__min_samples_leaf"": 2}",0.7598702693711141,0.8486520377609134
+Random forest,MiniRocket,uniform,5,"{""model__max_depth"": 20, ""model__min_samples_leaf"": 2}",0.7491066661671179,0.8438146409733077

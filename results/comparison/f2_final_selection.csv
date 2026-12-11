@@ -1,0 +1,2 @@
+Model,Representation,Strategy,mean_f1,Recall S,Precision S,Recall F,Precision F,Recall min S/F,Mean F2 S/F,False alerts per 1000 N,Epochs,Internal tuning F2,Model file,Validation digest
+Residual CNN 1D,Samples,uniform,0.9090512474307058,0.877642825011246,0.7678079496261314,0.859594383775351,0.7278731836195509,0.859594383775351,0.8414006397272638,9.452056684742862,19,0.8420040566269182,models/f2_s_f/cnn_1d_residual_augmented_uniform.pt,d760d84a4c952de2048071436716db63e56233ce9e53521d4e8afa461c154ce0

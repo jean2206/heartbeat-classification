@@ -288,10 +288,18 @@ function Pandoc(document)
     Inlines = rewrite_references(figures, tables),
     Link = function(link)
       local target = link.target
-      if repo ~= "" and revision ~= "" and not target:match("^%a[%w+.-]*:") and target:sub(1, 1) ~= "#" then
+      if not target:match("^%a[%w+.-]*:") and target:sub(1, 1) ~= "#" then
         local path, fragment = target:match("^([^#]*)(.*)$")
-        local route = path:sub(-1) == "/" and "/tree/" or "/blob/"
-        link.target = repo .. route .. revision .. "/" .. repository_path(path) .. fragment
+        if repo ~= "" and revision ~= "" then
+          local route = path:sub(-1) == "/" and "/tree/" or "/blob/"
+          link.target = repo .. route .. revision .. "/" .. repository_path(path) .. fragment
+        elseif path:sub(-1) == "/" then
+          -- Hyperref interprète un dossier relatif comme une destination PDF.
+          return link.content
+        else
+          -- Le PDF et son fichier TeX se trouvent tous deux deux niveaux sous la racine.
+          link.target = "../../" .. repository_path(path) .. fragment
+        end
       end
       return link
     end,
