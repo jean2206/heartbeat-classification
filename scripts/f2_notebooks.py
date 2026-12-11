@@ -170,11 +170,20 @@ def update_notebooks(root, ranking=None, by_fold=None, final=None, *, groups=NOT
             previous = baseline.loc[tuple(best[CONFIGURATION_COLUMNS])]
             folds = pd.read_csv(group_results / f"f2_{group}_folds.csv")
             key = [*CONFIGURATION_COLUMNS, "Fold"]
-            result = (
-                f"**Résultats au F2.** Le meilleur pipeline de ce groupe est **{_label(best)}**. "
-                f"Son F2 moyen de S et F est de **{_format(best[MEAN_F2])}**, son rappel minimal de "
-                f"**{_format(best[MIN_RECALL], 1, True)}** et son taux de fausses alertes de "
-                f"**{_format(best[FALSE_ALERTS], 1)} pour 1 000 N**."
+            if group == "cnn_1d":
+                result = (
+                    f"**{_label(best)}** obtient le meilleur F2 des deux candidats réévalués "
+                    f"(**{_format(best[MEAN_F2])}**), avec des rappels de "
+                    f"**{_format(best['Recall S'], 1, True)}** pour S et de **{_format(best['Recall F'], 1, True)}** pour F."
+                )
+            else:
+                result = (
+                    f"**Résultats au F2.** Le meilleur pipeline de ce groupe est **{_label(best)}**. "
+                    f"Son F2 moyen de S et F est de **{_format(best[MEAN_F2])}**, son rappel minimal de "
+                    f"**{_format(best[MIN_RECALL], 1, True)}** et son taux de fausses alertes de "
+                    f"**{_format(best[FALSE_ALERTS], 1)} pour 1 000 N**."
+                )
+            result += (
                 f" À configuration identique, le réglage initial au F1 macro donnait un F2 de "
                 f"**{_format(previous[MEAN_F2])}**. Le F1 macro externe passe de "
                 f"**{_format(previous['mean_f1'])}** à **{_format(best['mean_f1'])}**, "
@@ -208,15 +217,13 @@ def update_notebooks(root, ranking=None, by_fold=None, final=None, *, groups=NOT
                     "Un budget plus long permettrait de mesurer l’évolution du score au-delà de cette limite."
                 )
             if group == "cnn_1d":
-                by_strategy = group_scores.set_index("Strategy")
-                original, augmented = by_strategy.loc["Original"], by_strategy.loc["uniform"]
-                recall_s = [_format(row["Recall S"], 1, True) for row in (original, augmented)]
-                recall_f = [_format(row["Recall F"], 1, True) for row in (original, augmented)]
-                alerts = [_format(row[FALSE_ALERTS], 1) for row in (original, augmented)]
+                original = group_scores.loc[group_scores["Strategy"].eq("Original")].iloc[0]
+                original_baseline = baseline.loc[tuple(original[CONFIGURATION_COLUMNS])]
                 result += (
-                    f"\n\nÀ architecture identique, l’augmentation fait passer le rappel de S de "
-                    f"**{recall_s[0]}** à **{recall_s[1]}**, et celui de F de **{recall_f[0]}** à **{recall_f[1]}**. "
-                    f"Les fausses alertes passent de **{alerts[0]}** à **{alerts[1]} pour 1 000 N**."
+                    f"\n\nSur données d’origine, le changement de protocole fait passer le F2 de "
+                    f"**{_format(original_baseline[MEAN_F2])}** à **{_format(original[MEAN_F2])}** "
+                    f"et les fausses alertes de **{_format(original_baseline[FALSE_ALERTS], 1)}** "
+                    f"à **{_format(original[FALSE_ALERTS], 1)} pour 1 000 N**."
                 )
         _set_text(cells[f"f2-{group}-interpretation"], result)
         _write_notebook(path, notebook)
