@@ -3,14 +3,16 @@
 from io import BytesIO
 
 import matplotlib.pyplot as plt
+import numpy as np
 import pandas as pd
-from IPython.display import Image
+from IPython.display import Image, Markdown
 from sklearn.metrics import ConfusionMatrixDisplay
 
 from .eda import EDA_PLOT_STYLE
 from .evaluation import class_report, macro_f1, plot_confusion_matrices
+from .fbeta_analysis import fbeta_curves, leading_zones, mean_fbeta
 from .preprocessing import CLASS_CODES
-from .selection import FALSE_ALERTS, MEAN_F2, rare_class_scores
+from .selection import CONFIGURATION_COLUMNS, FALSE_ALERTS, MEAN_F2, rare_class_scores
 
 
 F1_LABEL = "F1(all)"
@@ -155,6 +157,56 @@ def confusion_figure(labels, predictions, *, partition: str, representation: str
     return figure
 
 
+def figure_image(figure):
+    with BytesIO() as data:
+        figure.savefig(data, format="png", dpi=150, bbox_inches="tight")
+        rendered = Image(data=data.getvalue())
+    plt.close(figure)
+    return rendered
+
+
+def fbeta_validation_outputs(scores, labels, predictions, *, architectures):
+    """Comparer les CNN compacts et résiduels sur données d’origine et avec augmentation."""
+    strategies = {"Original": "#2563eb", "uniform": "#0f766e"}
+    selected = scores.loc[scores["Model"].isin(architectures) & scores["Strategy"].isin(strategies)]
+    ordered, fractions = fbeta_curves(selected)
+    edges, leaders = leading_zones(fractions)
+    zones = ordered.loc[leaders, ["Model", "Strategy"]].reset_index(drop=True)
+    zones.insert(0, "De (β)", np.sqrt(edges[:-1]))
+    zones.insert(1, "À (β)", np.sqrt(edges[1:]))
+    indices = ordered.reset_index().set_index(["Model", "Strategy"])["index"]
+    beta_grid = np.linspace(1, 3, 161)
+    curves = mean_fbeta(beta_grid**2, fractions)
+    model_predictions = {}
+    with plt.rc_context(EDA_PLOT_STYLE):
+        figure, axis = plt.subplots(figsize=(8, 4.5), layout="constrained")
+        for model, linestyle in zip(architectures, ("--", "-"), strict=True):
+            for strategy, color in strategies.items():
+                index = indices[model, strategy]
+                key = tuple(ordered.loc[index, CONFIGURATION_COLUMNS])
+                model_predictions[model, strategy] = predictions[key]
+                axis.plot(beta_grid, curves[:, index], color=color, linestyle=linestyle,
+                          label=f"{LABELS.get(model, model)} · {LABELS[strategy]}")
+        for edge in edges[1:-1]:
+            axis.axvline(np.sqrt(edge), color="#94a3b8", linestyle=":", linewidth=1)
+        axis.axvline(2, color="#334155", linestyle=":", linewidth=1)
+        axis.set(xlabel="β", ylabel=FBETA_LABEL, xlim=(1, 3), xticks=[1, 1.5, 2, 2.5, 3])
+        axis.legend(loc="upper center", bbox_to_anchor=(0.5, -0.22), ncols=2)
+        outputs = [result_table(zones), figure_image(figure)]
+        for zone, (low, high) in enumerate(zip(edges[:-1], edges[1:]), start=1):
+            weight = next((value for value in (4, 1) if low < value < high or value == low == 1), (low + high) / 2)
+            score = {1: "F1(S,F)", 4: F2_LABEL}.get(weight, FBETA_LABEL)
+            beta_text = f"{np.sqrt(weight):.3f}".rstrip("0").rstrip(".").replace(".", ",")
+            ranking = ordered.assign(**{score: mean_fbeta(weight, fractions)})
+            ranking = ranking.sort_values([score, FALSE_ALERTS], ascending=[False, True], ignore_index=True)
+            columns = ["Model", "Strategy", score, "Recall S", "Precision S", "Recall F", "Precision F", FALSE_ALERTS]
+            ranking = ranking[columns].set_axis(pd.RangeIndex(1, len(ranking) + 1, name="Rang"))
+            outputs.extend([Markdown(f"**Zone {zone} · Classement pour β = {beta_text}**"), result_table(ranking)])
+        matrices = confusion_figure(labels, model_predictions, partition="Validation externe")
+        outputs.extend([Markdown("#### Matrices de confusion des quatre configurations"), figure_image(matrices)])
+    return outputs
+
+
 def test_comparison_outputs(candidates, labels, predictions):
     """Comparer au test les familles, sur une ligne par critère de sélection."""
     selection = "Critère de sélection"
@@ -187,8 +239,5 @@ def test_comparison_outputs(candidates, labels, predictions):
                 xlabel="Classe prédite", ylabel="Classe réelle",
             )
         figure.colorbar(matrix.im_, ax=axes, fraction=0.035, format=lambda value, _: f"{value:.0%}")
-        with BytesIO() as data:
-            figure.savefig(data, format="png", dpi=150, bbox_inches="tight")
-            rendered = Image(data=data.getvalue())
-        plt.close(figure)
+        rendered = figure_image(figure)
     return result_table(comparison[columns]), rendered

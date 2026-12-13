@@ -30,27 +30,38 @@ CLASSICAL_F2_BEFORE = "F2 (réglage F1 macro)"
 CLASSICAL_F2_AFTER = "F2 (réglage F2)"
 
 
+def f2_comparison_tables(scores, epochs):
+    columns = ["Strategy", "mean_f1", MEAN_F2, "Recall S", "Precision S", "Recall F", "Precision F", FALSE_ALERTS]
+    by_setting = scores.set_index("Réglage").sort_index(kind="stable")
+    epochs_by_fold = epochs.pivot(index="Fold", columns=["Strategy", "Réglage"], values="Epochs")
+    return result_table(by_setting[columns]), result_table(epochs_by_fold.astype(int))
+
+
 def f2_training_figure(history, selected):
     """Montrer les trajectoires des plis internes et les époques sélectionnées."""
     groups = list(history.query("Stage == 'Validation interne'").groupby("Strategy", sort=False))
-    figure, axes = plt.subplots(len(groups), 2, figsize=(10, 3.6 * len(groups)), squeeze=False)
+    show_losses = {"Train loss", "Validation loss"}.issubset(history.columns)
+    figure, axes = plt.subplots(len(groups), 2 if show_losses else 1, figsize=(10, 3.6 * len(groups)), squeeze=False)
     colors = plt.get_cmap("tab10")
     for row, (strategy, traces) in enumerate(groups):
-        losses, f2 = axes[row]
+        f2 = axes[row, -1]
         for fold, trace in traces.groupby("Fold", sort=True):
             trace = trace.sort_values("Epoch")
             color = colors(int(fold) - 1)
-            losses.plot(trace["Epoch"], trace["Train loss"], color=color, linestyle="--", alpha=0.75)
-            losses.plot(trace["Epoch"], trace["Validation loss"], color=color, label=f"Pli {fold}")
-            f2.plot(trace["Epoch"], trace[MEAN_F2], color=color)
+            if show_losses:
+                losses = axes[row, 0]
+                losses.plot(trace["Epoch"], trace["Train loss"], color=color, linestyle="--", alpha=0.75)
+                losses.plot(trace["Epoch"], trace["Validation loss"], color=color, label=f"Pli {fold}")
+            f2.plot(trace["Epoch"], trace[MEAN_F2], color=color, label=f"Pli {fold}")
             epoch = selected.loc[selected["Strategy"].eq(strategy) & selected["Fold"].eq(fold), "Epochs"].iloc[0]
             point = trace.loc[trace["Epoch"].eq(epoch), MEAN_F2].iloc[0]
             f2.scatter(epoch, point, color=color, zorder=3)
         name = LABELS.get(strategy, strategy)
-        losses.set(title=f"{name} · entropie croisée", xlabel="Époque", ylabel="Perte")
         f2.set(title=f"{name} · époque retenue", xlabel="Époque", ylabel=F2_LABEL)
-        losses.legend(ncol=3, fontsize="small")
-        for ax in (losses, f2):
+        if show_losses:
+            axes[row, 0].set(title=f"{name} · entropie croisée", xlabel="Époque", ylabel="Perte")
+        axes[row, 0].legend(ncol=3, fontsize="small")
+        for ax in axes[row]:
             ax.grid(alpha=0.2)
     figure.tight_layout()
     with io.BytesIO() as data:
