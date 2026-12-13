@@ -9,7 +9,7 @@ from IPython.display import Image, Markdown
 from sklearn.metrics import ConfusionMatrixDisplay
 
 from .eda import EDA_PLOT_STYLE
-from .evaluation import class_report, macro_f1, plot_confusion_matrices
+from .evaluation import STRATEGIES, class_report, macro_f1, plot_confusion_matrices
 from .fbeta_analysis import fbeta_curves, leading_zones, mean_fbeta
 from .preprocessing import CLASS_CODES
 from .selection import CONFIGURATION_COLUMNS, FALSE_ALERTS, MEAN_F2, rare_class_scores
@@ -133,6 +133,50 @@ def f1_validation_table(summary: pd.DataFrame, *, with_times: bool = False) -> p
     return result_table(ranked)
 
 
+def f1_history_frame(history):
+    trace = pd.DataFrame(history).rename(columns={
+        "loss": "Train loss", "val_loss": "Validation loss",
+        "f1_macro": "Train F1", "val_f1_macro": "Validation F1",
+    })
+    trace["Epoch"] = np.arange(1, len(trace) + 1)
+    trace["Selected"] = trace.index == trace["Validation F1"].idxmax()
+    return trace[["Epoch", "Train loss", "Validation loss", "Train F1", "Validation F1", "Selected"]]
+
+
+def f1_learning_figure(history, architectures):
+    """Montrer le même pli interne pour les deux architectures et trois stratégies."""
+    with plt.rc_context(EDA_PLOT_STYLE):
+        figure, axes = plt.subplots(
+            2 * len(architectures), len(STRATEGIES), figsize=(11, 9),
+            sharex=True, sharey="row", layout="constrained",
+        )
+        for i, model in enumerate(architectures):
+            loss_axes, score_axes = axes[2 * i:2 * i + 2]
+            loss_axes[0].set_ylabel(f"{LABELS.get(model, model)}\nEntropie croisée")
+            score_axes[0].set_ylabel(F1_LABEL)
+            score_axes[0].set_ylim(0, 1)
+            for j, strategy in enumerate(STRATEGIES):
+                trace = history.loc[history["Model"].eq(model) & history["Strategy"].eq(strategy)]
+                epoch = trace.loc[trace["Selected"], "Epoch"].item()
+                for axis, metric in ((loss_axes[j], "loss"), (score_axes[j], "F1")):
+                    axis.plot(trace["Epoch"], trace[f"Train {metric}"], linestyle="--", label="Entraînement")
+                    axis.plot(trace["Epoch"], trace[f"Validation {metric}"], label="Validation interne")
+                    axis.axvline(epoch, color="#64748b", linestyle=":", linewidth=1)
+        for j, strategy in enumerate(STRATEGIES):
+            axes[0, j].set_title(LABELS[strategy])
+            axes[-1, j].set_xlabel("Époque")
+        axes[-1, 0].set_xticks([1, 5, 10, 15, 20])
+        axes[-1, 0].set_xlim(1, 20)
+        axes[0, 0].legend(fontsize="small")
+        return figure
+
+
+def f1_epoch_table(folds, architectures):
+    ordered = pd.MultiIndex.from_product([architectures, STRATEGIES], names=["Model", "Strategy"])
+    table = folds.pivot(index="Fold", columns=["Model", "Strategy"], values="Epochs").reindex(columns=ordered)
+    return result_table(table.astype(int))
+
+
 def validation_per_class(labels, predictions):
     """Regrouper les métriques par classe des prédictions hors pli de chaque configuration."""
     return pd.concat(
@@ -163,6 +207,18 @@ def figure_image(figure):
         rendered = Image(data=data.getvalue())
     plt.close(figure)
     return rendered
+
+
+def f1_validation_outputs(summary, labels, predictions, classical_summary):
+    reference = classical_summary.loc[[classical_summary["mean_f1"].idxmax()]]
+    columns = ["Model", "Representation", "Strategy", "mean_f1", "std_f1", "mean_accuracy"]
+    with plt.rc_context(EDA_PLOT_STYLE):
+        matrix = figure_image(confusion_figure(labels, predictions, partition="Validation externe"))
+    return (
+        f1_validation_table(summary), Markdown("#### Métriques par classe"),
+        result_table(validation_per_class(labels, predictions)), Markdown("#### Matrices de confusion"), matrix,
+        Markdown("#### Référence classique sur les mêmes plis"), result_table(reference[columns].reset_index(drop=True)),
+    )
 
 
 def fbeta_validation_outputs(scores, labels, predictions, *, architectures):

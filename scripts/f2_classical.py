@@ -107,9 +107,9 @@ def run_f2_classical(
     return BenchmarkResult(pd.DataFrame(rows), predictions), pd.DataFrame(tuning)
 
 
-def fit_final_f2_classical(signals, labels, config, *, xgb_device="cuda"):
+def fit_final_f2_classical(signals, labels, config, *, xgb_device="cuda", n_jobs=CPU_THREADS):
     model, _, strategy = config
-    options = dict(seed=SEED, n_jobs=CPU_THREADS, xgb_device=xgb_device)
+    options = dict(seed=SEED, n_jobs=n_jobs, xgb_device=xgb_device)
     choice, _, _ = _tune(signals, labels, config, inner_splits=INNER_SPLITS, grid=MODEL_GRIDS[model], **options)
     training = _training_data(signals, labels, strategy, SEED)
     return _fit(model, choice, training, **options), choice

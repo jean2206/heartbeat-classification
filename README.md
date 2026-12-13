@@ -21,7 +21,7 @@ Les notebooks 04 et 05 utilisent PyTorch avec CUDA. La commande de vérification
 ## Organisation
 
 - `datasets/` contient les quatre CSV MIT-BIH et PTBDB suivis avec Git LFS.
-- `notebooks/` contient les six canevas de travail, de l’exploration à la comparaison finale.
+- `notebooks/` contient les sept notebooks de travail, de l’exploration à l’interprétabilité des modèles retenus.
 - `references/` rassemble les articles, les fiches de données et la documentation cités dans les notebooks.
 - `scripts/` contient les modules prévus pour le code partagé entre les notebooks.
 - `models/f1_macro/` regroupe les modèles par famille dans `classical/`, `cnn_1d/` et `cnn_2d/`. Le modèle retenu au F2 est dans `models/f2_s_f/`.

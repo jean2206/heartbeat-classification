@@ -10,3 +10,4 @@ threadpoolctl
 psutil
 torch
 PyWavelets>=1.9
+shap>=0.45,<1

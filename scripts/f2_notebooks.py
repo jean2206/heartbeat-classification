@@ -84,13 +84,13 @@ def _set_text(cell, text):
     cell["source"] = text.strip().splitlines(keepends=True)
 
 
-def _render_cell(cell, results):
+def _render_cell(cell, results, **variables):
     captured = []
 
     def capture(*values):
         captured.extend(values)
 
-    scope = {"results_dir": results, "pd": pd, "result_table": result_table, "display": capture}
+    scope = {"results_dir": results, "pd": pd, "result_table": result_table, "display": capture, **variables}
     exec(compile("".join(cell["source"]), cell["id"], "exec"), scope)
     formatter = InteractiveShell.instance().display_formatter
     cell["outputs"] = []

@@ -18,6 +18,7 @@ from .fbeta_analysis import fbeta_curves, mean_fbeta
 from .notebook_display import (
     LABELS, confusion_figure, fbeta_validation_outputs, figure_image, result_table, validation_per_class,
 )
+from .resnet18_f1_alignment import F1_MODELS, WEIGHTED_VALIDATION
 from .resnet18_final import CRITERION, MODEL_SELECTION, PREDICTIONS_NAME as TEST_PREDICTIONS
 from .resnet18_losses import LOSSES
 from .resnet18_study import CRITERIA, MODEL_NAME, SCORES_FILE
@@ -54,6 +55,21 @@ def _ready_checkpoints(path, partitions):
     raise ValueError(f"Les cinq plis doivent être terminés dans {path}.")
 
 
+def _benchmark_metrics(labels, predicted, partitions, identity, epochs):
+    by_fold = []
+    for fold, (epoch, valid) in enumerate(zip(epochs, partitions, strict=True), 1):
+        by_fold.append({
+            **identity, "Fold": fold, "Epochs": epoch,
+            "F1 macro": macro_f1(labels[valid], predicted[valid]),
+            **rare_class_scores(labels[valid], predicted[valid]),
+        })
+    f1 = [row["F1 macro"] for row in by_fold]
+    score = {**identity, "mean_f1": np.mean(f1), "std_f1": np.std(f1, ddof=1),
+             "mean_accuracy": np.mean([np.mean(labels[valid] == predicted[valid]) for valid in partitions]),
+             **rare_class_scores(labels, predicted)}
+    return score, by_fold
+
+
 def _compare(directory):
     labels, initial = _read_archive(directory / "cnn_2d_benchmark_predictions.npz")
     f2_labels, retuned = _read_archive(directory / "f2_cnn_2d_predictions.npz")
@@ -64,7 +80,18 @@ def _compare(directory):
     for fold, valid in enumerate(partitions, 1):
         fold_ids[valid] = fold
 
+    compact_f1 = pd.read_csv(directory / "cnn_2d_benchmark_folds.csv").query("Model == 'CNN 2D'")
+    compact_f1 = compact_f1.sort_values("Fold").set_index("Strategy")["Epochs"]
+    compact_f2 = pd.read_csv(directory / "f2_cnn_2d_folds.csv").sort_values("Fold").set_index("Strategy")["Epochs"]
     scores, by_fold, history, archived = [], [], [], {}
+
+    def collect(model, strategy, criterion, predicted, epochs):
+        identity = {"Model": model, "Representation": "CWT scalogram", "Strategy": strategy, SELECTION: criterion}
+        score, rows = _benchmark_metrics(labels, predicted, partitions, identity, epochs)
+        scores.append(score)
+        by_fold.extend(rows)
+        archived[tuple(identity.values())] = predicted
+
     for strategy, name in STRATEGIES.items():
         folder, checkpoints = _ready_checkpoints(directory / name, partitions)
         history.extend(pd.read_csv(folder / f"reglage-{fold}.csv").assign(Strategy=strategy, Fold=fold)
@@ -77,29 +104,23 @@ def _compare(directory):
             for fold, valid in enumerate(partitions, 1):
                 _, predicted = checkpoints[criterion, fold]
                 resnet_prediction[valid] = predicted
-            comparisons = {MODEL_NAME: resnet_prediction}
+            collect(MODEL_NAME, strategy, criterion, resnet_prediction,
+                    [checkpoints[criterion, fold][0]["Epochs"] for fold in range(1, OUTER_SPLITS + 1)])
             if compact_reference is not None:
-                comparisons[COMPACT] = compact_reference
-            for model, predicted in comparisons.items():
-                identity = {"Model": model, "Representation": "CWT scalogram", "Strategy": strategy, SELECTION: criterion}
-                fold_scores = []
-                fold_accuracies = []
-                for fold, valid in enumerate(partitions, 1):
-                    epoch = checkpoints[criterion, fold][0]["Epochs"] if model == MODEL_NAME else None
-                    f1 = macro_f1(labels[valid], predicted[valid])
-                    accuracy = np.mean(labels[valid] == predicted[valid])
-                    fold_scores.append(f1)
-                    fold_accuracies.append(accuracy)
-                    by_fold.append({
-                        **identity, "Fold": fold, "Epochs": epoch, "F1 macro": f1,
-                        **rare_class_scores(labels[valid], predicted[valid]),
-                    })
-                scores.append({
-                    **identity, "mean_f1": np.mean(fold_scores), "std_f1": np.std(fold_scores, ddof=1),
-                    "mean_accuracy": np.mean(fold_accuracies),
-                    **rare_class_scores(labels, predicted),
-                })
-                archived[tuple(identity.values())] = predicted
+                compact_epochs = compact_f1 if criterion == "F1 macro" else compact_f2
+                collect(COMPACT, strategy, criterion, compact_reference, compact_epochs.loc[strategy])
+
+    weighted_path = directory / WEIGHTED_VALIDATION
+    if weighted_path.is_file():
+        with np.load(weighted_path, allow_pickle=False) as weighted:
+            np.testing.assert_array_equal(weighted["labels"], labels)
+            np.testing.assert_array_equal(weighted["folds"], fold_ids)
+            predicted = weighted["predictions"]
+            if predicted.shape != labels.shape or not np.isin(predicted, np.unique(labels)).all():
+                raise ValueError("Prédictions pondérées du ResNet-18 invalides.")
+            collect(MODEL_NAME, "Weighted", "F1 macro", predicted, weighted["epochs"])
+        collect(COMPACT, "Weighted", "F1 macro", initial["CNN 2D", "CWT scalogram", "Weighted"],
+                compact_f1.loc["Weighted"])
 
     folds = pd.DataFrame(by_fold)
     original = folds.loc[folds["Strategy"].eq("Original")].set_index(["Fold", SELECTION, "Model"])
@@ -140,9 +161,10 @@ def f1_validation_details(directory):
 
 def fbeta_outputs(directory):
     scores = pd.read_csv(directory / SUMMARY)
-    scores = scores.loc[scores[SELECTION].eq("F1 macro")]
+    scores = scores.loc[scores[SELECTION].eq("F1 macro") & scores["Strategy"].isin(STRATEGIES)]
     labels, predictions = _read_archive(directory / PREDICTIONS)
-    benchmark_predictions = {key[:3]: predicted for key, predicted in predictions.items() if key[3] == "F1 macro"}
+    benchmark_predictions = {key[:3]: predicted for key, predicted in predictions.items()
+                             if key[3] == "F1 macro" and key[2] in STRATEGIES}
     return fbeta_validation_outputs(scores, labels, benchmark_predictions, architectures=(COMPACT, MODEL_NAME))
 
 
@@ -380,18 +402,18 @@ def _test_interpretation(results, archive):
             f"**{_format(one[FALSE_ALERTS], 1)}** fausses alertes pour 1 000 N."
         )
 
-    key = (MODEL_NAME, "CWT scalogram", "Original", "F1 macro")
+    test_index = summary.index[summary["Model"].eq(MODEL_NAME) & summary[CRITERION].eq("F1 macro")].item()
+    row = summary.loc[test_index]
+    key = (*row[CONFIGURATION_COLUMNS], "F1 macro")
     training_labels, out_of_fold = _read_archive(results / "cnn_2d" / PREDICTIONS)
     validation_predictions = out_of_fold[key]
     validation_metrics = rare_class_scores(training_labels, validation_predictions)
-    test_index = summary.index[summary["Model"].eq(MODEL_NAME) & summary[CRITERION].eq("F1 macro")].item()
-    row = summary.loc[test_index]
     validation_missed_s = np.mean(validation_predictions[training_labels == 1] == 0)
     test_missed_s = np.mean(predictions[test_index][labels == 1] == 0)
     return "\n\n".join([
         "### 7.1 Lecture des résultats", *comparisons,
         "### 7.2 Rappel de S entre validation et test",
-        f"Pour le ResNet-18 sur données d’origine, le rappel de S passe de "
+        f"Pour **{_configuration_label(row)}**, le rappel de S passe de "
         f"**{_format(validation_metrics['Recall S'], 1, True)} en validation** à **{_format(row['Recall S'], 1, True)} au test**. "
         f"La part des S classés N passe de **{_format(validation_missed_s, 1, True)}** à "
         f"**{_format(test_missed_s, 1, True)}**. La précision de S passe de "
@@ -420,13 +442,15 @@ l’époque qui maximise le F2(S,F) des prédictions internes réunies. Les plaf
 section 5.3. Les scalogrammes des variantes augmentées sont calculés dans la partition d’apprentissage correspondante.
 [Scores par pli en validation](../results/cnn_2d/resnet18_validation_folds.csv) · [Calcul des modèles sauvegardés](../scripts/resnet18_final.py)
 """)
+    f1_strategy = LABELS["Original"]
     if selection.is_file():
         report = pd.read_csv(selection).set_index(CRITERION)
         original_epochs = int(report.at["F1 macro", "Epochs"])
+        f1_strategy = LABELS[report.at["F1 macro", "Strategy"]]
         augmented_epochs = int(report.at["F2", "Epochs"])
         internal = _format(report.at["F2", "Internal tuning F2"])
         _set_text(cells["cnn-2d-models-interpretation"], f"""
-Le ResNet-18 sur données d’origine est réajusté pendant **{original_epochs} époques**. Pour le ResNet-18 augmenté,
+Le ResNet-18 **{f1_strategy}** retenu au F1(all) est réajusté pendant **{original_epochs} époques**. Pour le ResNet-18 augmenté,
 le réglage sur tout l’apprentissage retient **{augmented_epochs} époques**, avec un F2(S,F) interne de **{internal}**.
 [Rapport de sélection des deux fichiers](../results/cnn_2d/{MODEL_SELECTION})
 """)
@@ -458,7 +482,7 @@ else:
 Les six configurations sont choisies en validation et comparées sur les **21 892 mêmes battements** de
 `mitbih_test.csv`. On compare les trois familles pour chacun des critères de sélection.
 
-- **F1(all)** — XGBoost avec MiniRocket, CNN 1D résiduel et ResNet-18, tous trois sur données d’origine.
+- **F1(all)** — XGBoost avec MiniRocket et CNN 1D résiduel sur données d’origine, ainsi que ResNet-18 · {f1_strategy}.
 - **F2(S,F)** — forêt aléatoire avec MiniRocket, CNN 1D résiduel et ResNet-18, tous trois avec augmentation.
   Les deux CNN sont réglés au F2(S,F). La forêt conserve le réglage de son pipeline sauvegardé au F1 macro.
 
@@ -494,6 +518,8 @@ Le rappel de S du ResNet-18 sur données d’origine sera comparé à celui obte
 
 
 def _update_05(root, results, scores):
+    from .cnn_alignment_notebooks import update_2d_cells
+
     path = root / "notebooks/05_CNN_2D.ipynb"
     notebook = json.loads(path.read_bytes())
     cells = {cell["id"]: cell for cell in notebook["cells"]}
@@ -534,11 +560,14 @@ from scripts.resnet18_report import FOLDS, LOSSES, MODEL_NAME, SUMMARY, TUNING, 
 archive_dir = results_dir / "cnn_2d"
 scores = pd.read_csv(archive_dir / SUMMARY)
 folds = pd.read_csv(archive_dir / FOLDS)
-display(*f2_comparison_tables(scores.loc[scores["Model"].eq(MODEL_NAME)], folds.loc[folds["Model"].eq(MODEL_NAME)]))
+strategies = ("Original", "uniform")
+comparison = scores.loc[scores["Model"].eq(MODEL_NAME) & scores["Strategy"].isin(strategies)]
+epochs = folds.loc[folds["Model"].eq(MODEL_NAME) & folds["Strategy"].isin(strategies)]
+display(*f2_comparison_tables(comparison, epochs))
 
 loss_file = archive_dir / LOSSES
 history = pd.read_csv(loss_file if loss_file.is_file() else archive_dir / TUNING)
-display(validation_figure(history, folds))
+display(validation_figure(history, epochs))
 """)
     reading_id = "resnet18-lecture-figures"
     reading = cells.get(reading_id)
@@ -568,6 +597,7 @@ des résultats de validation externe archivés.
 [Pertes et F2(S,F) par époque](../results/cnn_2d/{LOSSES})
 """)
     _set_text(cells["resnet18-interpretation"], _text_for_resnet(scores, losses))
+    best_f1 = scores.loc[scores[SELECTION].eq("F1 macro")].sort_values("mean_f1", ascending=False).iloc[0]
     test_summary = (
         "La section 7 compare les deux références ResNet-18 aux modèles classiques et 1D sur le même test."
         if (results / "comparison" / TEST_PREDICTIONS).is_file() else
@@ -576,7 +606,7 @@ des résultats de validation externe archivés.
     _set_text(cells["synthese"], f"""
 ## 8. Bilan et suite du projet
 
-Le ResNet-18 sur données d’origine arrive en tête au F1 macro dans le benchmark réglé selon ce critère.
+Le modèle **{_configuration_label(best_f1)}** arrive en tête au F1(all) dans le benchmark réglé selon ce critère.
 À réglage commun au F1 macro, le ResNet-18 augmenté prend la tête en section 5.2 à partir de β ≈ 1,870.
 Le réglage ciblé de la section 5.3 porte son F2(S,F) à 0,865, le meilleur score 2D dans l’étude.
 Le [notebook 06](06_Final_Comparison.ipynb) départage les candidats des trois familles en validation au F3(S,F).
@@ -584,6 +614,7 @@ Le [notebook 06](06_Final_Comparison.ipynb) départage les candidats des trois f
 {test_summary}
 La séparation des patients reste indéterminée dans l’export MIT-BIH.
 """)
+    update_2d_cells(cells, results, scores)
     for cell_id in ("cnn-2d-strategies-run", "resnet18-results", "cnn-2d-rechargement", "test-final"):
         _render_cell(cells[cell_id], results)
     for cell_id in ("courbes-entrainement", "cnn-2d-strategies-results", "analyse-sensibilite-fbeta-2d"):
@@ -596,6 +627,8 @@ La séparation des patients reste indéterminée dans l’export MIT-BIH.
 
 
 def update_selection_notebook(root, scores=None):
+    from .cnn_alignment_notebooks import update_final_cells
+
     results = root / "results"
     path = root / "notebooks/06_Final_Comparison.ipynb"
     notebook = json.loads(path.read_bytes())
@@ -729,14 +762,20 @@ avec **{_format(second[FALSE_ALERTS], 1)} fausses alertes pour 1 000 N**.
         final = report.loc[report[CONFIGURATION_COLUMNS].eq(best[CONFIGURATION_COLUMNS].to_dict()).all(axis=1)].iloc[0]
         candidates, labels, predictions = load_test_predictions(final_test)
         candidate = candidates.index[candidates[CONFIGURATION_COLUMNS].eq(best[CONFIGURATION_COLUMNS].to_dict()).all(axis=1)].item()
-        test_f2 = rare_class_scores(labels, predictions[candidate])[MEAN_F2]
+        test = rare_class_scores(labels, predictions[candidate])
+        f1_reference = candidates.index[
+            candidates[CRITERION].eq("F1 macro") & candidates["Model"].eq(MODEL_NAME)
+        ].item()
+        test_f1 = macro_f1(labels, predictions[f1_reference])
         _set_text(cells["f2-modele-retenu"], f"""
 ## 5. Pipeline sauvegardé et évaluation au test
 
 Le **{_label(best)}**, retenu au F3(S,F) en validation, a été réajusté sur tout `mitbih_train.csv`
-pendant **{int(final['Epochs'])} époques** selon le réglage interne au F2(S,F). Il obtient un **F2(S,F) de {_format(test_f2)}**
-sur les 21 892 battements de `mitbih_test.csv`. Le [notebook 05](05_CNN_2D.ipynb#7-comparaison-au-test-avec-les-modèles-classiques-et-les-cnn-1d)
-compare les deux ResNet-18 sauvegardés aux références classiques et 1D sur ce test commun.
+pendant **{int(final['Epochs'])} époques** selon le réglage interne au F2(S,F). Sur les 21 892 battements de test,
+il obtient un **F2(S,F) de {_format(test[MEAN_F2])}**, rappelle **{_format(test['Recall S'], 1, True)}** des S et
+**{_format(test['Recall F'], 1, True)}** des F et produit **{_format(test[FALSE_ALERTS], 1)}** fausses alertes pour 1 000 N.
+La référence **{_configuration_label(candidates.loc[f1_reference])}**, retenue au F1(all), atteint **{_format(test_f1)}** à ce score.
+[Comparaison des trois familles au test](05_CNN_2D.ipynb#7-comparaison-au-test-avec-les-modèles-classiques-et-les-cnn-1d)
 [Modèles sauvegardés et réglage interne](../results/cnn_2d/{MODEL_SELECTION}) · [Prédictions de test](../results/comparison/{TEST_PREDICTIONS})
 """)
     else:
@@ -761,10 +800,13 @@ devraient être définis avec les utilisateurs pour une mise en œuvre clinique.
 """)
     _render_cell(cells["f2-comparaison-results"], results)
     _render_cell(table, results)
+    update_final_cells(notebook, cells, results)
     _write_notebook(path, notebook)
 
 
 def publish(root):
+    from .cnn_alignment_notebooks import update_1d, update_f1_test_reference
+
     results = root / "results"
     directory = results / "cnn_2d"
     scores, folds, tuning, labels, fold_ids, predictions = _compare(directory)
@@ -775,6 +817,9 @@ def publish(root):
         directory / PREDICTIONS, configurations=np.asarray(list(predictions)),
         labels=labels, folds=fold_ids, predictions=np.stack(list(predictions.values())).astype(np.int8),
     )
+    if (directory / F1_MODELS).is_file():
+        update_f1_test_reference(root, scores)
+        update_1d(root)
     _update_05(root, results, scores)
     update_selection_notebook(root, scores)
     print(selection_ranking(results, scores).head(5).to_string(index=False), flush=True)
