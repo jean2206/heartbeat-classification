@@ -1,0 +1,24 @@
+# Soutenance Streamlit
+
+Parcours de 20 minutes fondé sur les notebooks 01 à 06, puis 10 minutes de questions. Les onze onglets suivent le [discours](speech.md).
+
+## Lancement local
+
+Depuis la racine du dépôt, après l’[installation du projet](../README.md#installation) :
+
+~~~powershell
+.\.venv\Scripts\python.exe -m pip install -r streamlit/requirements.txt
+.\.venv\Scripts\python.exe -m streamlit run streamlit/app.py --server.address 127.0.0.1
+~~~
+
+Ouvrir l’adresse affichée par Streamlit. Les données, les archives et les modèles sont lus dans le dépôt. Exécuter `git lfs pull` depuis sa racine si les fichiers lourds sont encore des pointeurs. Une fois les dépendances installées et les fichiers présents, les calculs présentés peuvent être consultés localement. Les liens vers les notebooks ouvrent GitHub.
+
+## Répétition
+
+- Dans **Données**, comparer les deux échelles et sélectionner un exemple F.
+- Dans **Augmentation**, déplacer le curseur pour modifier la longueur cible du même donneur.
+- Dans les trois onglets de modélisation, suivre les étapes F1(all), reclassement F2(S,F) et réglage ciblé.
+- Dans **Sélection**, déplacer β et revenir à 3 pour lire le classement retenu en validation.
+- Dans **Test**, examiner une matrice. Passer à **Démo**, garder la ligne 20223 et relancer la prédiction du ResNet-18 augmenté. Le premier rejeu charge les poids. Les suivants réutilisent le modèle en mémoire. Les prédictions archivées restent affichées pour commenter le cas pendant le calcul.
+
+Le prototype classe un battement déjà segmenté du test MIT-BIH. Le rejeu utilise les modèles sauvegardés sur CPU et les transformations du projet. Les valeurs du classement et des matrices proviennent des prédictions archivées du test commun.

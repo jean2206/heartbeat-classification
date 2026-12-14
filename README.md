@@ -25,9 +25,10 @@ Les notebooks 04 et 05 utilisent PyTorch avec CUDA. La commande de vérification
 - `references/` rassemble les articles, les fiches de données et la documentation cités dans les notebooks.
 - `scripts/` contient les modules prévus pour le code partagé entre les notebooks.
 - `models/f1_macro/` regroupe les modèles par famille dans `classical/`, `cnn_1d/` et `cnn_2d/`. Le modèle retenu au F2 est dans `models/f2_s_f/`.
-- `results/` reprend les trois dossiers par famille. `results/comparison/` rassemble les comparaisons entre familles et le classement final au F2.
+- `results/` reprend les trois dossiers par famille. `results/comparison/` rassemble les comparaisons entre familles et les prédictions des cinq finalistes au F3(S,F).
 - `visualizations/` contient les autres figures du projet.
 - `reports/` contient le rapport, ses figures et ses exports LaTeX et PDF.
+- `streamlit/` contient l’application et le discours de soutenance. [Installation et répétition](streamlit/README.md)
 
 ## Export LaTeX du rapport
 
