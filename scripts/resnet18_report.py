@@ -11,12 +11,14 @@ from sklearn.model_selection import StratifiedKFold
 
 from .cnn_1d_test_comparison import load_test_predictions
 from .eda import EDA_PLOT_STYLE
-from .evaluation import _load_checkpoint, class_report, macro_f1
+from .evaluation import _load_checkpoint, macro_f1
 from .f2_notebooks import _format, _label, _render_cell, _set_text, _write_notebook, f2_training_figure
 from .f2_protocol import OUTER_SPLITS, SEED
+from .f3_test_comparison import PREDICTIONS_NAME as FINALISTS_TEST
 from .fbeta_analysis import fbeta_curves, mean_fbeta
 from .notebook_display import (
-    LABELS, confusion_figure, fbeta_validation_outputs, figure_image, result_table, test_scores, validation_per_class,
+    LABELS, confusion_figure, fbeta_validation_outputs, figure_image, ordered_confusion_panels, result_table,
+    test_scores, validation_per_class,
 )
 from .resnet18_f1_alignment import F1_MODELS, WEIGHTED_VALIDATION
 from .resnet18_final import CRITERION, MODEL_SELECTION, PREDICTIONS_NAME as TEST_PREDICTIONS
@@ -141,6 +143,7 @@ def validation_figure(trace, folds):
 
 METRIC_COLUMNS = ["mean_f1", MEAN_F2, "Recall S", "Precision S", "Recall F", "Precision F", FALSE_ALERTS]
 MEAN_F3 = "F3 moyen sur S et F"
+FINAL_RANKING_COLUMNS = [*CONFIGURATION_COLUMNS, MEAN_F3, "F1 macro", *METRIC_COLUMNS[1:]]
 
 
 def _configuration_label(row):
@@ -183,6 +186,28 @@ def selection_ranking(results, scores=None):
     return ranked.sort_values([MEAN_F3, FALSE_ALERTS], ascending=[False, True], ignore_index=True)
 
 
+def final_test_ranking(results):
+    """Reclasser au F3(S,F) les cinq candidats figés en validation."""
+    candidates, labels, predictions = load_test_predictions(results / "comparison" / FINALISTS_TEST)
+    expected = selection_ranking(results).head(5)[CONFIGURATION_COLUMNS]
+    pd.testing.assert_frame_equal(candidates[CONFIGURATION_COLUMNS], expected, check_dtype=False)
+    validation_rank = "Rang en validation"
+    scores = test_scores(candidates, labels, predictions).assign(**{validation_rank: candidates.index + 1})
+    ranked, fractions = fbeta_curves(scores)
+    ranked[MEAN_F3] = mean_fbeta(9, fractions)
+    ranked = ranked.sort_values([MEAN_F3, FALSE_ALERTS], ascending=[False, True], ignore_index=True)
+    ranked.index = pd.RangeIndex(1, len(ranked) + 1, name="Rang")
+    return ranked, labels, predictions[ranked[validation_rank].to_numpy() - 1]
+
+
+def final_test_outputs(results):
+    ranking, labels, predictions = final_test_ranking(results)
+    titles = [f"{rank}. {LABELS.get(model, model)}\n{LABELS[strategy]}"
+              for rank, model, strategy in ranking[["Model", "Strategy"]].itertuples()]
+    matrices = ordered_confusion_panels(labels, predictions, titles, columns=3, heading="Test commun")
+    return result_table(ranking[[*FINAL_RANKING_COLUMNS, "Rang en validation"]]), matrices
+
+
 def _validation_predictions(results, configuration):
     for group in ("classical", "cnn_1d", "cnn_2d"):
         labels, predictions = _read_archive(results / group / f"f2_{group}_predictions.npz")
@@ -190,19 +215,6 @@ def _validation_predictions(results, configuration):
             return labels, predictions[configuration]
     labels, predictions = _read_archive(results / "cnn_2d" / PREDICTIONS)
     return labels, predictions[(*configuration, "F2")]
-
-
-def f2_validation_details(results, configuration):
-    """Retrouver les scores par pli et par classe d’un candidat réglé au F2."""
-    if configuration[0] == MODEL_NAME:
-        folds = pd.read_csv(results / "cnn_2d" / FOLDS)
-        folds = folds.loc[folds[SELECTION].eq("F2")]
-    else:
-        folds = pd.read_csv(results / "comparison/f2_outer_scores.csv")
-    mask = folds[CONFIGURATION_COLUMNS].eq(dict(zip(CONFIGURATION_COLUMNS, configuration, strict=True))).all(axis=1)
-    columns = ["Fold", "F1 macro", MEAN_F2, "Recall S", "Recall F", FALSE_ALERTS]
-    labels, predicted = _validation_predictions(results, configuration)
-    return folds.loc[mask, columns].set_index("Fold"), class_report(labels, predicted)
 
 
 def _classified_as_n(results, configuration):
@@ -382,26 +394,44 @@ display(Markdown(
 """)
 
 
-def _cross_family_test_reading(summary):
-    comparisons = []
-    for criterion, name, metric in (("F1 macro", "F1(all)", "F1 macro"), ("F2", "F2(S,F)", MEAN_F2)):
-        classical, one, resnet = (row for _, row in summary.loc[summary[CRITERION].eq(criterion)].iterrows())
-        comparisons.append(
-            f"**Références au {name}.** Le ResNet-18 obtient **{_format(resnet[metric])}**, contre "
-            f"**{_format(one[metric])}** pour le CNN 1D résiduel et **{_format(classical[metric])}** pour "
-            f"{LABELS.get(classical['Model'], classical['Model'])} avec MiniRocket. Face au CNN 1D, le rappel de S "
-            f"est de **{_format(resnet['Recall S'], 1, True)} contre {_format(one['Recall S'], 1, True)}** "
-            f"et celui de F de **{_format(resnet['Recall F'], 1, True)} contre {_format(one['Recall F'], 1, True)}**. "
-            f"Les deux réseaux produisent respectivement **{_format(resnet[FALSE_ALERTS], 1)}** et "
-            f"**{_format(one[FALSE_ALERTS], 1)}** fausses alertes pour 1 000 N."
+def _final_test_reading(results, validation):
+    ranking, labels, predictions = final_test_ranking(results)
+    validation_best = validation.iloc[0]
+    leader = ranking.loc[1]
+    selected_rank = ranking.index[ranking["Rang en validation"].eq(1)].item()
+    selected = ranking.loc[selected_rank]
+    rival = ranking.loc[2] if selected_rank == 1 else leader
+    missed = [np.count_nonzero((labels == code) & (predictions[selected_rank - 1] == 0)) for code in (1, 3)]
+    outcome = (
+        f"**{_label(selected)}** garde la première place et passe de **{_format(validation_best[MEAN_F3])}** "
+        f"en validation à **{_format(selected[MEAN_F3])}** au test."
+        if selected_rank == 1 else
+        f"**{_label(leader)}** prend la première place au test avec **{_format(leader[MEAN_F3])}**. "
+        f"**{_label(selected)}**, retenu en validation avec **{_format(validation_best[MEAN_F3])}**, "
+        f"occupe le **rang {selected_rank}** au test avec **{_format(selected[MEAN_F3])}**."
+    )
+    rank_loss = ranking.index.to_series() - ranking["Rang en validation"]
+    rank_changes = ""
+    if rank_loss.max() > 0:
+        falling = ranking.loc[rank_loss.idxmax()]
+        previous = validation.iloc[falling["Rang en validation"] - 1]
+        rank_changes = (
+            f"\n**{_label(falling)}** passe du rang **{falling['Rang en validation']}** en validation au rang "
+            f"**{falling.name}** au test. Son F3(S,F) passe de **{_format(previous[MEAN_F3])}** à "
+            f"**{_format(falling[MEAN_F3])}**, avec un rappel de F qui passe de "
+            f"**{_format(previous['Recall F'], 1, True)}** à **{_format(falling['Recall F'], 1, True)}**.\n"
         )
-        if criterion == "F2":
-            comparisons.append(
-                f"La forêt aléatoire augmentée rappelle **{_format(classical['Recall F'], 1, True)}** des F "
-                f"et produit **{_format(classical[FALSE_ALERTS], 1)}** fausses alertes pour 1 000 N. "
-                "Les matrices permettent de retrouver les confusions entre F, N et V."
-            )
-    return "\n\n".join(comparisons)
+    return f"""
+{outcome}
+
+Le modèle retenu rappelle **{_format(selected['Recall S'], 1, True)}** des S et
+**{_format(selected['Recall F'], 1, True)}** des F. Il classe **{missed[0]} S** et **{missed[1]} F**
+comme N et déclenche **{_format(selected[FALSE_ALERTS], 1)} fausses alertes pour 1 000 N**.
+**{_label(rival)}** atteint **{_format(rival[MEAN_F3])}** au F3(S,F), avec des rappels de
+**{_format(rival['Recall S'], 1, True)}** pour S et **{_format(rival['Recall F'], 1, True)}** pour F
+et **{_format(rival[FALSE_ALERTS], 1)} fausses alertes pour 1 000 N**.
+{rank_changes}
+"""
 
 
 def _align_final_sections(cells, results):
@@ -587,12 +617,14 @@ Le [notebook 06](06_Final_Comparison.ipynb) présente le classement commun aux t
 
 def update_selection_notebook(root, scores=None):
     from .cnn_alignment_notebooks import update_final_cells
+    from .comparison_confusions import F1_VALIDATION, prepare_f1_validation_archive
 
     results = root / "results"
     path = root / "notebooks/06_Final_Comparison.ipynb"
     notebook = json.loads(path.read_bytes())
     cells = {cell["id"]: cell for cell in notebook["cells"]}
     ranking = selection_ranking(results, scores)
+    prepare_f1_validation_archive(results)
     best = ranking.iloc[0]
     config = tuple(best[CONFIGURATION_COLUMNS])
     best_f2 = ranking.loc[ranking[MEAN_F2].idxmax()]
@@ -601,34 +633,42 @@ def update_selection_notebook(root, scores=None):
     second = ranking.iloc[1]
     second_s, second_f = _classified_as_n(results, tuple(second[CONFIGURATION_COLUMNS]))
     completed = ranking["Model"].eq(MODEL_NAME).any()
-    scope = (
-        f"Les {len(ranking)} configurations comprennent les six références du protocole initial et les deux "
-        "variantes du ResNet-18 réglées au F2 moyen sur S et F, sur données d’origine et avec augmentation."
-        if completed else
-        "Les six configurations du protocole initial ont terminé leur validation. Le choix reste provisoire "
-        "jusqu’à l’intégration des deux variantes du ResNet-18."
+    resnet_scope = (
+        "| ResNet-18 | Données d’origine et augmentation |\n" if completed else ""
     )
     _set_text(cells["titre"], """
 # Comparaison finale des modèles MIT-BIH
 
 Les [modèles classiques](03_Machine_Learning.ipynb), les [CNN 1D](04_CNN_1D.ipynb) et les
-[CNN 2D](05_CNN_2D.ipynb) sont évalués sur les mêmes plis MIT-BIH. Le projet part du **F1 macro**
-pour comparer les cinq classes, utilise le **F2 moyen sur S et F** pour orienter le réglage, puis retient le
-**F3 moyen sur S et F** pour départager en validation les modèles issus de ce réglage.
+[CNN 2D](05_CNN_2D.ipynb) sont évalués sur les mêmes plis MIT-BIH. Ce notebook rassemble les résultats
+de validation qui motivent le choix final, puis compare les cinq finalistes sur le test commun.
 """)
     _set_text(cells["protocole-comparaison-f2"], r"""
 ## 1. Protocole commun
 
-| Comparaison initiale | Configurations |
+1. **Réglage initial au F1(all).** On choisit les hyperparamètres des modèles classiques ou le nombre d’époques des CNN en validation interne, puis on entraîne les modèles avec le réglage retenu.
+2. **Classement au F1(all).** On compare les scores des cinq classes sur les plis externes.
+3. **Diagnostic sur S et F.** On examine les rappels par classe pour repérer les omissions que le score global peut masquer.
+4. **Reclassement au F2(S,F).** On recalcule le score sur les prédictions du benchmark initial.
+5. **Réentraînement après réglage ciblé au F2(S,F).** On sélectionne à nouveau les hyperparamètres ou les époques et on réajuste les candidats sur la partie apprentissage de chaque pli externe.
+6. **Classement au F2(S,F) des modèles réentraînés.** On compare leurs nouvelles prédictions hors pli et l’effet du changement de protocole.
+7. **Reclassement final au F3(S,F).** On utilise les mêmes prédictions pour donner davantage de poids au rappel et retenir le premier de la validation. Le test compare ensuite les cinq premiers du classement.
+
+Le tableau recense le sous-ensemble réévalué pour le classement final.
+
+| Famille ou architecture | Configurations réévaluées au F2(S,F) |
 | --- | --- |
-| Trois familles sur données d’origine | XGBoost avec MiniRocket, CNN 1D résiduel, CNN 2D compact sur scalogrammes |
-| Variantes présélectionnées | XGBoost avec MiniRocket et pondération, CNN 1D résiduel augmenté, forêt aléatoire avec MiniRocket et augmentation |
+| Modèles classiques avec MiniRocket | XGBoost sur données d’origine et avec pondération, forêt aléatoire avec augmentation |
+| CNN 1D résiduel | Données d’origine et augmentation |
+| CNN 2D compact | Données d’origine, évaluées lors du protocole initial |
+""" + resnet_scope + r"""
 
 Les **cinq plis externes**, les **trois plis internes** et la graine **42** sont communs. Le réglage ciblé
 maximise le **F2 moyen sur S et F** des prédictions internes réunies pour sélectionner les hyperparamètres
 classiques ou le nombre d’époques des CNN. L’entraînement des CNN minimise l’entropie croisée.
-Les scores comparatifs sont calculés sur la validation externe. Le F1 macro est la moyenne des cinq plis.
-Les scores par classe sont calculés sur les prédictions hors pli réunies. La moyenne des deux classes vaut
+Le F1(all) de validation est la moyenne des scores des cinq plis externes. Le Fβ pour chaque classe,
+le rappel, la précision et la charge d’alertes reposent sur les prédictions hors pli réunies. La moyenne
+des deux classes vaut
 
 $$
 F_{\beta}(S,F)=\frac{F_\beta(S)+F_\beta(F)}{2}.
@@ -636,50 +676,76 @@ $$
 
 Dans les tableaux et figures, **F1(all)** désigne le F1 macro sur N, S, V, F et Q.
 **F2(S,F)** désigne la moyenne sur S et F pour le réglage ciblé et **F3(S,F)** la moyenne pour le classement final.
-Les six premières références ont été présélectionnées à partir des benchmarks de validation.
-[Protocole initial](../results/comparison/f2_protocol.json) ·
+Les matrices de confusion de validation sont normalisées par classe réelle et suivent l’ordre des lignes
+des tableaux associés. La diagonale indique le rappel de chaque classe.
+[Réglage des modèles classiques](03_Machine_Learning.ipynb#54-réglage-ciblé-au-f2-moyen-sur-s-et-f) ·
+[Réglage des CNN 1D](04_CNN_1D.ipynb#53-réglage-ciblé-au-f2-moyen-sur-s-et-f) ·
+[Réglage du ResNet-18](05_CNN_2D.ipynb#53-réglage-ciblé-au-f2-moyen-sur-s-et-f) ·
+[Protocole initial à six configurations](../results/comparison/f2_protocol.json) ·
 [Définition du Fβ](03_Machine_Learning.ipynb#53-classement-orienté-vers-les-classes-s-et-f)
-""")
+""" + f"[Prédictions de validation des références classiques et 1D au F1(all)](../results/comparison/{F1_VALIDATION})")
     _set_text(cells["f2-comparaison-protocole"], """
-## 3. Comparaison au F2 moyen sur S et F
+## 3. Réentraînement et classement au F2(S,F)
 
-Le premier tableau compare les candidats sur données d’origine. Le second présente les cinq premiers
-au F2(S,F), toutes stratégies confondues. Les deux tableaux suivants détaillent les résultats du premier,
-par pli puis par classe. Les fausses alertes comptent les battements N prédits S ou F pour 1 000 N.
-[Références initiales](../results/comparison/f2_comparison.csv) · [Validation du ResNet-18](../results/cnn_2d/resnet18_validation_summary.csv)
+On règle les hyperparamètres ou le nombre d’époques au F2(S,F) en validation interne, puis on
+réentraîne chaque candidat. Le tableau classe les cinq premiers selon leur F2(S,F) en validation
+externe et rappelle leur score avec le réglage initial au F1(all). Les matrices suivent ce classement.
+
+Les trois candidats classiques retrouvent les mêmes hyperparamètres et les mêmes scores sur les
+cinq plis. Avec augmentation, le F2(S,F) passe de **0,829 à 0,841** pour le CNN 1D résiduel et
+de **0,781 à 0,865** pour le ResNet-18. La section 4 recalcule le classement au F3(S,F) à partir des
+prédictions obtenues après ce réglage ciblé.
 """)
     _set_text(cells["f2-comparaison-results"], """
-from scripts.resnet18_report import METRIC_COLUMNS, f2_validation_details, selection_ranking
+from scripts.cnn_alignment_notebooks import initial_candidate_ranking
+from scripts.comparison_confusions import validation_ranking_figure
+from scripts.resnet18_report import selection_ranking
 from scripts.selection import CONFIGURATION_COLUMNS, FALSE_ALERTS, MEAN_F2
 
-ranking = selection_ranking(results_dir).sort_values([MEAN_F2, FALSE_ALERTS], ascending=[False, True])
-columns = [*CONFIGURATION_COLUMNS, *METRIC_COLUMNS]
-display(result_table(ranking.loc[ranking["Strategy"].eq("Original"), columns].reset_index(drop=True)))
-display(result_table(ranking[columns].head(5).reset_index(drop=True)))
-configuration = tuple(ranking.iloc[0][CONFIGURATION_COLUMNS])
-folds, per_class = f2_validation_details(results_dir, configuration)
-display(result_table(folds), result_table(per_class))
+initial_f2 = "F2 (réglage F1 macro)"
+initial = initial_candidate_ranking(results_dir)[[*CONFIGURATION_COLUMNS, MEAN_F2]]
+initial = initial.rename(columns={MEAN_F2: initial_f2})
+top5 = selection_ranking(results_dir).sort_values([MEAN_F2, FALSE_ALERTS], ascending=[False, True]).head(5)
+top5 = top5.merge(initial, on=CONFIGURATION_COLUMNS, validate="one_to_one")
+top5.index = pd.RangeIndex(1, len(top5) + 1, name="Rang")
+columns = [*CONFIGURATION_COLUMNS, MEAN_F2, initial_f2, "Recall S", "Recall F", FALSE_ALERTS]
+display(result_table(top5[columns]), validation_ranking_figure(results_dir, top5, tuning="F2"))
 """)
 
     explanation = {"cell_type": "markdown", "id": "f3-selection-protocol", "metadata": {}}
+    recap = {"cell_type": "markdown", "id": "f3-classement-recapitulatif", "metadata": {}}
     table = {"cell_type": "code", "id": "f3-selection-results", "metadata": {},
              "execution_count": None, "outputs": []}
-    _set_text(explanation, f"""
+    _set_text(explanation, """
 ## 4. Sélection au F3 moyen sur S et F
 
-{scope} [Étude du ResNet-18](05_CNN_2D.ipynb#53-réglage-ciblé-au-f2-moyen-sur-s-et-f)
+L’usage envisagé est une **aide au repérage d’anomalies cardiaques sur l’ECG**. Une anomalie qui passe
+inaperçue peut retarder le diagnostic et la prise en charge. La relecture du tracé ou un examen de
+confirmation peut écarter une fausse alerte, avec un coût pour le patient et l’équipe soignante.
+[Principes généraux du dépistage, UK National Screening Committee](https://www.gov.uk/guidance/principles-of-population-screening/principles-of-screening#benefits-and-risks-of-screening)
 
-Le tableau affiche les cinq premiers au **F3(S,F)** et leur **F2(S,F)**. Le reclassement réutilise les prédictions hors pli de la section 3.
+Pour la sélection finale, **β = 3** donne à un faux négatif un poids de **9 pour 1** dans le dénominateur,
+contre **4 pour 1** au F2(S,F). Le F3(S,F) réutilise les prédictions hors pli des modèles réajustés en
+section 3. La validation détermine le modèle retenu et les cinq configurations comparées au test en section 5.
+
+L’étude compte les omissions et les fausses alertes à l’échelle du battement. Une analyse par patient
+serait nécessaire pour mesurer la charge d’alertes et les anomalies manquées en pratique.
+""")
+    _set_text(recap, f"""
+### 4.2 Tableau récapitulatif du classement final
+
+Le tableau classe les cinq premiers des {len(ranking)} candidats selon le **F3(S,F) en validation externe**.
+Le F1(all), le F2(S,F), les rappels, les précisions et les fausses alertes décrivent le compromis de chaque
+configuration après réglage au F2(S,F). Les matrices utilisent les mêmes prédictions hors pli et suivent
+l’ordre du tableau. La section 5 reprend ces cinq configurations et les mêmes métriques sur le test commun.
 """)
     _set_text(table, """
-from scripts.resnet18_report import MEAN_F3, selection_ranking
-from scripts.selection import MEAN_F2
+from scripts.comparison_confusions import validation_ranking_figure
+from scripts.resnet18_report import FINAL_RANKING_COLUMNS, selection_ranking
 
-top5 = selection_ranking(results_dir).head(5).copy()
-score_index = top5.columns.get_loc(MEAN_F2) + 1
-top5.insert(score_index, MEAN_F3, top5.pop(MEAN_F3))
+top5 = selection_ranking(results_dir).head(5).rename(columns={"mean_f1": "F1 macro"})
 top5.index = pd.RangeIndex(1, len(top5) + 1, name="Rang")
-display(result_table(top5))
+display(result_table(top5[FINAL_RANKING_COLUMNS]), validation_ranking_figure(results_dir, top5, tuning="F2"))
 """)
     interpretation = {"cell_type": "markdown", "id": "f3-selection-interpretation", "metadata": {}}
     stability = (
@@ -687,6 +753,22 @@ display(result_table(top5))
         if config == tuple(best_f2[CONFIGURATION_COLUMNS]) else
         f"Au F2 moyen sur S et F, **{_label(best_f2)}** arrive en tête avec **{_format(best_f2[MEAN_F2])}**."
     )
+    classics = ranking.loc[ranking["Representation"].eq("MiniRocket")]
+    classical_f3 = classics.iloc[0]
+    classical_f2 = classics.loc[classics[MEAN_F2].idxmax()]
+    classical_tradeoff = ""
+    if tuple(classical_f3[CONFIGURATION_COLUMNS]) != tuple(classical_f2[CONFIGURATION_COLUMNS]):
+        classical_tradeoff = (
+            f"\n\nParmi les candidats classiques réévalués, **{_label(classical_f3)}** passe en tête au F3(S,F) "
+            f"avec **{_format(classical_f3[MEAN_F3])}**. **{_label(classical_f2)}** reste en tête au F2(S,F) "
+            f"avec **{_format(classical_f2[MEAN_F2])}**. Le premier produit "
+            f"**{_format(classical_f3[FALSE_ALERTS], 1)}** fausses alertes pour 1 000 N et le second "
+            f"**{_format(classical_f2[FALSE_ALERTS], 1)}**."
+        )
+    omissions = ""
+    if missed_s[0] < second_s[0] and missed_f[0] > second_f[0]:
+        omissions = (f" Le modèle retenu classe N **{second_s[0] - missed_s[0]} S de moins** "
+                     f"et **{missed_f[0] - second_f[0]} F de plus**.")
     _set_text(interpretation, f"""
 **{_label(best)}** arrive en tête avec un **F3 moyen sur S et F de {_format(best[MEAN_F3])}** et un **F2 moyen sur S et F de {_format(best[MEAN_F2])}**.
 {stability}
@@ -694,59 +776,25 @@ display(result_table(top5))
 Ce modèle reconnaît **{_format(best['Recall S'], 1, True)}** des S et **{_format(best['Recall F'], 1, True)}** des F.
 Il classe N **{missed_s[0]} S sur {support_s}** et **{missed_f[0]} F sur {support_f}**,
 avec **{_format(best[FALSE_ALERTS], 1)} fausses alertes pour 1 000 N**.
-Le deuxième, **{_label(second)}**, classe N **{second_s[0]} S** et **{second_f[0]} F**,
-avec **{_format(second[FALSE_ALERTS], 1)} fausses alertes pour 1 000 N**.
+Le deuxième, **{_label(second)}**, obtient **{_format(second[MEAN_F3])}** au F3(S,F), classe N **{second_s[0]} S**
+et **{second_f[0]} F** et produit **{_format(second[FALSE_ALERTS], 1)} fausses alertes pour 1 000 N**.{omissions}{classical_tradeoff}
 """)
-    regenerated_ids = {explanation["id"], table["id"], interpretation["id"],
+    regenerated_ids = {explanation["id"], recap["id"], table["id"], interpretation["id"],
                        "resnet18-extension-protocol", "resnet18-extension-results"}
     notebook["cells"] = [
         cell for cell in notebook["cells"] if cell["id"] not in regenerated_ids
     ]
     index = notebook["cells"].index(cells["f2-modele-retenu"])
-    notebook["cells"][index:index] = [explanation, table, interpretation]
-    final_report = results / "cnn_2d" / MODEL_SELECTION
-    final_test = results / "comparison" / TEST_PREDICTIONS
-    saved = pd.read_csv(results / "comparison/f2_final_selection.csv").iloc[0]
-    saved_setting = (
-        f"Sur l’apprentissage complet, le réglage au F2 moyen sur S et F a retenu **{int(saved['Epochs'])} époques**."
-        if pd.notna(saved.get("Epochs")) else "Le rapport présente les hyperparamètres choisis au F2 moyen sur S et F."
-    )
-    relation = (
-        "Ce fichier correspond à la configuration en tête du classement au F3 moyen sur S et F."
-        if config == tuple(saved[CONFIGURATION_COLUMNS]) else
-        f"**{_label(best)}**, premier au F3(S,F), est évalué ici sur les cinq plis de validation."
-    )
-    if config[0] == MODEL_NAME and final_report.is_file() and final_test.is_file():
-        report = pd.read_csv(final_report)
-        final = report.loc[report[CONFIGURATION_COLUMNS].eq(best[CONFIGURATION_COLUMNS].to_dict()).all(axis=1)].iloc[0]
-        candidates, labels, predictions = load_test_predictions(final_test)
-        candidate = candidates.index[candidates[CONFIGURATION_COLUMNS].eq(best[CONFIGURATION_COLUMNS].to_dict()).all(axis=1)].item()
-        test = rare_class_scores(labels, predictions[candidate])
-        f1_reference = candidates.index[
-            candidates[CRITERION].eq("F1 macro") & candidates["Model"].eq(MODEL_NAME)
-        ].item()
-        test_f1 = macro_f1(labels, predictions[f1_reference])
-        _set_text(cells["f2-modele-retenu"], f"""
-## 5. Pipeline sauvegardé et évaluation au test
+    notebook["cells"][index:index] = [explanation, recap, table, interpretation]
+    final_test = results / "comparison" / FINALISTS_TEST
+    _set_text(cells["f2-modele-retenu"], f"""
+## 5. Comparaison finale sur le test commun
 
-Le **{_label(best)}**, retenu au F3(S,F) en validation, a été réajusté sur tout `mitbih_train.csv`
-pendant **{int(final['Epochs'])} époques** selon le réglage interne au F2(S,F). Sur les 21 892 battements de test,
-il obtient un **F2(S,F) de {_format(test[MEAN_F2])}**, rappelle **{_format(test['Recall S'], 1, True)}** des S et
-**{_format(test['Recall F'], 1, True)}** des F et produit **{_format(test[FALSE_ALERTS], 1)}** fausses alertes pour 1 000 N.
-La référence **{_configuration_label(candidates.loc[f1_reference])}**, retenue au F1(all), atteint **{_format(test_f1)}** à ce score.
-[Modèles sauvegardés et réglage interne](../results/cnn_2d/{MODEL_SELECTION}) · [Prédictions de test](../results/comparison/{TEST_PREDICTIONS})
-""")
-    else:
-        _set_text(cells["f2-modele-retenu"], f"""
-## 5. Pipeline sauvegardé et évaluation au test
-
-Le protocole initial a réajusté puis sauvegardé **{_label(saved)}** sur tout `mitbih_train.csv`.
-{saved_setting} {relation}
-[Pipeline sauvegardé et réglage interne](../results/comparison/f2_final_selection.csv)
-
-Les notebooks [04](04_CNN_1D.ipynb#7-évaluation-au-test-des-cnn-1d) et
-[05](05_CNN_2D.ipynb#7-évaluation-au-test-des-cnn-2d) présentent les résultats
-de test des configurations qu’ils identifient. Le classement au F3 moyen sur S et F repose sur la validation.
+La section 4.2 a fixé les cinq configurations à évaluer et retenu **{_label(best)}** au F3(S,F).
+Chaque finaliste est réajusté sur l’ensemble de `mitbih_train.csv` avec les hyperparamètres ou le nombre
+d’époques choisis par le réglage interne au F2(S,F) sur ces données d’apprentissage.
+Le classement au test mesure la performance des cinq finalistes sur des battements tenus à l’écart de
+l’entraînement et du réglage. Le choix du modèle reste celui de la validation.
 """)
     test_ids = {"test-trois-familles", "test-trois-familles-resultats", "test-trois-familles-lecture"}
     notebook["cells"] = [cell for cell in notebook["cells"] if cell["id"] not in test_ids]
@@ -755,31 +803,28 @@ de test des configurations qu’ils identifient. Le classement au F3 moyen sur S
         outputs = {"cell_type": "code", "id": "test-trois-familles-resultats", "metadata": {},
                    "execution_count": None, "outputs": []}
         reading = {"cell_type": "markdown", "id": "test-trois-familles-lecture", "metadata": {}}
-        _set_text(description, """
+        _, labels, _ = load_test_predictions(final_test)
+        test_size = f"{len(labels):,}".replace(",", " ")
+        _set_text(description, f"""
 ### 5.1 Comparaison des trois familles au test
 
-Les six configurations sont choisies en validation et évaluées sur les mêmes battements de
-`mitbih_test.csv`. Pour chaque famille, le tableau donne les deux scores au test de la référence
-retenue au F1(all) et de celle retenue au F2(S,F). Les deux CNN de la seconde ligne des matrices sont
-réglés au F2(S,F). La forêt aléatoire conserve le pipeline sauvegardé au F1(all), avec les mêmes
-hyperparamètres que ceux retrouvés au réglage au F2(S,F) dans le notebook 03.
-
-Chaque colonne de la figure correspond à une famille et chaque ligne à un critère de sélection.
-Les matrices sont normalisées par classe réelle. Les fausses alertes comptent les N prédits S ou F
-pour 1 000 N.
+Le tableau reprend les cinq finalistes et les métriques de la section 4.2, calculées sur les mêmes
+**{test_size} battements** de `mitbih_test.csv`. Les lignes sont ordonnées par **F3(S,F) au test**.
+La dernière colonne donne leur rang en validation. Les matrices sont normalisées par classe réelle et
+suivent l’ordre du classement au test. Les fausses alertes comptent les N prédits S ou F pour 1 000 N.
+[Prédictions des cinq finalistes au test](../results/comparison/{FINALISTS_TEST})
 """)
         _set_text(outputs, """
-from scripts.cnn_1d_test_comparison import load_test_predictions
-from scripts.notebook_display import test_comparison_outputs
-from scripts.resnet18_final import PREDICTIONS_NAME
+from scripts.resnet18_report import final_test_outputs
 
-candidates, labels, predictions = load_test_predictions(results_dir / "comparison" / PREDICTIONS_NAME)
-display(*test_comparison_outputs(candidates, labels, predictions))
+display(*final_test_outputs(results_dir))
 """)
-        _set_text(reading, _cross_family_test_reading(test_scores(*load_test_predictions(final_test))))
+        _set_text(reading, _final_test_reading(results, ranking))
         _render_cell(outputs, results)
         index = notebook["cells"].index(cells["limites-comparaison"])
         notebook["cells"][index:index] = [description, outputs, reading]
+    else:
+        cells["f2-modele-retenu"]["source"].extend(["\n", "\n", "Les prédictions des cinq finalistes au test restent à archiver."])
     _set_text(cells["limites-comparaison"], """
 ## 6. Généralisation à de nouveaux patients
 
@@ -787,6 +832,12 @@ Les plis de l’expérience sont construits à l’échelle des **battements**. 
 enregistrements sources permettraient de définir des partitions disjointes par patient et d’évaluer
 la généralisation à de nouveaux patients. Le poids des faux négatifs et la charge d’alertes acceptable
 devraient être définis avec les utilisateurs pour une mise en œuvre clinique.
+
+Le [notebook 07](07_Interpretability.ipynb) examine les décisions sur des battements de test communs.
+Les notebooks 04 et 05 décrivent aussi l’utilisation des représentations apprises via `encode` pour
+étudier ultérieurement la tâche binaire de PTB, dont les étiquettes sont normal et anormal.
+[Perspective du CNN 1D](04_CNN_1D.ipynb#8-bilan-et-suite-du-projet) ·
+[Perspective du ResNet-18](05_CNN_2D.ipynb#8-bilan-et-suite-du-projet)
 """)
     _render_cell(cells["f2-comparaison-results"], results)
     _render_cell(table, results)

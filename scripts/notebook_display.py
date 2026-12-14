@@ -269,6 +269,30 @@ def test_scores(candidates, labels, predictions):
     return candidates.reset_index(drop=True).join(metrics)
 
 
+def ordered_confusion_panels(labels, predictions, titles, *, columns, heading=None):
+    """Disposer les matrices normalisées dans l’ordre des lignes d’un tableau."""
+    count = len(titles)
+    rows = (count + columns - 1) // columns
+    with plt.rc_context(EDA_PLOT_STYLE):
+        figure, axes = plt.subplots(
+            rows, columns, figsize=(2.4 + 3.1 * columns, 3.4 * rows), squeeze=False, layout="constrained",
+        )
+        panels = axes.ravel()[:count]
+        for axis, title, predicted in zip(panels, titles, predictions, strict=True):
+            matrix = ConfusionMatrixDisplay.from_predictions(
+                labels, predicted, labels=list(CLASS_CODES), display_labels=list(CLASS_CODES.values()),
+                normalize="true", values_format=".0%", colorbar=False,
+                cmap="Blues", im_kw={"vmin": 0, "vmax": 1}, ax=axis,
+            )
+            axis.set(title=title, xlabel="Classe prédite", ylabel="Classe réelle")
+        for axis in axes.ravel()[count:]:
+            axis.set_visible(False)
+        figure.colorbar(matrix.im_, ax=list(panels), fraction=0.035, format=lambda value, _: f"{value:.0%}")
+        if heading:
+            figure.suptitle(heading)
+        return figure_image(figure)
+
+
 def test_comparison_outputs(candidates, labels, predictions):
     """Afficher les métriques et les matrices de confusion des configurations retenues."""
     selection = "Critère de sélection"
@@ -279,24 +303,7 @@ def test_comparison_outputs(candidates, labels, predictions):
     comparison = test_scores(candidates, labels, predictions).set_index(selection)
     criteria = candidates[selection].nunique()
     families = len(candidates) // criteria
-    rows, columns_count = (1, criteria) if families == 1 else (criteria, families)
-    with plt.rc_context(EDA_PLOT_STYLE):
-        figure, axes = plt.subplots(
-            rows, columns_count, figsize=(2.4 + 3.1 * columns_count, 3.4 * rows),
-            squeeze=False, layout="constrained",
-        )
-        for axis, candidate, predicted in zip(axes.flat, candidates.to_dict("records"), predictions, strict=True):
-            matrix = ConfusionMatrixDisplay.from_predictions(
-                labels, predicted, labels=list(CLASS_CODES), display_labels=list(CLASS_CODES.values()),
-                normalize="true", values_format=".0%", colorbar=False,
-                cmap="Blues", im_kw={"vmin": 0, "vmax": 1}, ax=axis,
-            )
-            name = LABELS.get(candidate["Model"], candidate["Model"])
-            criterion = LABELS.get(candidate[selection], candidate[selection])
-            axis.set(
-                title=f"{criterion} · {name}",
-                xlabel="Classe prédite", ylabel="Classe réelle",
-            )
-        figure.colorbar(matrix.im_, ax=axes, fraction=0.035, format=lambda value, _: f"{value:.0%}")
-        rendered = figure_image(figure)
+    titles = [f"{LABELS.get(criterion, criterion)} · {LABELS.get(model, model)}"
+              for criterion, model in candidates[[selection, "Model"]].itertuples(index=False, name=None)]
+    rendered = ordered_confusion_panels(labels, predictions, titles, columns=criteria if families == 1 else families)
     return result_table(comparison[columns]), rendered

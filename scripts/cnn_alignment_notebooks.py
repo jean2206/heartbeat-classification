@@ -2,17 +2,19 @@
 
 import json
 
+import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from sklearn.model_selection import StratifiedKFold
 
 from .cnn import CNN_ARCHITECTURES
 from .cnn_1d_test_comparison import PREDICTIONS_NAME as TEST_1D, load_test_predictions
+from .eda import EDA_PLOT_STYLE
 from .evaluation import STRATEGIES, BenchmarkResult, _load_checkpoint, macro_f1
 from .f2_notebooks import _format, _label, _render_cell, _set_text, _write_notebook
 from .f2_protocol import OUTER_SPLITS, SEED
-from .fbeta_analysis import fbeta_curves, leading_zones
-from .notebook_display import LABELS, f1_history_frame, test_scores
+from .fbeta_analysis import fbeta_curves, leading_zones, mean_fbeta
+from .notebook_display import FBETA_LABEL, LABELS, f1_history_frame, figure_image, test_scores
 from .resnet18_f1_alignment import F1_CURVES, F1_MODELS
 from .resnet18_final import CRITERION, MODEL_SELECTION, REFERENCES
 from .resnet18_study import MODEL_NAME as RESNET
@@ -477,62 +479,74 @@ for model_file in references["Model file"]:
 """)
 
 
-def cnn_f1_comparison(results):
-    one = pd.read_csv(results / "cnn_1d/cnn_1d_validation_selection.csv")
-    two = pd.read_csv(results / "cnn_2d/resnet18_validation_summary.csv").query("Réglage == 'F1 macro'")
-    families = {"Compact CNN 1D": "Compact", "Residual CNN 1D": "Résiduel",
-                COMPACT: "Compact", RESNET: "Résiduel"}
-    keys = ["Architecture", "Strategy"]
-    columns = ["mean_f1", MEAN_F2]
-    paired = one.assign(Architecture=one["Model"].map(families))[[*keys, *columns]].merge(
-        two.assign(Architecture=two["Model"].map(families))[[*keys, *columns]], on=keys, suffixes=(" 1D", " 2D"),
-        validate="one_to_one",
-    )
-    order = pd.MultiIndex.from_product([("Compact", "Résiduel"), STRATEGIES], names=keys)
-    paired = paired.set_index(keys).reindex(order)
-    view = paired[["mean_f1 1D", "mean_f1 2D", f"{MEAN_F2} 1D", f"{MEAN_F2} 2D"]].rename(columns={
-        "mean_f1 1D": "F1(all) 1D", "mean_f1 2D": "F1(all) 2D", f"{MEAN_F2} 1D": "F2(S,F) 1D",
-        f"{MEAN_F2} 2D": "F2(S,F) 2D",
-    })
-    return view.reset_index()
-
-
-def f1_family_references(results):
+def f1_benchmark_ranking(results):
+    """Classer ensemble les configurations du benchmark initial."""
+    one = pd.read_csv(results / "cnn_1d/cnn_1d_benchmark_summary.csv").query("Model == 'Residual CNN 1D'")
     benchmarks = {
         "Classique": pd.read_csv(results / "classical/ml_benchmark_summary.csv"),
-        "CNN 1D": pd.read_csv(results / "cnn_1d/cnn_1d_benchmark_summary.csv").assign(Representation="Samples"),
+        "CNN 1D": one.assign(Representation="Samples"),
         "CNN 2D": pd.read_csv(results / "cnn_2d/resnet18_validation_summary.csv").query("Réglage == 'F1 macro'"),
     }
-    columns = [*CONFIGURATION_COLUMNS, "mean_f1", "std_f1", "mean_accuracy", "Recall S", "Recall F"]
-    rows = [scores.loc[scores["mean_f1"].idxmax(), columns].to_dict() for scores in benchmarks.values()]
-    return pd.DataFrame(rows, index=pd.Index(benchmarks, name="Famille"))
+    columns = ["Famille", *CONFIGURATION_COLUMNS, "mean_f1", "std_f1", "mean_accuracy", "Recall S", "Recall F"]
+    scores = pd.concat([frame.assign(Famille=family) for family, frame in benchmarks.items()], ignore_index=True)
+    return scores[columns].sort_values("mean_f1", ascending=False, kind="stable", ignore_index=True)
 
 
-def beta_leaders(results):
-    from .resnet18_report import selection_ranking
-
+def _initial_scores_for_candidates(results, targeted):
     directory = results / "cnn_2d"
-    targeted = selection_ranking(results)
     baseline_paths = (
         results / "classical/ml_validation_selection.csv", results / "cnn_1d/cnn_1d_validation_selection.csv",
         directory / "cnn_2d_validation_selection.csv",
     )
-    extra = pd.read_csv(directory / "resnet18_validation_summary.csv").query("Model == @RESNET and Réglage == 'F1 macro'")
-    baseline = pd.concat([*(pd.read_csv(path) for path in baseline_paths), extra], ignore_index=True)
+    frames = [pd.read_csv(path) for path in baseline_paths]
+    if targeted["Model"].isin(MODELS_2D).any():
+        frames.append(pd.read_csv(directory / "resnet18_validation_summary.csv").query("Réglage == 'F1 macro'"))
+    baseline = pd.concat(frames, ignore_index=True)
     paired = targeted[CONFIGURATION_COLUMNS].merge(baseline, on=CONFIGURATION_COLUMNS, validate="one_to_one")
     if len(paired) != len(targeted):
         raise ValueError("Il manque une référence au F1(all) pour un des candidats au réglage ciblé.")
+    return paired
 
-    zones = {}
+
+def initial_candidate_ranking(results):
+    """Reclasser au F2(S,F) les prédictions du benchmark réglé au F1(all)."""
+    from .resnet18_report import selection_ranking
+
+    initial = _initial_scores_for_candidates(results, selection_ranking(results))
+    return initial.sort_values([MEAN_F2, FALSE_ALERTS], ascending=[False, True], ignore_index=True)
+
+
+def beta_leaders(results):
+    """Identifier les premiers des cinq finalistes après réglage au F2(S,F)."""
+    from .resnet18_report import selection_ranking
+
+    ordered, curves = fbeta_curves(selection_ranking(results).head(5))
+    edges, leaders = leading_zones(curves)
     columns = [*CONFIGURATION_COLUMNS, "Recall S", "Recall F", FALSE_ALERTS]
-    for tuning, scores in (("F1 macro", paired), ("F2", targeted)):
-        ordered, curves = fbeta_curves(scores)
-        edges, leaders = leading_zones(curves)
-        zone = ordered.loc[leaders, columns].reset_index(drop=True)
-        zone.insert(0, "De (β)", np.sqrt(edges[:-1]))
-        zone.insert(1, "À (β)", np.sqrt(edges[1:]))
-        zones[tuning] = zone
-    return pd.concat(zones, names=["Réglage"]).droplevel(-1)
+    zones = ordered.loc[leaders, columns].reset_index(drop=True)
+    zones.insert(0, "De (β)", np.sqrt(edges[:-1]))
+    zones.insert(1, "À (β)", np.sqrt(edges[1:]))
+    return zones
+
+
+def top5_beta_figure(results):
+    """Tracer la sensibilité des cinq finalistes au F3 après réglage au F2(S,F)."""
+    from .resnet18_report import selection_ranking
+
+    final = selection_ranking(results).head(5)
+    ordered, fractions = fbeta_curves(final)
+    beta = np.linspace(1, 3, 161)
+    curves = dict(zip(ordered[CONFIGURATION_COLUMNS].itertuples(index=False, name=None),
+                      mean_fbeta(beta**2, fractions).T, strict=True))
+    with plt.rc_context(EDA_PLOT_STYLE):
+        figure, axis = plt.subplots(figsize=(9.4, 4.8), layout="constrained")
+        for _, row in final.iterrows():
+            key = tuple(row[CONFIGURATION_COLUMNS])
+            axis.plot(beta, curves[key], label=_label(row))
+        axis.axvline(2, color="#64748b", linestyle=":", linewidth=1)
+        axis.set(xlabel="β", ylabel=FBETA_LABEL, xlim=(1, 3), xticks=[1, 1.5, 2, 2.5, 3])
+        axis.legend(loc="upper left", bbox_to_anchor=(0, -0.21), ncols=2, fontsize=9, frameon=False)
+        return figure_image(figure)
 
 
 def update_final_cells(notebook, cells, results):
@@ -540,20 +554,20 @@ def update_final_cells(notebook, cells, results):
     if not (directory / F1_MODELS).is_file():
         return
     baseline = pd.read_csv(directory / "resnet18_validation_summary.csv").query("Réglage == 'F1 macro'")
-    one = pd.read_csv(results / "cnn_1d/cnn_1d_validation_selection.csv").sort_values("mean_f1", ascending=False).iloc[0]
+    ranking = f1_benchmark_ranking(results)
+    references = ranking.drop_duplicates("Famille").set_index("Famille")
+    classical, one, winner = (references.loc[family] for family in ("Classique", "CNN 1D", "CNN 2D"))
     weighted = baseline.loc[baseline["Model"].eq(RESNET) & baseline["Strategy"].eq("Weighted")].iloc[0]
-    winner = baseline.sort_values("mean_f1", ascending=False).iloc[0]
     summary_id, table_id = "synthese-benchmark-cnn", "synthese-benchmark-cnn-tableau"
     summary = {"cell_type": "markdown", "id": summary_id, "metadata": {}}
     table = {"cell_type": "code", "id": table_id, "metadata": {}, "execution_count": None, "outputs": []}
     _set_text(summary, f"""
-### 1.1 Comparaison en validation au F1(all)
+### 1.1 Classement en validation au F1(all)
 
-Les notebooks 04 et 05 croisent chacun deux architectures et trois stratégies sur les mêmes plis externes.
-Le premier tableau présente la meilleure configuration de chacune des trois familles au F1(all).
-Le second apparie les CNN compacts et les CNN résiduels par stratégie. Ses deux scores proviennent
-des configurations réglées au F1(all). La validation au F2(S,F) après réglage ciblé est présentée en
-section 3. La comparaison porte sur les pipelines complets, de la représentation à la prédiction.
+Le tableau présente les cinq meilleures configurations au F1(all) parmi les {len(ranking)} comparées sur
+les mêmes plis externes. Le classement réunit les 36 configurations classiques, les CNN 2D et les
+configurations du CNN 1D résiduel. Les matrices de confusion suivent l’ordre du classement.
+La section 3 présente la validation après réglage au F2(S,F).
 
 Le **ResNet-18 pondéré** obtient un F1(all) de **{_format(weighted['mean_f1'])}** et un F2(S,F) de
 **{_format(weighted[MEAN_F2])}**. Il rappelle **{_format(weighted['Recall S'], 1, True)}** des S et
@@ -561,39 +575,93 @@ Le **ResNet-18 pondéré** obtient un F1(all) de **{_format(weighted['mean_f1'])
 pour S et **{_format(weighted['Precision F'], 1, True)}** pour F, avec **{_format(weighted[FALSE_ALERTS], 1)}**
 fausses alertes pour 1 000 N.
 
-Au F1(all), **{_label(one)}** arrive en tête du benchmark 1D avec **{_format(one['mean_f1'])}**,
-et **{_label(winner)}** du benchmark 2D avec **{_format(winner['mean_f1'])}**. [Comparaison 1D](04_CNN_1D.ipynb#51-comparaison-globale-au-f1-macro) ·
-[Comparaison 2D](05_CNN_2D.ipynb#51-comparaison-globale-au-f1-macro)
+La meilleure configuration de chaque famille utilise les données d’origine. Le **{LABELS[one['Model']]}** arrive en tête
+avec **{_format(one['mean_f1'])}**, devant le **{winner['Model']}** (**{_format(winner['mean_f1'])}**) et
+**{classical['Model']} avec {classical['Representation']}** (**{_format(classical['mean_f1'])}**).
+[Modèles classiques](03_Machine_Learning.ipynb#52-comparaison-globale-au-f1-macro) ·
+[CNN 1D](04_CNN_1D.ipynb#51-comparaison-globale-au-f1-macro) ·
+[CNN 2D](05_CNN_2D.ipynb#51-comparaison-globale-au-f1-macro)
 """)
     _set_text(table, """
-from scripts.cnn_alignment_notebooks import cnn_f1_comparison, f1_family_references
+from scripts.cnn_alignment_notebooks import f1_benchmark_ranking
+from scripts.comparison_confusions import validation_ranking_figure
 
-display(result_table(f1_family_references(results_dir)))
-display(result_table(cnn_f1_comparison(results_dir)))
+top5 = f1_benchmark_ranking(results_dir).head(5).copy()
+top5.index = pd.RangeIndex(1, len(top5) + 1, name="Rang")
+display(result_table(top5), validation_ranking_figure(results_dir, top5, tuning="F1 macro"))
 """)
     notebook["cells"] = [cell for cell in notebook["cells"] if cell["id"] not in {summary_id, table_id}]
     at = notebook["cells"].index(cells["justification-beta-f2"])
     notebook["cells"][at:at] = [summary, table]
     _render_cell(table, results)
 
-    _set_text(cells["sensibilite-beta-finalistes"], """
-from scripts.cnn_alignment_notebooks import beta_leaders
+    _set_text(cells["justification-beta-f2"], f"""
+## 2. Détection des classes S et F et reclassement au F2(S,F)
 
-display(result_table(beta_leaders(results_dir)))
+Le F1(all) accorde le même poids aux cinq classes. Des résultats élevés sur N, V et Q peuvent compenser
+des rappels plus faibles sur S et F. Parmi les modèles en tête au F1(all), XGBoost avec MiniRocket
+rappelle **{_format(classical['Recall S'], 1, True)}** des S et **{_format(classical['Recall F'], 1, True)}** des F.
+Le meilleur CNN 1D rappelle **{_format(one['Recall S'], 1, True)}** des S et **{_format(one['Recall F'], 1, True)}** des F.
+Le meilleur CNN 2D rappelle **{_format(winner['Recall S'], 1, True)}** des S et **{_format(winner['Recall F'], 1, True)}** des F.
+
+Le **F2(S,F)** fait la moyenne des deux scores calculés pour S et F. Dans le dénominateur de chaque
+score, un faux négatif pèse quatre fois un faux positif. Le rappel, la précision et les fausses alertes
+pour 1 000 N restent visibles pour apprécier le compromis.
+[Définition du Fβ et choix de β](03_Machine_Learning.ipynb#53-classement-orienté-vers-les-classes-s-et-f)
+""")
+    initial = initial_candidate_ranking(results)
+    leader = initial.iloc[0]
+    initial_heading = {"cell_type": "markdown", "id": "reclassement-initial-f2", "metadata": {}}
+    initial_table = {"cell_type": "code", "id": "reclassement-initial-f2-resultats", "metadata": {},
+                     "execution_count": None, "outputs": []}
+    _set_text(initial_heading, f"""
+### 2.1 Reclassement des modèles réglés au F1(all)
+
+On calcule le F2(S,F) sur les prédictions hors pli déjà produites au premier réglage. Le tableau
+présente les cinq premiers parmi les {len(initial)} candidats de la section 1. **{_label(leader)}** arrive en tête
+avec **{_format(leader[MEAN_F2])}**. C’est le point de départ pour mesurer l’effet du réentraînement de la section 3.
+Les matrices reprennent ce classement et les prédictions du benchmark initial.
+""")
+    _set_text(initial_table, """
+from scripts.cnn_alignment_notebooks import initial_candidate_ranking
+from scripts.comparison_confusions import validation_ranking_figure
+from scripts.resnet18_report import METRIC_COLUMNS
+from scripts.selection import CONFIGURATION_COLUMNS, MEAN_F2
+
+columns = [*CONFIGURATION_COLUMNS, MEAN_F2, *(column for column in METRIC_COLUMNS if column != MEAN_F2)]
+top5 = initial_candidate_ranking(results_dir)[columns].head(5)
+top5.index = pd.RangeIndex(1, len(top5) + 1, name="Rang")
+display(result_table(top5), validation_ranking_figure(results_dir, top5, tuning="F1 macro"))
+""")
+    before_ids = {initial_heading["id"], initial_table["id"]}
+    notebook["cells"] = [cell for cell in notebook["cells"] if cell["id"] not in before_ids]
+    at = notebook["cells"].index(cells["f2-comparaison-protocole"])
+    notebook["cells"][at:at] = [initial_heading, initial_table]
+    _render_cell(initial_table, results)
+
+    sensitivity = {"cell_type": "markdown", "id": "sensibilite-beta-introduction", "metadata": {}}
+    _set_text(sensitivity, """
+### 4.1 Sensibilité du classement à β
+
+Le graphique montre le Fβ(S,F) des cinq finalistes de la section 4.2 après réglage au F2(S,F), pour
+β de 1 à 3. À β = 1, l’ordonnée correspond au F1(S,F). Le classement à β = 3 et les matrices de
+confusion figurent en section 4.2.
+""")
+    _set_text(cells["sensibilite-beta-finalistes"], """
+from scripts.cnn_alignment_notebooks import top5_beta_figure
+
+display(top5_beta_figure(results_dir))
 """)
     leaders = beta_leaders(results)
-    paragraphs = []
-    for tuning, label in (("F1 macro", "F1(all)"), ("F2", "F2(S,F)")):
-        zones = leaders.loc[[tuning]]
-        first, last = zones.iloc[0], zones.iloc[-1]
-        if len(zones) == 1:
-            reading = f"**{_label(first)}** occupe la première place pour toutes les valeurs de β étudiées, de 1 à 3."
-        else:
-            reading = (f"À β = 1, **{_label(first)}** occupe la première place. À β = 3, **{_label(last)}** est en tête. "
-                       f"Sa zone commence à β ≈ **{_format(last['De (β)'])}**.")
-        paragraphs.append(f"**Réglage au {label}.** {reading}")
-    _set_text(cells["lecture-beta-finalistes"], "\n\n".join([
-        "L’analyse porte sur les huit configurations présélectionnées. Chaque ligne indique le modèle en tête "
-        "sur un intervalle de β, à partir de ses prédictions de validation externe.", *paragraphs,
-    ]))
+    first, last = leaders.iloc[0], leaders.iloc[-1]
+    if len(leaders) == 1:
+        reading = f"**{_label(first)}** occupe la première place pour toutes les valeurs de β étudiées, de 1 à 3."
+    else:
+        reading = (f"À β = 1, **{_label(first)}** occupe la première place. À β = 3, **{_label(last)}** est en tête. "
+                   f"Sa zone commence à β ≈ **{_format(last['De (β)'])}**.")
+    _set_text(cells["lecture-beta-finalistes"], reading)
     _render_cell(cells["sensibilite-beta-finalistes"], results)
+    sensitivity_ids = {sensitivity["id"], "sensibilite-beta-finalistes", "lecture-beta-finalistes"}
+    notebook["cells"] = [cell for cell in notebook["cells"] if cell["id"] not in sensitivity_ids]
+    at = next(i for i, cell in enumerate(notebook["cells"]) if cell["id"] == "f3-classement-recapitulatif")
+    notebook["cells"][at:at] = [sensitivity, cells["sensibilite-beta-finalistes"], cells["lecture-beta-finalistes"]]
