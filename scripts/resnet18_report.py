@@ -594,12 +594,8 @@ configurations du benchmark au F1(all).
 **Portée des résultats.** Les scores portent sur les battements de l’export MIT-BIH. L’[analyse exploratoire](01_EDA.ipynb)
 n’a trouvé aucun signal strictement identique entre l’entraînement et le test. La séparation des patients reste indéterminée.
 
-**Lien avec PTB.** La méthode `encode` du ResNet-18 augmenté fournit **1 024 variables apprises par battement**,
-en amont du classifieur à cinq sorties. Dans le prolongement de la démarche présentée dans le notebook 04,
-on pourrait calculer les scalogrammes PTB avec les mêmes réglages et utiliser ces variables pour entraîner un
-classifieur binaire sur les étiquettes normal et anormal. Cette piste reste à évaluer.
-[Modèle ResNet-18 augmenté](../models/f2_s_f/resnet18_cwt_augmented_uniform.pt) ·
-[Bilan du CNN 1D](04_CNN_1D.ipynb#8-bilan-et-suite-du-projet) · [Exploration de PTB](01_EDA.ipynb#5-exploration-de-ptb)
+La méthode `encode` du ResNet-18 augmenté fournit **1 024 variables apprises par battement**,
+en amont du classifieur à cinq sorties. [Modèle ResNet-18 augmenté](../models/f2_s_f/resnet18_cwt_augmented_uniform.pt)
 
 Le [notebook 06](06_Final_Comparison.ipynb) présente le classement commun aux trois familles sur les mêmes plis MIT-BIH.
 """)
@@ -833,11 +829,8 @@ enregistrements sources permettraient de définir des partitions disjointes par 
 la généralisation à de nouveaux patients. Le poids des faux négatifs et la charge d’alertes acceptable
 devraient être définis avec les utilisateurs pour une mise en œuvre clinique.
 
-Le [notebook 07](07_Interpretability.ipynb) examine les décisions sur des battements de test communs.
-Les notebooks 04 et 05 décrivent aussi l’utilisation des représentations apprises via `encode` pour
-étudier ultérieurement la tâche binaire de PTB, dont les étiquettes sont normal et anormal.
-[Perspective du CNN 1D](04_CNN_1D.ipynb#8-bilan-et-suite-du-projet) ·
-[Perspective du ResNet-18](05_CNN_2D.ipynb#8-bilan-et-suite-du-projet)
+Le [notebook 07](07_Interpretability.ipynb) examine les décisions du ResNet-18 augmenté sur les battements
+de test à l’aide de Grad-CAM 2D.
 """)
     _render_cell(cells["f2-comparaison-results"], results)
     _render_cell(table, results)
