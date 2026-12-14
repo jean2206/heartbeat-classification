@@ -2,14 +2,12 @@
 
 import numpy as np
 import pandas as pd
-import plotly.graph_objects as go
 import streamlit as st
-from sklearn.metrics import confusion_matrix
 
 from donnees import (
     CLASSES, MEAN_F3, ROOT, decimal, model_label, ranked_table, test_finalists,
 )
-from parcours import CHART_TEXT, chart, heading, reperes, signal_figure, sources
+from parcours import chart, confusion_chart, heading, reperes, signal_figure, sources
 from scripts.preprocessing import CLASS_CODES
 from scripts.selection import CONFIGURATION_COLUMNS, FALSE_ALERTS, MEAN_F2
 
@@ -58,20 +56,7 @@ def show_test_matrix(ranking, labels, predictions, names):
     with st.expander("Explorer les matrices de confusion au test"):
         index = st.selectbox("Configuration", list(range(len(names))), format_func=names.__getitem__, key="matrice-modele")
         normalized = st.toggle("Pourcentage par classe réelle", value=True, key="matrice-normalisee")
-        matrix = confusion_matrix(labels, predictions[index], labels=list(CLASS_CODES),
-                                  normalize="true" if normalized else None)
-        annotations = [[f"{100 * value:.1f} %" if normalized else str(value) for value in line] for line in matrix]
-        figure = go.Figure(go.Heatmap(
-            z=matrix, x=list(CLASS_CODES.values()), y=list(CLASS_CODES.values()), text=annotations,
-            texttemplate="%{text}", textfont=dict(color=CHART_TEXT),
-            colorscale=[[0, "#192839"], [0.5, "#21485c"], [1, "#246e84"]],
-            zmin=0, zmax=1 if normalized else None,
-            hovertemplate="Réelle %{y} · prédite %{x}<br>%{text}<extra></extra>",
-            colorbar=dict(tickformat=".0%" if normalized else "d"),
-        ))
-        figure.update_xaxes(title_text="Classe prédite")
-        figure.update_yaxes(title_text="Classe réelle", autorange="reversed")
-        chart(figure, height=350, key="matrice-test")
+        confusion_chart(labels, predictions[index], normalized=normalized, key="matrice-test", height=350)
         st.caption(f"Rang {index+1} au test · F3(S,F) = {decimal(ranking.iloc[index][MEAN_F3])}")
         st.caption("Lignes : classes réelles. Colonnes : classes prédites. En mode pourcentage, la diagonale donne le rappel par classe.")
 

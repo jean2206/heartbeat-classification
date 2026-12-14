@@ -5,6 +5,7 @@ from html import escape
 import numpy as np
 import plotly.graph_objects as go
 import streamlit as st
+from sklearn.metrics import confusion_matrix
 
 from donnees import (
     CLASSES, REPO, ROOT, SCORE_COLUMNS, beats, benchmark, count, decimal,
@@ -58,6 +59,23 @@ def chart(figure, *, height=320, key):
     )
     st.plotly_chart(figure, key=key, width="stretch", theme=None,
                     config={"displaylogo": False, "scrollZoom": False})
+
+
+def confusion_chart(labels, predictions, *, normalized, key, height=315):
+    matrix = confusion_matrix(labels, predictions, labels=list(CLASS_CODES),
+                              normalize="true" if normalized else None)
+    annotations = [[pct(value) if normalized else count(value) for value in line] for line in matrix]
+    figure = go.Figure(go.Heatmap(
+        z=matrix, x=list(CLASS_CODES.values()), y=list(CLASS_CODES.values()), text=annotations,
+        texttemplate="%{text}", textfont=dict(color=CHART_TEXT),
+        colorscale=[[0, "#192839"], [0.5, "#21485c"], [1, "#246e84"]],
+        zmin=0, zmax=1 if normalized else None,
+        hovertemplate="Réelle %{y} · prédite %{x}<br>%{text}<extra></extra>",
+        colorbar=dict(tickformat=".0%" if normalized else "d"),
+    ))
+    figure.update_xaxes(title_text="Classe prédite")
+    figure.update_yaxes(title_text="Classe réelle", autorange="reversed")
+    chart(figure, height=height, key=key)
 
 
 def signal_figure(signal, *, variant=None, show_padding=True):
@@ -347,19 +365,6 @@ def protocole():
     sources(3, 4, 5, 6)
 
 
-BENCHMARKS = {
-    "classical": ("03 · Machine learning", "Quatre classifieurs, trois représentations, trois stratégies",
-                  "Les **36 configurations (4 × 3 × 3)** suivent les mêmes plis. On peut ainsi comparer les modalités d’un axe "
-                  "en gardant les deux autres fixes.", 3),
-    "cnn_1d": ("04 · Deep learning 1D", "Apprendre les filtres directement sur l’ECG",
-               "Deux architectures, compacte ou résiduelle, croisées avec les trois stratégies. "
-               "Le raccourci résiduel transmet les réponses déjà extraites et les convolutions du bloc les ajustent.", 4),
-    "cnn_2d": ("05 · Deep learning 2D", "Passer du tracé au scalogramme",
-               "Un compact 2D et un ResNet-18 adapté à l’ECG, chacun avec les trois stratégies. "
-               "La transformée en ondelettes décrit les réponses locales de 3 à 15 Hz.", 5),
-}
-
-
 def classical_design():
     st.subheader("Choix des classifieurs")
     st.markdown(
@@ -462,34 +467,24 @@ def minirocket_example():
     st.caption("[Dempster, Schmidt et Webb (2021), article MiniRocket](https://arxiv.org/abs/2012.08791)")
 
 
-def family_benchmark(family):
-    context, title, description, notebook = BENCHMARKS[family]
-    heading(context, title, description)
-    if family == "classical":
-        view = st.segmented_control(
-            "Présentation du benchmark classique", ["Choix expérimentaux", "MiniRocket", "Résultats"],
-            default="Choix expérimentaux", label_visibility="collapsed", key="vue-ml",
-        )
-        if view != "Résultats":
-            if view == "MiniRocket":
-                minirocket_example()
-            else:
-                classical_design()
-            sources(notebook)
-            return
-    elif family == "cnn_1d":
-        reperes(
-            ("6 configurations", "Les deux architectures apprennent leurs filtres sur les 187 amplitudes du battement."),
-            ("Du compact au résiduel", "Le compact sert de référence. Dans l’architecture inspirée de Kachuee et al., le raccourci transporte les réponses jusqu’à leur addition."),
-        )
-    else:
-        reperes(
-            ("6 configurations", "Les deux architectures reçoivent des scalogrammes et suivent les trois stratégies de rééquilibrage."),
-            ("16 fréquences × 187 instants", "La carte issue de la transformée en ondelettes montre où les variations apparaissent entre 3 et 15 Hz. Le ResNet-18 reçoit un canal."),
-        )
-    first, targeted = benchmark(family)
+def classical_benchmark():
+    heading("03 · Machine learning", "Quatre classifieurs, trois représentations, trois stratégies",
+            "Les **36 configurations (4 × 3 × 3)** suivent les mêmes plis. On peut ainsi comparer les modalités d’un axe "
+            "en gardant les deux autres fixes.")
+    view = st.segmented_control(
+        "Présentation du benchmark classique", ["Choix expérimentaux", "MiniRocket", "Résultats"],
+        default="Choix expérimentaux", label_visibility="collapsed", key="vue-ml",
+    )
+    if view != "Résultats":
+        if view == "MiniRocket":
+            minirocket_example()
+        else:
+            classical_design()
+        sources(3)
+        return
+    first, targeted = benchmark("classical")
     stage = st.segmented_control("Étape du benchmark", ["F1(all)", "Reclassement F2(S,F)", "Réglage ciblé F2(S,F)"],
-                                 default="F1(all)", selection_mode="single", key=f"etape-{family}")
+                                 default="F1(all)", selection_mode="single", key="etape-classical")
     if stage == "Réglage ciblé F2(S,F)":
         initial = first[[*CONFIGURATION_COLUMNS, MEAN_F2]].rename(columns={MEAN_F2: "F2 initial"})
         ranked = targeted.merge(initial, on=CONFIGURATION_COLUMNS, validate="one_to_one").sort_values(MEAN_F2, ascending=False)
@@ -497,11 +492,10 @@ def family_benchmark(family):
         reading = f"{len(ranked)} candidats réglés à nouveau. Les deux colonnes F2 comparent la même configuration avant et après réglage."
     else:
         scores = first
-        if family == "classical":
-            representation = st.selectbox("Filtrer par représentation", ["Toutes", *first["Representation"].unique()],
-                                          format_func=name, key="representation-ml")
-            if representation != "Toutes":
-                scores = scores.loc[scores["Representation"].eq(representation)]
+        representation = st.selectbox("Filtrer par représentation", ["Toutes", *first["Representation"].unique()],
+                                      format_func=name, key="representation-ml")
+        if representation != "Toutes":
+            scores = scores.loc[scores["Representation"].eq(representation)]
         by = MEAN_F2 if stage == "Reclassement F2(S,F)" else "mean_f1"
         other = MEAN_F2 if by == "mean_f1" else "mean_f1"
         ranked = scores.sort_values(by, ascending=False).head(5)
@@ -513,47 +507,22 @@ def family_benchmark(family):
     st.dataframe(ranked_table(ranked, columns), hide_index=True, width="stretch")
     st.caption(f"{reading} Validation externe. Fausses alertes = battements N prédits S ou F, pour 1 000 N.")
 
-    if family == "classical":
-        reperes(
-            ("F1(all) · 0,890", "XGBoost + MiniRocket d’origine. Rappels : 66,2 % sur S et 67,9 % sur F."),
-            ("Reclassement F2(S,F) · 0,759", "La forêt MiniRocket augmentée mène. XGBoost pondéré gagne en rappel, avec plus de fausses alertes."),
-            ("Réglage ciblé · 15 concordances sur 15", "XGBoost d’origine, XGBoost pondéré et forêt augmentée retrouvent les mêmes hyperparamètres et scores sur les cinq plis. Grilles resserrées."),
+    reperes(
+        ("F1(all) · 0,890", "XGBoost + MiniRocket d’origine. Rappels : 66,2 % sur S et 67,9 % sur F."),
+        ("Reclassement F2(S,F) · 0,759", "La forêt MiniRocket augmentée mène. XGBoost pondéré gagne en rappel, avec plus de fausses alertes."),
+        ("Réglage ciblé · 15 concordances sur 15", "XGBoost d’origine, XGBoost pondéré et forêt augmentée retrouvent les mêmes hyperparamètres et scores sur les cinq plis. Grilles resserrées."),
+    )
+    with st.expander("Effet de la représentation sur le F1(all)"):
+        original = first.loc[first["Strategy"].eq("Original")]
+        representations = ["Samples", "Samples + PCA", "MiniRocket"]
+        comparison = original.pivot(index="Model", columns="Representation", values="mean_f1")[representations]
+        comparison = comparison.rename(index=name, columns=name).rename_axis("Classifieur")
+        st.dataframe(comparison.style.format("{:.3f}"), width="stretch")
+        st.caption(
+            "Tableau sur données d’origine. À classifieur et stratégie identiques, MiniRocket obtient "
+            "le meilleur F1(all) dans les douze comparaisons du benchmark."
         )
-        with st.expander("Effet de la représentation sur le F1(all)"):
-            original = first.loc[first["Strategy"].eq("Original")]
-            representations = ["Samples", "Samples + PCA", "MiniRocket"]
-            comparison = original.pivot(index="Model", columns="Representation", values="mean_f1")[representations]
-            comparison = comparison.rename(index=name, columns=name).rename_axis("Classifieur")
-            st.dataframe(comparison.style.format("{:.3f}"), width="stretch")
-            st.caption(
-                "Tableau sur données d’origine. À classifieur et stratégie identiques, MiniRocket obtient "
-                "le meilleur F1(all) dans les douze comparaisons du benchmark."
-            )
-    elif family == "cnn_1d":
-        reperes(
-            ("F1(all) · 0,923", "Le CNN résiduel sur données d’origine mène le benchmark."),
-            ("Reclassement F2(S,F) · 0,829", "Le résiduel augmenté arrive en tête. Après réglage ciblé des époques : 0,841 avec augmentation et 0,774 sur données d’origine, contre 0,813 initialement."),
-            ("Moins d’époques, plus de battements par époque", "Sur le pli illustré, le résiduel augmenté s’arrête à 7 époques contre 19 sur données d’origine. Une époque compte environ quatre fois plus de battements."),
-        )
-        with st.expander("Du signal aux cinq scores"):
-            model = st.radio("Architecture 1D", ["Compact", "Résiduel"], horizontal=True, key="architecture-1d")
-            file = "cnn_1d_compact.png" if model == "Compact" else "cnn_1d_residuel.png"
-            st.image(str(ROOT / "reports/figures" / file), width="stretch")
-        with st.expander("Courbes d’apprentissage du CNN 1D"):
-            st.image(str(ROOT / "results/cnn_1d/cnn_1d_learning_curves.png"), width="stretch")
-    else:
-        reperes(
-            ("F1(all) · 0,909", "Le ResNet-18 d’origine mène le benchmark."),
-            ("Reclassement F2(S,F) · 0,781", "Le ResNet-18 augmenté prend la tête."),
-            ("Réglage ciblé · deux ResNet-18", "Origine : de 0,773 à 0,816 au F2(S,F). Augmentation : de 0,781 à 0,865."),
-        )
-        with st.expander("Du battement au scalogramme et au réseau 2D"):
-            diagram = st.radio("Vue 2D", ["Scalogrammes", "Compact", "ResNet-18"], horizontal=True, key="architecture-2d")
-            files = {"Scalogrammes": "scalogrammes_mit_bih.png", "Compact": "cnn_2d.png", "ResNet-18": "cnn_2d_resnet18.png"}
-            st.image(str(ROOT / "reports/figures" / files[diagram]), width="stretch")
-        with st.expander("Courbes d’apprentissage des CNN 2D"):
-            st.image(str(ROOT / "reports/figures/cnn_2d_apprentissage.png"), width="stretch")
-    sources(notebook)
+    sources(3)
 
 
 def selection_finale():

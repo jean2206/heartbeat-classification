@@ -76,27 +76,23 @@ J’ai repris trois candidats, dont XGBoost pondéré pour son rappel plus élev
 
 ## CNN 1D · 09:25–11:20
 
-*À l’écran — Ouvrir **CNN 1D**. S’appuyer sur « Du compact au résiduel » et montrer le schéma dans « Du signal aux cinq scores ». Revenir aux trois étapes du benchmark. Terminer sur l’encadré « Moins d’époques, plus de battements par époque ». Les courbes de détail sont disponibles sous le schéma.*
+*À l’écran — Dans **CNN 1D**, passer du compact au résiduel et montrer le raccourci. Dans « Apprentissage », sélectionner le résiduel et comparer Origine et Augmentation. Dans « Résultats », montrer la diagonale des matrices au F1(all), puis les deux lignes du réglage ciblé au F2(S,F).*
 
-Je passe maintenant à des filtres appris. Le CNN 1D reçoit directement les 187 amplitudes. J’ai défini un réseau compact à partir des briques abordées en formation, puis pris comme deuxième référence une structure résiduelle inspirée de Kachuee et de ses collègues. Dans un bloc résiduel, les convolutions proposent un ajustement aux réponses déjà calculées et le raccourci transporte ces réponses jusqu’à l’addition. Cela permet d’empiler davantage de blocs.
+Ici, le réseau apprend ses filtres directement sur les 187 amplitudes. Dans le compact, trois blocs extraient les motifs et le max pooling réduit le nombre de positions. Le résiduel, inspiré de Kachuee et de ses collègues, ajoute un raccourci. Il transmet les réponses déjà extraites, auxquelles le bloc ajoute l’ajustement qu’il apprend.
 
-Les deux architectures sont évaluées dans les trois conditions de rééquilibrage. Au F1 macro, le résiduel sur données d’origine arrive premier à 0,923. Quand je regarde S et F avec le reclassement au F2, c’est le résiduel augmenté qui mène parmi les configurations comparées. Je reprends donc les deux variantes résiduelles, avec et sans augmentation, pour choisir de nouveau leurs époques au F2.
+Sur les courbes, les tirets montrent l’apprentissage et les traits pleins la validation interne. Le réseau réduit l’entropie croisée, et le trait vertical repère la meilleure époque en validation. Sur ce pli, le résiduel augmenté s’arrête après sept époques contre dix-neuf sur données d’origine. Une époque augmentée parcourt environ quatre fois plus de battements.
 
-Sur ce tableau, l’augmentation passe de 0,829 à 0,841 en validation externe. Le réseau sur données d’origine évolue dans l’autre sens, de 0,813 à 0,774. C’est un résultat important pour moi : je peux changer le critère d’arrêt, mais cela ne garantit pas un meilleur score hors pli. L’architecture et la façon de présenter les battements à l’apprentissage continuent de compter.
-
-On voit aussi sur les courbes qu’une configuration augmentée peut s’arrêter à un nombre d’époques plus faible. Chaque époque parcourt davantage de battements. Pour interpréter le résultat, j’ai donc regardé les courbes de validation et le volume par époque ensemble.
+En validation externe, le résiduel d’origine mène au F1 macro à 0,923. La diagonale des matrices montre ce que cela change face au compact. Pour S, le rappel passe de 51,5 à 83,5 %. Le reclassement au F2 place le résiduel augmenté en tête. Après réglage ciblé, il passe de 0,829 à 0,841, tandis que le résiduel d’origine recule. Le même protocole de réglage n’améliore donc pas systématiquement chaque configuration.
 
 ## CNN 2D · 11:20–13:15
 
-*À l’écran — Ouvrir **CNN 2D**. Pointer « 16 fréquences × 187 instants » et montrer un scalogramme dans « Du battement au scalogramme et au réseau 2D ». Revenir aux trois étapes du benchmark et finir sur les deux lignes du réglage ciblé.*
+*À l’écran — Dans **CNN 2D**, montrer le scalogramme, puis sélectionner ResNet-18. Dans « Apprentissage », sélectionner ResNet-18 et montrer la courbe pondérée. Dans « Résultats », pointer le F2(S,F) après réglage ciblé puis les cases de la ligne F au test.*
 
-Avec le CNN 2D, je transforme le signal en carte. Une ondelette glisse sur le battement et mesure la présence de variations à plusieurs échelles. Les colonnes correspondent au temps et les lignes aux fréquences étudiées. Cela permet au réseau d’apprendre des motifs locaux dans les deux directions. L’entrée du modèle représente toujours un seul battement.
+En 2D, je transforme chaque battement en une carte de 16 fréquences par 187 instants. Les filtres regardent maintenant un voisinage en temps et en fréquence. Le compact sert de référence. J’ai adapté ResNet-18 à un seul canal. Dans ses quatre étages, le raccourci projette la carte quand ses dimensions changent, pour que l’addition reste possible.
 
-J’ai conservé une référence compacte et adapté ResNet-18 à cette entrée mono-canal. Son choix s’appuie sur la littérature qui combine représentations temps-fréquence et réseaux résiduels pour des tâches ECG. Je voulais mesurer l’intérêt de cette architecture sur mes propres partitions et mes cinq classes.
+Les courbes se lisent comme en 1D. Avec la pondération, la validation fluctue davantage sur ce pli. Pour le ResNet-18, les données d’origine et l’augmentation conduisent ici toutes les deux à onze époques. Le nombre d’époques dépend donc aussi du réseau et de la stratégie.
 
-Comme en 1D, je croise les deux architectures avec les trois stratégies. Sur le benchmark initial, le ResNet-18 sur données d’origine mène au F1 macro, à 0,909. Le reclassement sur S et F place la version augmentée en tête des configurations analysées. Au F2 ciblé, je réévalue les deux stratégies du ResNet-18. Le modèle d’origine passe de 0,773 à 0,816 et la version augmentée de 0,781 à 0,865. Ici, le changement de protocole améliore les deux configurations.
-
-J’ai donc maintenant des candidats qui présentent des compromis très différents. Il reste à fixer la règle selon laquelle je choisirais un modèle dans le cadre d’une aide à la lecture ECG.
+Le ResNet-18 d’origine mène au F1 macro à 0,909. Le réglage ciblé améliore les deux variantes, et l’augmentation passe de 0,781 à 0,865 au F2 en validation. Au test, comparons la ligne des vrais F dans les matrices. La référence augmentée en reconnaît 86,4 %, contre 75,9 % pour la référence d’origine. Le tableau montre aussi la hausse des fausses alertes. C’est le compromis que je vais maintenant comparer entre les familles.
 
 ## Sélection · 13:15–15:40
 

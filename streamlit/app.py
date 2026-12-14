@@ -11,9 +11,10 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from cnn_views import cnn_benchmark
 from demo import comparaison_test, demonstration
 from donnees import REPO
-from parcours import augmentation, conclusion, donnees_ecg, enjeu, family_benchmark, protocole, selection_finale
+from parcours import augmentation, classical_benchmark, conclusion, donnees_ecg, enjeu, protocole, selection_finale
 
 
 st.set_page_config(page_title="Soutenance ECG · Jean Bulté", page_icon="🫀", layout="wide")
@@ -29,9 +30,9 @@ chapters = {
     "Données": donnees_ecg,
     "Augmentation": augmentation,
     "Protocole": protocole,
-    "ML classique": partial(family_benchmark, "classical"),
-    "CNN 1D": partial(family_benchmark, "cnn_1d"),
-    "CNN 2D": partial(family_benchmark, "cnn_2d"),
+    "ML classique": classical_benchmark,
+    "CNN 1D": partial(cnn_benchmark, "cnn_1d"),
+    "CNN 2D": partial(cnn_benchmark, "cnn_2d"),
     "Sélection": selection_finale,
     "Test": comparaison_test,
     "Démo": demonstration,
