@@ -8,8 +8,8 @@ import streamlit as st
 from sklearn.metrics import confusion_matrix
 
 from donnees import (
-    CLASSES, REPO, ROOT, SCORE_COLUMNS, beats, benchmark, count, decimal,
-    finalist_validation_predictions, model_label, name, pct, ranked_table, validation_finalists, validation_predictions,
+    CLASSES, MEAN_F3, REPO, ROOT, SCORE_COLUMNS, beats, benchmark, count, decimal, finalist_validation_predictions,
+    model_label, name, pct, ranked_table, test_finalists, validation_finalists, validation_predictions,
 )
 from scripts.fbeta_analysis import fbeta_curves, mean_fbeta
 from scripts.preprocessing import CLASS_CODES, SAMPLING_RATE_HZ, effective_signal_lengths
@@ -595,18 +595,31 @@ def selection_finale():
 
 
 def conclusion():
+    _, validation = validation_finalists()
+    ranking, _, labels, predictions = test_finalists()
+    selected_index = np.flatnonzero(ranking["Rang en validation"].eq(1)).item()
+    selected = ranking.iloc[selected_index]
     heading("06 · Bilan", "Un modèle retenu, des vérifications encore nécessaires",
-            "Le **ResNet-18 augmenté** arrive premier en validation (**0,875 au F3(S,F)**) et au test commun (**0,851**). "
-            "Par rapport au CNN 1D augmenté, il rappelle **12,9 points de F supplémentaires** au test, avec une charge d’alertes proche.")
-    a, b, c = st.columns(3)
-    a.metric("Rappel S", "85,6 %")
-    b.metric("Rappel F", "86,4 %")
-    c.metric("Fausses alertes / 1 000 N", "6,7")
-    st.subheader("Suite de l’étude")
-    st.markdown(
-        "- Reconstituer des partitions disjointes par patient pour mesurer la généralisation.\n"
-        "- Évaluer les battements où l’augmentation ou le remplissage modifient la décision.\n"
-        "- Définir une charge d’alertes acceptable à l’échelle d’un ECG complet et d’un patient."
-    )
+            f"Le **{model_label(selected)}** a été retenu en validation à **β = 3**. "
+            "Au test, son rappel de F dépasse celui du CNN 1D augmenté de **12,9 points**, avec une charge d’alertes proche.")
+    validation_score, test_score, recall_s, recall_f, alerts = st.columns(5)
+    validation_score.metric("F3(S,F) en validation", decimal(validation.iloc[0][MEAN_F3]))
+    test_score.metric("F3(S,F) au test", decimal(selected[MEAN_F3]))
+    recall_s.metric("Rappel S au test", pct(selected["Recall S"]))
+    recall_f.metric("Rappel F au test", pct(selected["Recall F"]))
+    alerts.metric("Fausses alertes / 1 000 N", decimal(selected[FALSE_ALERTS], 1))
+
+    left, right = st.columns([1.2, 1], gap="large")
+    with left:
+        st.subheader("Matrice de confusion au test")
+        st.caption(f"{count(len(labels))} battements. Pourcentages par classe réelle. La diagonale donne le rappel.")
+        confusion_chart(labels, predictions[selected_index], normalized=True, key="matrice-conclusion", height=285)
+    with right:
+        st.subheader("Suite de l’étude")
+        st.markdown(
+            "- Reconstituer des partitions disjointes par patient pour mesurer la généralisation.\n"
+            "- Évaluer les battements où l’augmentation ou le remplissage modifient la décision.\n"
+            "- Définir une charge d’alertes acceptable à l’échelle d’un ECG complet et d’un patient."
+        )
     st.caption("Questions et échanges · 10 minutes")
     sources(1, 2, 6)

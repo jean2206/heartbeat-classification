@@ -130,9 +130,9 @@ Ce cas a été choisi pour rendre les décisions visibles. La mesure de performa
 
 ## Conclusion · 18:50–20:00
 
-*À l’écran — Ouvrir **Conclusion**. Pointer les scores de validation et de test, puis les rappels et les alertes. Finir sur « Suite de l’étude ».*
+*À l’écran — Ouvrir **Conclusion**. Pointer le F3(S,F) en validation et au test, puis les cases S et F sur la diagonale de la matrice. Finir sur « Suite de l’étude ».*
 
-Si je reviens à la question de départ, le meilleur compromis que j’obtiens dans cette étude est le ResNet-18 augmenté. Il arrive premier sur la validation avec le critère choisi, puis garde la tête au test. Il rappelle notamment davantage de battements F que le CNN 1D augmenté, avec une charge d’alertes proche.
+Si je reviens à la question de départ, le modèle que je retiens est le ResNet-18 augmenté. Son F3 moyen sur S et F atteint 0,875 en validation et 0,851 au test. Sur la diagonale de la matrice, on lit les rappels au test, environ 86 % pour chacune de ces deux classes.
 
 En suivant les erreurs par classe et en séparant réglage, classement et test, j’ai pu relier le choix final à l’objectif du projet : repérer davantage de battements atypiques avec une charge d’alertes mesurable.
 
