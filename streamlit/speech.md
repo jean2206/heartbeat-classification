@@ -6,7 +6,7 @@ Jean Bulté · DataScientest / Liora · Cohorte mars26
 
 | Onglet | Début | Fin | Durée |
 | --- | ---: | ---: | ---: |
-| Enjeu | 00:00 | 01:15 | 1 min 15 |
+| Introduction | 00:00 | 01:15 | 1 min 15 |
 | Données | 01:15 | 03:20 | 2 min 05 |
 | Augmentation | 03:20 | 05:05 | 1 min 45 |
 | Protocole | 05:05 | 06:50 | 1 min 45 |
@@ -19,21 +19,21 @@ Jean Bulté · DataScientest / Liora · Cohorte mars26
 | Démo | 18:00 | 18:50 | 0 min 50 |
 | Conclusion | 18:50 | 20:00 | 1 min 10 |
 
-## Enjeu · 00:00–01:15
+## Introduction · 00:00–01:15
 
-*À l’écran — Ouvrir **Enjeu** sur « Tracé ECG ». Montrer la zone surlignée et sélectionner « Battement isolé ». Terminer sur « Reconnaître les types de battements ».*
+*À l’écran — Ouvrir **Introduction** et montrer le tracé ECG. Pointer « Objectif du projet », puis suivre les flèches du « Plan de la soutenance ».*
 
-Bonjour, je suis Jean Bulté. Je voudrais partir du tracé que vous voyez à l’écran. C’est un schéma d’électrocardiogramme, ou ECG. Il représente l’activité électrique du cœur au fil du temps. On y voit se succéder plusieurs battements.
+Bonjour, je suis Jean Bulté. Pour mon projet de fin de formation, je me suis intéressé à la classification de pathologies cardiaques à partir d’enregistrements ECG. Ce tracé représente l’activité électrique du cœur au fil du temps. Sa forme et son rythme donnent des indices que l’on peut exploiter pour rechercher des anomalies.
 
-Si je zoome sur la zone surlignée, il ne reste qu’un battement. C’est à cette échelle que j’ai travaillé. Dans mes données, chaque battement est déjà isolé et associé à l’une des cinq classes. J’ai cherché à savoir si un modèle pouvait retrouver cette classe à partir de la forme du signal.
+Dans ce projet, j’ai étudié les anomalies du rythme. Je me suis posé une question assez simple à formuler. Comment mieux repérer celles qui apparaissent peu souvent, tout en limitant les fausses alertes ?
 
-Ce qui m’a surtout intéressé, c’est le compromis entre les battements atypiques que le modèle risque de manquer et les fausses alertes qu’il peut générer. Pour comprendre pourquoi ce compromis pèse autant dans le choix du modèle, voyons d’abord d’où viennent les données et quels battements elles contiennent.
+Je partirai des données et du protocole d’évaluation. Je comparerai ensuite le machine learning classique et les CNN 1D et 2D. La troisième étape porte sur le choix du modèle et ses résultats au test. Je terminerai par l’analyse de ses erreurs et une démonstration.
 
 ## Données · 01:15–03:20
 
 *À l’écran — Ouvrir **Données** sur « ECG et base MIT-BIH ». Pointer P, QRS et T sur le schéma, puis distinguer « Base MIT-BIH d’origine » et « Export utilisé dans le projet ». Passer à « Effectifs et contrôles », activer l’échelle logarithmique et choisir F. Terminer sur « Trois stratégies ».*
 
-Avant de parler des modèles, regardons ce que représente un ECG. Il suit l’activité électrique du cœur mesurée à la surface du corps. Sur ce schéma, l’onde P correspond à l’activation des oreillettes, le complexe QRS à celle des ventricules, et l’onde T à leur repolarisation. Le pic R donne un repère de position du battement.
+Regardons le battement de plus près. Sur ce schéma, l’onde P correspond à l’activation des oreillettes, le complexe QRS à celle des ventricules, et l’onde T à leur repolarisation. Le pic R donne un repère de position du battement.
 
 La base MIT-BIH d’origine rassemble 48 enregistrements d’environ une demi-heure chez 47 sujets, avec deux canaux numérisés à 360 hertz. Les annotations des battements ont été relues par des cardiologues. Pour mon étude, j’utilise un export de battements déjà segmentés, à 125 hertz. Chaque ligne contient 187 amplitudes normalisées et une classe parmi cinq.
 

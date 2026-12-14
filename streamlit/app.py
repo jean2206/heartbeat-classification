@@ -15,19 +15,19 @@ from cnn_views import cnn_benchmark
 from demo import comparaison_test, demonstration
 from donnees import REPO
 from interpretabilite import interpretabilite
-from parcours import augmentation, classical_benchmark, conclusion, donnees_ecg, enjeu, protocole, selection_finale
+from parcours import augmentation, classical_benchmark, conclusion, donnees_ecg, introduction, protocole, selection_finale
 
 
 st.set_page_config(page_title="Soutenance ECG · Jean Bulté", page_icon="🫀", layout="wide")
 style = Path(__file__).with_name("style.css").read_text(encoding="utf-8")
 st.markdown(f"<style>{style}</style>", unsafe_allow_html=True)
 st.markdown(
-    '<div class="topline"><span>ECG <span class="topline-accent">/</span> MIT-BIH</span>'
+    '<div class="topline"><span>Analyse ECG</span>'
     '<span>Soutenance de data science</span></div>', unsafe_allow_html=True,
 )
 
 chapters = {
-    "Enjeu": enjeu,
+    "Introduction": introduction,
     "Données": donnees_ecg,
     "Augmentation": augmentation,
     "Protocole": protocole,

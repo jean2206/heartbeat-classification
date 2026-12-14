@@ -112,43 +112,43 @@ def signal_figure(signal, *, variant=None, show_padding=True):
     return figure
 
 
-def enjeu():
+def introduction():
     left, right = st.columns([1, 1.15], gap="large", vertical_alignment="center")
     with left:
         st.markdown(
-            '<div class="hero"><p class="eyebrow">Soutenance · Projet fil rouge</p>'
-            '<h1>Classification des battements ECG</h1>'
-            '<p class="hero-lead">Un électrocardiogramme suit l’activité électrique du cœur au fil du temps. '
-            'Sur le tracé, on peut observer les battements un par un.</p>'
+            '<div class="hero"><p class="eyebrow">Projet de fin de formation en data science</p>'
+            '<h1>Anomalies cardiaques et ECG</h1>'
+            '<p class="hero-lead">Classer des pathologies cardiaques à partir d’enregistrements ECG, '
+            'en se concentrant sur les anomalies du rythme.</p>'
             '<p class="hero-credit">Jean Bulté · DataScientest / Liora · Cohorte mars26</p></div>',
             unsafe_allow_html=True,
         )
     with right:
-        view = st.segmented_control(
-            "Échelle du tracé", ["Tracé ECG", "Battement isolé"], default="Tracé ECG",
-            label_visibility="collapsed", key="ecg-ouverture-vue",
-        )
         time, signal = sample_window(360)
-        start, stop = 0.8, 1.6
-        isolated = view == "Battement isolé"
-        visible = (time >= start) & (time < stop) if isolated else time < 2.4
+        visible = time < 4
         figure = go.Figure(go.Scatter(x=time[visible], y=signal[visible], line=dict(color=TEAL, width=2.6)))
-        if not isolated:
-            figure.add_vrect(x0=start, x1=stop, fillcolor=TEAL, opacity=.12, line_width=0, layer="below")
-        figure.update_xaxes(title_text="Temps (s)", range=[start, stop] if isolated else [0, 2.4])
+        figure.update_xaxes(title_text="Temps (s)", range=[0, 4])
         figure.update_yaxes(title_text="Amplitude relative", range=[-.18, 1.6])
         chart(figure, height=235, key="ecg-ouverture")
-        st.caption("Schéma d’un ECG. La zone surlignée dans le tracé correspond au battement isolé.")
-    st.subheader("Reconnaître les types de battements")
+        st.caption("Tracé ECG schématique de l’activité électrique du cœur au cours du temps.")
+    st.subheader("Objectif du projet")
     st.markdown(
-        "Dans ce projet, le modèle reçoit **un battement déjà isolé** et lui attribue "
-        "**l’une des cinq classes** de l’export MIT-BIH."
+        "Comparer les modèles sur leur capacité à **repérer les anomalies du rythme**, "
+        "y compris les moins fréquentes, tout en limitant les fausses alertes."
     )
-    st.markdown(
-        "La question qui guide la comparaison des modèles est de savoir comment "
-        "**repérer les battements atypiques** tout en limitant les fausses alertes."
+    st.subheader("Plan de la soutenance")
+    steps = (
+        ("Données et protocole", "Explorer les données, rééquilibrer les classes et définir l’évaluation."),
+        ("Modèles", "Comparer le machine learning classique et les CNN 1D et 2D."),
+        ("Sélection et test", "Choisir un modèle en validation, puis mesurer ses performances sur le test commun."),
+        ("Interprétabilité et démo", "Examiner les erreurs, rejouer une prédiction et conclure sur les limites."),
     )
-    sources(1, 6)
+    items = "".join(
+        f'<li class="oral-note"><strong><span class="plan-index" aria-hidden="true">{number}</span>'
+        f'{escape(title)}</strong><p>{escape(body)}</p></li>'
+        for number, (title, body) in enumerate(steps, start=1)
+    )
+    st.markdown(f'<ol class="presentation-plan" role="list">{items}</ol>', unsafe_allow_html=True)
 
 
 def donnees_ecg():
