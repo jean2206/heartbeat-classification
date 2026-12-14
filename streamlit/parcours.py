@@ -597,9 +597,14 @@ def conclusion():
     ranking, _, labels, predictions = test_finalists()
     selected_index = np.flatnonzero(ranking["Rang en validation"].eq(1)).item()
     selected = ranking.iloc[selected_index]
-    heading("06 · Bilan", "Un modèle retenu, des vérifications encore nécessaires",
-            f"Le **{model_label(selected)}** a été retenu en validation à **β = 3**. "
-            "Au test, son rappel de F dépasse celui du CNN 1D augmenté de **12,9 points**, avec une charge d’alertes proche.")
+    cnn_1d_index = np.flatnonzero(ranking["Model"].eq("Residual CNN 1D") & ranking["Strategy"].eq("uniform")).item()
+    cnn_1d = ranking.iloc[cnn_1d_index]
+    missed_s = np.count_nonzero((labels == 1) & (predictions[selected_index] == 0))
+    missed_f = np.count_nonzero((labels == 3) & (predictions[selected_index] == 0))
+    missed_f_cnn_1d = np.count_nonzero((labels == 3) & (predictions[cnn_1d_index] == 0))
+    heading("Bilan du projet", "Mieux repérer les battements à relire",
+            f"Le **{model_label(selected)}**, retenu en validation à **β = 3**, offre le meilleur compromis "
+            "parmi les modèles évalués pour donner la priorité au rappel des classes S et F.")
     validation_score, test_score, recall_s, recall_f, alerts = st.columns(5)
     validation_score.metric("F3(S,F) en validation", decimal(validation.iloc[0][MEAN_F3]))
     test_score.metric("F3(S,F) au test", decimal(selected[MEAN_F3]))
@@ -613,11 +618,24 @@ def conclusion():
         st.caption(f"{count(len(labels))} battements. Pourcentages par classe réelle. La diagonale donne le rappel.")
         confusion_chart(labels, predictions[selected_index], normalized=True, key="matrice-conclusion", height=285)
     with right:
-        st.subheader("Suite de l’étude")
+        st.subheader("Ce que cela change pour la relecture")
         st.markdown(
-            "- Reconstituer des partitions disjointes par patient pour mesurer la généralisation.\n"
-            "- Évaluer les battements où l’augmentation ou le remplissage modifient la décision.\n"
-            "- Définir une charge d’alertes acceptable à l’échelle d’un ECG complet et d’un patient."
+            f"Face au CNN 1D augmenté, le ResNet-18 fait passer de **{missed_f_cnn_1d} à {missed_f}** les F classés N. "
+            "Dans un tri qui signale les battements prédits anormaux, ces battements passeraient sans alerte."
         )
+        st.markdown(
+            f"Les fausses alertes S ou F restent proches (**{decimal(selected[FALSE_ALERTS], 1)}** contre "
+            f"**{decimal(cnn_1d[FALSE_ALERTS], 1)}** pour 1 000 N). Le modèle retenu classe encore "
+            f"**{missed_s} S et {missed_f} F** en N."
+        )
+    st.subheader("Limites et perspectives")
+    reperes(
+        ("Patients indépendants", "Les identifiants sont absents de l’export. Avec plus de temps, "
+         "repartir des enregistrements sources pour séparer les patients et valider sur une autre cohorte."),
+        ("ECG continus", "Les scores portent sur des battements déjà segmentés. Tester la chaîne complète, "
+         "mesurer les alertes par heure ou par patient et définir une charge acceptable avec les relecteurs."),
+        ("Robustesse du signal", "Le remplissage change certaines décisions. Comparer plusieurs traitements "
+         "de fin de fenêtre et variantes d’augmentation sur tous les battements."),
+    )
     st.caption("Questions et échanges · 10 minutes")
-    sources(1, 2, 6)
+    sources(1, 2, 6, 7)

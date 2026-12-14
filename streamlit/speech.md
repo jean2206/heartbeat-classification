@@ -137,12 +137,10 @@ Je relance la prédiction. L’application transforme le tracé en scalogramme e
 
 ## Conclusion · 18:50–20:00
 
-*À l’écran — Ouvrir **Conclusion**. Pointer le F3(S,F) en validation et au test, puis les cases S et F sur la diagonale de la matrice. Finir sur « Suite de l’étude ».*
+*À l’écran — Ouvrir **Conclusion**. Pointer le F3(S,F) et la charge d’alertes. Suivre la colonne N sur les lignes S et F, puis terminer sur « Limites et perspectives ».*
 
-Si je reviens à la question de départ, le modèle que je retiens est le ResNet-18 augmenté. Son F3 moyen sur S et F atteint 0,875 en validation et 0,851 au test. Sur la diagonale de la matrice, on lit les rappels au test, environ 86 % pour chacune de ces deux classes.
+Pour l’aide à la relecture, je retiens le ResNet-18 augmenté. Son F3 moyen sur S et F atteint 0,875 en validation et 0,851 au test. Regardez la colonne N. Par rapport au CNN 1D augmenté, on passe de 23 à 5 fusions qui resteraient sans signalement. Les deux modèles génèrent entre six et sept fausses alertes S ou F pour mille battements N. Le modèle retenu laisse quand même passer 66 battements S.
 
-En suivant les erreurs par classe et en séparant réglage, classement et test, j’ai pu relier le choix final à l’objectif du projet : repérer davantage de battements atypiques avec une charge d’alertes mesurable.
+Avec plus de temps, je vérifierais d’abord ce résultat sur des patients indépendants. Je testerais aussi la chaîne sur des ECG continus, pour mesurer les fausses alertes par heure et juger la charge réelle de relecture. Enfin, je reprendrais le traitement du remplissage, qui suffit à modifier certaines décisions.
 
-La prochaine étape serait de vérifier la généralisation sur des patients indépendants. Je voudrais aussi mesurer ce que représente une alerte sur un enregistrement complet et examiner ce que le remplissage et l’augmentation changent dans les décisions. Ces résultats me donnent une base pour prioriser ces vérifications.
-
-Merci. Je peux revenir sur le réglage, sur les résultats par classe ou sur le battement de la démonstration.
+Merci pour votre attention.
