@@ -6,7 +6,7 @@
 
 Cette étude compare trois approches de classification de battements ECG sur les cinq classes de l’export MIT-BIH. Elle évalue 36 configurations classiques et six configurations de CNN 1D. L’étude des scalogrammes compare un CNN 2D compact et un ResNet-18 adapté à l’ECG. Les expériences s’appuient sur une validation croisée imbriquée à cinq plis externes et trois plis internes. Le rapport explore également le corpus binaire PTB. Le F1 macro sert au benchmark initial, le F2 moyen sur S et F au réglage ciblé et le F3 moyen sur S et F au classement final des candidats.
 
-Le **ResNet-18 avec augmentation** arrive en tête des huit candidats en validation avec un **F3(S,F) de 0,875**. Après réajustement sur l’apprentissage complet, il obtient un **F2(S,F) de 0,843** sur les 21 892 battements du test, contre **0,794** pour le CNN 1D résiduel augmenté. Il reconnaît **85,6 % des S** et **86,4 % des F**, avec **6,7 fausses alertes S ou F pour 1 000 N**. L’absence d’identifiants de sujets dans les exports limite les conclusions sur la généralisation à de nouveaux patients. [Classement au F3(S,F)][nb06] · [Évaluation au test][nb05] · [Prédictions de test][test2-predictions]
+Le **ResNet-18 avec augmentation** arrive en tête des huit candidats en validation avec un **F3(S,F) de 0,875**. Sur les **21 892 battements du test commun**, il reste premier parmi les cinq finalistes avec **0,851**, devant le CNN 1D résiduel augmenté (**0,792**). Il reconnaît **85,6 % des S** et **86,4 % des F**, avec **6,7 fausses alertes S ou F pour 1 000 N**. TreeSHAP et Grad-CAM permettent d’examiner les décisions des cinq modèles sur des battements communs. L’absence d’identifiants de sujets dans les exports limite les conclusions sur la généralisation à de nouveaux patients. [Classement final][nb06] · [Interprétabilité][nb07] · [Prédictions des finalistes][test-finalistes]
 
 Le dépôt GitHub rassemble les jeux de données, le code, les notebooks, les modèles entraînés, les résultats et le rapport. [Consulter le dépôt du projet](https://github.com/jean2206/heartbeat-classification).
 
@@ -307,6 +307,8 @@ Le CNN 1D traite chaque battement comme un signal à un canal et 187 positions t
 
 Les premières convolutions peuvent répondre à des variations rapides autour du QRS ou à un changement de pente. Le réseau résiduel de Kachuee et al. s’appuie sur les raccourcis de He et al. pour enrichir les réponses d’une couche tout en transmettant celles du bloc précédent. Pour une entrée $x$, le bloc apprend une correction $\mathcal{F}(x)$ et forme $x+\mathcal{F}(x)$ avant activation et réduction temporelle. Si la correction est faible, la somme conserve une représentation proche de l’entrée. La dérivée locale de cette addition comporte un terme identité, ce qui donne au gradient un chemin direct à travers le bloc. Dans notre architecture, une projection à 32 canaux précède cinq blocs à deux convolutions de cinq points. [Kachuee et al., section III-B][kachuee-model] · [He et al.][he] · [CNN résiduel du projet][nb04]
 
+Des travaux récents évaluent aussi des architectures résiduelles avec attention et des modèles hybrides CNN-Transformer sur les battements de MIT-BIH. Le CNN compact sert ici de référence expérimentale issue de la formation pour évaluer l’apport d’une architecture résiduelle. La comparaison avec les scores publiés exige de tenir compte des entrées, des partitions et des métriques de chaque étude. [Zaky et al.][zaky] · [Li et al.][li]
+
 | Architecture | Filtres et réduction temporelle | Représentation avant classification | Paramètres entraînables |
 | --- | --- | ---: | ---: |
 | CNN 1D compact | 16 filtres de 7 points, 32 de 5 et 64 de 3. Longueurs 187, 93, 46, 46. | 64 | 9 365 |
@@ -359,6 +361,8 @@ Le réglage ciblé des deux résiduels choisit l’époque au meilleur F2(S,F) s
 
 Avec augmentation, le réglage ciblé améliore le F2 moyen sur S et F externe de 0,829 à **0,841**. Sur les données d’origine, il passe de 0,813 à **0,774**. La configuration augmentée atteint 87,8 % de rappel S et 86,0 % de rappel F, avec des précisions de 76,8 % et 72,8 %. Le modèle exporté est réajusté sur l’entraînement complet pendant les 19 époques retenues par le réglage interne au F2 moyen sur S et F. La section 6 compare ce modèle aux références des autres familles. [Résultats au F2 moyen sur S et F du CNN 1D][cnn1-f2] · [Sélection et entraînement final][f2-final]
 
+Au test, le CNN 1D résiduel d’origine, retenu au F1(all), obtient **0,901 au F1(all)** et **0,726 au F2(S,F)**. Le résiduel augmenté, retenu au F2(S,F), atteint respectivement **0,908** et **0,794**. Son rappel de S passe de 66,9 à 84,5 % et celui de F de 71,0 à 73,5 %. Les fausses alertes S ou F passent de 0,6 à 6,5 pour 1 000 N. [Évaluation au test des CNN 1D][nb04] · [Prédictions des deux références][test1-predictions]
+
 ### 5.3 Représentation temps-fréquence et CNN 2D
 
 La transformée en ondelettes continue (CWT) calcule la réponse du signal à une ondelette centrée aux différentes positions du battement, pour plusieurs échelles. Une ondelette resserrée répond à des variations plus rapides qu’une ondelette étirée. Le chapeau mexicain est retenu comme point de départ à la suite de Wang et al., dont le modèle combine les scalogrammes et des descripteurs des intervalles R-R. Dans l’expérience du projet, le CNN 2D reçoit exclusivement la carte du battement, calculée avec 16 pseudo-fréquences de 3 à 15 Hz espacées logarithmiquement. Chaque carte contient donc 16 lignes de fréquences et 187 positions temporelles. La valeur transmise est `log(1 + |C|²)`, où `C` est le coefficient d’ondelette. La transformation comprime la dynamique des réponses et conserve leur intensité locale, tandis que le signe des coefficients disparaît. [Wang et al.][wang] · [PyWavelets, transformée continue][cwt] · [Choix de la bande et des échelles][nb05]
@@ -383,9 +387,11 @@ L’expérience suivante adopte **ResNet-18**, l’architecture à 18 couches po
 
 ### 5.4 Évaluation du CNN 2D
 
-![Courbes d’entraînement et de validation du CNN 2D compact sur un pli interne](../results/cnn_2d/cnn_2d_compact_learning_curves.png)
+![Courbes d’entraînement et de validation du CNN 2D compact et du ResNet-18 sur un pli interne](figures/cnn_2d_apprentissage.png)
 
-**Figure 24. Courbes du CNN compact sur le premier pli interne du premier tour externe.** Sur données d’origine, la perte d’apprentissage baisse de 0,595 à 0,140. Le F1 macro de validation atteint 0,781 à la 18e époque puis chute à 0,506 à la suivante. Avec pondération, la perte de validation oscille davantage et le F1 macro atteint son maximum de 0,621 à la 7e époque. Avec augmentation, le maximum est atteint à la 13e époque et l’apprentissage s’arrête à la 17e, contre 20 sur données d’origine. Le temps moyen pour un pli externe, réglage interne compris, passe néanmoins de 306 à 980 secondes, car chaque époque augmentée parcourt environ quatre fois plus de battements. [Courbes et interprétation][nb05] · [Synthèse du benchmark 2D][cnn2-cv]
+**Figure 24. Courbes des deux CNN 2D sur le premier pli interne du premier tour externe.** Les tirets indiquent l’apprentissage et les traits pleins la validation interne. Les repères verticaux indiquent les meilleures époques au F1(all). [Courbes et interprétation][nb05]
+
+Sur le pli illustré, le ResNet-18 atteint un F1(all) de **0,922 à la 7e époque** sur données d’origine, **0,845 à la 11e** avec pondération et **0,900 à la 7e** avec augmentation. Les pertes de validation sont plus fluctuantes avec pondération. La composition des lots peut accentuer les mises à jour lorsque les classes rares ont davantage de poids dans la perte d’apprentissage. Avec augmentation, le compact s’arrête après 17 époques, contre 20 sur données d’origine. Le ResNet-18 s’arrête à la 11e dans les deux cas. Chaque époque augmentée parcourt environ quatre fois plus de battements. Le temps moyen par pli externe du compact, réglage interne compris, passe ainsi de 306 à 980 secondes. [Courbes par stratégie][nb05] · [Synthèse du benchmark 2D][cnn2-cv]
 
 | Configuration 2D | Réglage | F1(all) | F2(S,F) | Rappel S | Rappel F | Alertes pour 1 000 N |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
@@ -415,52 +421,67 @@ Le réglage ciblé a un effet plus marqué avec augmentation. La précision de S
 
 **Figure 26. Courbes du réglage interne du ResNet-18.** À gauche, l’entropie croisée est tracée en tirets sur l’apprentissage et en traits pleins sur la validation interne. À droite, les points indiquent les époques retenues au F2(S,F). Chaque couleur correspond à un pli externe. [Rejeu des réglages][resnet18-loss-replay] · [Pertes et F2(S,F) par époque][resnet18-losses]
 
+Le notebook 05 compare deux références sur le test. Le ResNet-18 d’origine réglé au F1(all), réajusté pendant **7 époques**, atteint **0,912 au F1(all)** et **0,786 au F2(S,F)**. Le ResNet-18 augmenté réglé au F2(S,F), réajusté pendant **16 époques**, atteint respectivement **0,915** et **0,843**. Son rappel de F atteint 86,4 %, contre 75,9 % pour cette référence sur données d’origine. La comparaison finale emploie, pour les données d’origine, le fichier issu du réglage au F2(S,F). [Évaluation au test des CNN 2D][nb05] · [Réajustements du notebook 05][resnet18-model-selection]
+
 ## 6. Comparaison des modèles et interprétabilité
 
 ### 6.1 Sélection en validation au F3 moyen sur S et F
 
 Dans l’usage envisagé d’aide à la lecture de l’ECG, une anomalie non repérée peut retarder sa prise en charge. Une fausse alerte peut être écartée par relecture du tracé ou par un examen de confirmation, avec un coût pour le patient et l’équipe soignante. Ce compromis motive une priorité accrue au rappel de S et F. Le passage de $\beta=2$ à $\beta=3$ porte de quatre à neuf le poids des faux négatifs relativement aux faux positifs dans le dénominateur de chaque score par classe. Cette valeur traduit la priorité retenue dans l’étude à l’échelle du battement. Son application clinique demanderait de quantifier les conséquences des omissions et la charge d’alertes acceptable à l’échelle du patient. [Justification du choix de $\beta$][nb06]
 
-Le F3(S,F) est recalculé sur les prédictions hors pli des candidats déjà réglés au F2(S,F). Dans l’analyse de sensibilité des six candidats initiaux, le CNN 1D résiduel augmenté prend la tête vers $\beta=1{,}12$ après le réglage ciblé, contre $\beta=1{,}63$ avec le réglage initial. L’ajout, dans le notebook 06, des deux variantes du ResNet-18 réglées au F2(S,F) porte la comparaison à huit candidats. Le ResNet-18 augmenté prend alors la première place au F2(S,F) et au F3(S,F). [Analyse de sensibilité et classements][nb06] · [Métriques hors pli des six références initiales][f2-comparaison]
+Le notebook 06 commence par le classement au F1(all) de 45 configurations, dont 36 classiques, trois CNN 1D résiduels et six CNN 2D. Le CNN 1D résiduel d’origine arrive en tête à **0,923**. Le ResNet-18 augmenté est cinquième avec **0,883**. Les rappels plus faibles de S et F motivent un reclassement au F2(S,F) des prédictions initiales des huit candidats suivis jusqu’à la sélection finale. Après réglage ciblé, le ResNet-18 augmenté passe de **0,781 à 0,865** au F2(S,F), devant le résiduel 1D augmenté, qui passe de **0,829 à 0,841**. Les trois candidats classiques retrouvent les mêmes hyperparamètres et scores externes. Le F3(S,F) est ensuite calculé sur les prédictions hors pli issues du réglage ciblé. [Progression du classement][nb06] · [Métriques des références initiales][f2-comparaison]
 
-| Configuration | F1(all) | F2(S,F) | F3(S,F) | Rappel S | Rappel F | Alertes pour 1 000 N |
+![Sensibilité au poids du rappel pour les cinq finalistes après réglage ciblé](figures/sensibilite_beta_finalistes.png)
+
+**Figure 27. Sensibilité au β des cinq finalistes réglés au F2(S,F).** Le ResNet-18 augmenté est premier parmi ces cinq configurations sur tout l’intervalle de 1 à 3. À β = 1, le score est la moyenne des F1 de S et F. [Analyse de sensibilité][nb06]
+
+| Configuration | F3(S,F) | F1(all) | F2(S,F) | Rappel S | Rappel F | Alertes pour 1 000 N |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| ResNet-18 augmenté | 0,923 | 0,865 | **0,875** | 90,6 % | 86,4 % | 7,3 |
-| CNN 1D résiduel augmenté | 0,909 | 0,841 | 0,855 | 87,8 % | 86,0 % | 9,5 |
-| ResNet-18 d’origine | 0,920 | 0,816 | 0,810 | 83,1 % | 77,8 % | 3,5 |
-| XGBoost MiniRocket pondéré | 0,816 | 0,742 | 0,796 | 85,9 % | 86,0 % | 30,8 |
-| Forêt MiniRocket augmentée | 0,847 | 0,759 | 0,786 | 80,4 % | 82,5 % | 16,7 |
+| ResNet-18 augmenté | **0,875** | 0,923 | 0,865 | 90,6 % | 86,4 % | 7,3 |
+| CNN 1D résiduel augmenté | 0,855 | 0,909 | 0,841 | 87,8 % | 86,0 % | 9,5 |
+| ResNet-18 d’origine | 0,810 | 0,920 | 0,816 | 83,1 % | 77,8 % | 3,5 |
+| XGBoost MiniRocket pondéré | 0,796 | 0,816 | 0,742 | 85,9 % | 86,0 % | 30,8 |
+| Forêt MiniRocket augmentée | 0,786 | 0,847 | 0,759 | 80,4 % | 82,5 % | 16,7 |
 
 *Tableau 12. Cinq premiers candidats au F3(S,F) parmi les huit configurations du notebook 06. Les alertes comptent les N prédits S ou F.* [Classement au F3(S,F)][nb06] · [Métriques des six références initiales][f2-comparaison] · [Métriques ResNet-18][resnet18-summary]
 
 Le ResNet-18 augmenté arrive en tête au F2(S,F) et au F3(S,F). Il classe en N **176 S sur 2 223** et **52 F sur 641**, contre **255 S** et **48 F** pour le CNN 1D résiduel augmenté. Son rappel de F est légèrement supérieur. Les deux indicateurs mesurent des erreurs différentes, car le rappel prend en compte toutes les classes prédites pour les F manqués. Le ResNet-18 produit aussi moins de fausses alertes sur les battements N que le CNN 1D, avec 7,3 contre 9,5 pour 1 000 N. [Métriques par classe et portée du classement][nb06] · [Prédictions ResNet-18][resnet18-predictions]
 
+Le ResNet-18 d’origine devance XGBoost pondéré au F3(S,F) de validation. XGBoost rappelle davantage de S et de F. La précision du ResNet-18 atteint 89,4 % pour S et 83,9 % pour F, contre 54,2 % et 42,9 % pour XGBoost. Le F3 conserve une contribution de la précision, ce qui explique cet ordre. [Matrices des finalistes en validation][nb06]
+
 ### 6.2 Comparaison au test et lecture des erreurs
 
-Le notebook 05 retient le **ResNet-18 sur données d’origine** pour la comparaison au F1(all) et le **ResNet-18 augmenté** pour la comparaison au F2(S,F). Le réglage sur trois plis de `mitbih_train.csv` retient respectivement **7 et 16 époques** pour leurs réajustements sur l’apprentissage complet. La configuration augmentée obtient 0,861 au F2(S,F) de réglage interne. Les six références sont évaluées sur les mêmes 21 892 battements de `mitbih_test.csv`, dont 556 S et 162 F. Les prédictions archivées des références classiques et 1D sont réutilisées. [Modèles sauvegardés][resnet18-model-selection] · [Protocole du notebook 05][nb05] · [Calcul du test][resnet18-refit]
+Les cinq finalistes du tableau 12 sont réajustés sur l’ensemble de `mitbih_train.csv` avec les hyperparamètres ou la durée choisis au F2(S,F) en validation interne. Les ResNet-18 sur données d’origine et avec augmentation sont réajustés pendant **8** et **16 époques**, et le CNN 1D résiduel augmenté pendant **19 époques**. Les cinq modèles prédisent les mêmes **21 892 battements** de `mitbih_test.csv`, dont 556 S et 162 F. Le rang au test compare leurs performances sur cette partition tenue à l’écart du réglage. Le choix du modèle reste fixé par la validation. [Protocole du test commun][nb06] · [Prédictions et fichiers des finalistes][test-finalistes]
 
-| Sélection | Configuration | F1(all) | F2(S,F) | Rappel S | Rappel F | Alertes pour 1 000 N |
-| --- | --- | ---: | ---: | ---: | ---: | ---: |
-| F1(all) | XGBoost MiniRocket d’origine | 0,876 | 0,669 | 60,4 % | 65,4 % | 1,2 |
-| F1(all) | CNN 1D résiduel d’origine | 0,901 | 0,726 | 66,9 % | 71,0 % | 0,6 |
-| F1(all) | ResNet-18 d’origine | **0,912** | 0,786 | 77,5 % | 75,9 % | 3,0 |
-| F2(S,F) | Forêt MiniRocket augmentée | 0,845 | 0,745 | 75,5 % | 83,3 % | 15,3 |
-| F2(S,F) | CNN 1D résiduel augmenté | 0,908 | 0,794 | 84,5 % | 73,5 % | 6,5 |
-| F2(S,F) | ResNet-18 augmenté | 0,915 | **0,843** | 85,6 % | 86,4 % | 6,7 |
+| Configuration | F3(S,F) | F1(all) | F2(S,F) | Rappel S | Rappel F | Alertes pour 1 000 N | Rang en validation |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| ResNet-18 augmenté | **0,851** | 0,915 | 0,843 | 85,6 % | 86,4 % | 6,7 | 1 |
+| CNN 1D résiduel augmenté | 0,792 | 0,908 | 0,794 | 84,5 % | 73,5 % | 6,5 | 2 |
+| XGBoost MiniRocket pondéré | 0,778 | 0,806 | 0,721 | 82,7 % | 86,4 % | 34,3 | 4 |
+| Forêt MiniRocket augmentée | 0,768 | 0,845 | 0,745 | 75,5 % | 83,3 % | 15,3 | 5 |
+| ResNet-18 d’origine | 0,641 | 0,881 | 0,663 | 72,8 % | 51,2 % | 1,3 | 3 |
 
-*Tableau 13. Comparaison au test des six références. F1(all) et F2(S,F) sont calculés sur l’ensemble du test. La colonne « Sélection » indique le critère utilisé en validation.* [Prédictions archivées du test][test2-predictions]
+*Tableau 13. Classement des cinq finalistes au F3(S,F) sur le test commun.*
 
-![Matrices de confusion du test commun pour les configurations sélectionnées au F1 macro et au F2 moyen sur S et F](figures/comparaison_test_f1_f2.png)
+![Matrices de confusion du test commun pour les cinq finalistes au F3(S,F)](figures/comparaison_test_f3.png)
 
-**Figure 27. Matrices de confusion au test des six références.** Chaque ligne d’une matrice est normalisée par l’effectif de sa classe réelle. La première rangée présente la sélection selon F1(all) et la seconde selon F2(S,F). [Prédictions archivées du test][test2-predictions]
+**Figure 28. Matrices de confusion des cinq finalistes au test.** Chaque ligne d’une matrice est normalisée par l’effectif de sa classe réelle. Les panneaux suivent le classement du tableau 13. [Prédictions archivées du test][test-finalistes]
 
-Parmi les références au F1(all), le ResNet-18 gagne 1,1 point de F1 macro par rapport au CNN 1D résiduel. Ses rappels de S et F sont supérieurs, avec 3,0 fausses alertes pour 1 000 N contre 0,6. Entre validation et test, son rappel de S passe de 80,6 % à 77,5 % et la part de S classés N de 17,2 % à 21,2 %. Pour le CNN 1D résiduel, le recul du rappel de S est plus marqué, de 83,5 % à 66,9 %. La validation regroupe cinq ajustements distincts, tandis que le test porte sur un modèle ajusté sur tout l’apprentissage. La répartition des morphologies et la séparation des patients peuvent aussi influer sur ces écarts. [Comparaison 1D][nb04] · [Comparaison 2D][nb05] · [Limites du découpage][nb01]
-
-Parmi les références au F2(S,F), le gain du ResNet-18 augmenté vient surtout du rappel de F, supérieur de 12,9 points à celui du CNN 1D résiduel augmenté. La précision sur F passe de 85,6 % en 1D à 74,5 % avec le ResNet-18. La charge d’alertes sur N reste proche, avec 6,7 contre 6,5 pour 1 000 N. La forêt reconnaît 83,3 % des F, avec 15,3 alertes pour 1 000 N. Les prédictions du compact demeurent archivées avec celles du protocole initial. [Scores par classe](#c4-jeu-de-test-des-références-sélectionnées-au-f2-moyen-sur-s-et-f) · [Prédictions du protocole initial][test-compact-predictions]
+Le ResNet-18 augmenté conserve la première place, avec un F3(S,F) de **0,851 contre 0,875 en validation**. Par rapport au CNN 1D résiduel augmenté, son rappel de F gagne **12,9 points** et sa précision sur F passe de **85,6 % à 74,5 %**. Le nombre de fausses alertes sur N reste proche. XGBoost pondéré atteint le même rappel de F que le ResNet-18 augmenté, avec **34,3 fausses alertes pour 1 000 N** contre **6,7**. Le ResNet-18 sur données d’origine passe de la troisième à la cinquième place. Son rappel de F recule de **77,8 % à 51,2 %**. Les scores de validation regroupent cinq ajustements distincts, tandis que le test repose sur un réajustement sur l’apprentissage complet. [Matrices des finalistes et portée du test][nb06] · [Métriques par classe](#c4-jeu-de-test-des-cinq-finalistes-au-f3sf)
 
 ### 6.3 Interprétabilité à l’échelle du battement
 
-Les matrices identifient les classes confondues et leur fréquence. Elles ne localisent pas les portions du signal qui influencent une prédiction particulière. La suite de l’analyse pourra prendre des S prédits N et des F prédits V, les comparer à des battements correctement reconnus et examiner pour chaque cas le tracé, la prédiction et la position du remplissage. Une perturbation localisée du signal, appliquée aussi bien à des motifs qu’à la frontière des zéros terminaux, permettra de vérifier si le score varie de manière cohérente avec l’interprétation du tracé. Les réponses d’ondelettes observées près du remplissage fournissent une hypothèse à examiner par cette méthode. [Confusions et exemples temps-fréquence du notebook 05][nb05]
+Le notebook 07 reprend les cinq fichiers évalués au test et leurs prédictions archivées. Les explications locales portent sur **12 battements communs**, tirés avec la graine 42 selon les décisions du CNN 1D résiduel augmenté. Pour chacune des classes S et F, le tirage retient deux détections correctes, deux anomalies classées N et deux fausses alertes sur N. Un second tirage de **64 vrais S et 64 vrais F** sert à décrire les contributions et les cartes par classe et par type de décision. [Protocole et battements étudiés][nb07] · [Prédictions communes][test-finalistes]
+
+**TreeSHAP et MiniRocket.** Pour XGBoost et la forêt aléatoire, on décompose respectivement la marge brute et la probabilité de la classe cible en contributions des variables MiniRocket. Le pipeline fournit pour chaque variable un filtre à neuf poids, sa dilatation et le seuil utilisé pour calculer la proportion de réponses qui le dépassent. Parmi les vrais S et F du tirage, les variables **22** et **74** dominent respectivement chez XGBoost. Leurs filtres couvrent **64 ms** et placent les poids positifs à des positions différentes. Dans la forêt, la variable **135** domine pour S. Les variables **136** et **55**, associées à des étendues de **128 et 64 ms**, ont des contributions moyennes très proches pour F. [TreeSHAP][treeshap] · [Filtres et contributions observés][nb07]
+
+**Grad-CAM sur le signal et les scalogrammes.** On cible le logit de S ou F au dernier bloc spatial des CNN, avant interpolation de la carte. La carte native compte **11 positions temporelles** pour le CNN 1D résiduel et **2 bandes par 12 positions** pour les deux ResNet-18. Les cartes sont normalisées par battement. Leur résolution limite la localisation du motif. Dans le tirage commun, le ResNet-18 augmenté détecte **58 F sur 64**, contre **30** pour la version d’origine. Pour les deux F classés N par le modèle augmenté, la part médiane de la carte dans les zéros terminaux atteint **54,3 %**, contre **4,2 %** pour les F correctement reconnus. Une perturbation contrôlée du remplissage serait nécessaire pour mesurer son effet sur la décision. [Grad-CAM][gradcam] · [Cartes et effectifs par classe][nb07]
+
+![Cartes Grad-CAM des deux ResNet-18 pour le battement F de la ligne 20 223](figures/gradcam_resnet18_ligne_20223.png)
+
+**Figure 29. Explications locales du battement F de la ligne 20 223.** Les deux cartes ciblent le logit de F sur le même tracé et le même scalogramme. Le ResNet-18 augmenté prédit F et la version d’origine prédit V. Les intensités sont normalisées séparément. [Planches d’interprétation et décisions][nb07]
+
+Les cinq finalistes divergent sur **7 des 12** cas illustrés. Ligne **18 389**, le ResNet-18 augmenté est le seul à reconnaître S. Ligne **18 666**, le ResNet-18 d’origine et XGBoost reconnaissent tous deux S. Ces exemples servent à rapprocher la réponse d’un filtre MiniRocket et les zones mises en évidence par Grad-CAM pour une même classe cible. Le tirage dépend des décisions du CNN 1D, ce qui limite la portée descriptive des fréquences de désaccord observées. [Lecture des désaccords][nb07]
 
 ## 7. Difficultés rencontrées
 
@@ -476,17 +497,19 @@ La sauvegarde progressive conserve, selon le benchmark, les hyperparamètres, le
 
 ### 7.3 Reproductibilité et portée du découpage
 
-Les CSV de sélection associent chaque modèle sauvegardé à son réglage et à son fichier. Le notebook 04 recharge le résiduel 1D sur données d’origine. Le notebook 05 recharge les deux fichiers ResNet-18 retenus, avec leurs poids et les paramètres de la transformée en ondelettes. Les archives de test associent les prédictions et les étiquettes aux fichiers de modèles utilisés pour reconstruire les matrices. [Pipelines classiques][ml-selection] · [Modèles 1D][cnn1-selection] · [Modèles ResNet-18][resnet18-model-selection] · [Prédictions de test][test2-predictions]
+Les CSV de sélection associent chaque modèle sauvegardé à son réglage et à son fichier. L’archive finale associe les étiquettes, les prédictions et les fichiers des cinq finalistes utilisés dans les notebooks 06 et 07. Elle permet de reconstruire les matrices de confusion et de rattacher chaque explication locale au même modèle et au même battement. Pour les CNN 2D, le fichier sauvegardé contient aussi les paramètres de la transformée en ondelettes. [Pipelines classiques][ml-selection] · [Modèles 1D][cnn1-selection] · [Modèles 2D du notebook 05][resnet18-model-selection] · [Archive des finalistes][test-finalistes]
 
 La validation stratifiée conserve approximativement les proportions des classes et compare les modèles sur les mêmes battements. Une validation par sujet demanderait les identifiants absents des CSV. Cette limite empêche de quantifier directement la généralisation à des patients nouveaux. [Contrôle de recouvrement][nb01] · [Évaluation intra- et interpatients][interpatient]
 
 ## 8. Conclusion, limites et perspectives
 
-MiniRocket améliore le F1 macro du benchmark classique dans les douze comparaisons entre représentations réalisées à classifieur et stratégie identiques. Au test, parmi les références choisies au F1(all), le ResNet-18 sur données d’origine atteint 0,912, suivi du CNN 1D résiduel à 0,901 et de XGBoost avec MiniRocket à 0,876. [Benchmark classique][nb03] · [Évaluation des références au test][nb05]
+MiniRocket améliore le F1 macro du benchmark classique dans les douze comparaisons entre représentations réalisées à classifieur et stratégie identiques. Au benchmark initial commun, le CNN 1D résiduel sur données d’origine obtient le meilleur F1(all) avec **0,923** en validation. L’étude des classes S et F conduit à un réglage ciblé au F2(S,F), puis à une sélection au F3(S,F) pour accorder davantage de poids au rappel. [Benchmark classique][nb03] · [Comparaison initiale et sélection finale][nb06]
 
-Le **ResNet-18 augmenté** est retenu en validation au F3(S,F), avec 0,875. Au test, son F2(S,F) atteint 0,843. Le gain par rapport au CNN 1D résiduel augmenté concerne surtout le rappel de F, associé à une précision F plus faible. Les fausses alertes sur les battements N restent du même ordre. [Classement au F3(S,F)][nb06] · [Prédictions de test][test2-predictions]
+Le **ResNet-18 augmenté** est retenu avec **0,875 au F3(S,F) en validation** et conserve la première place parmi les cinq finalistes avec **0,851 au test**. Le gain par rapport au CNN 1D résiduel augmenté concerne surtout le rappel de F, associé à une précision F plus faible. Les fausses alertes sur N restent du même ordre. Les analyses TreeSHAP et Grad-CAM éclairent les décisions sur les battements communs et fournissent des cas concrets pour étudier le rôle du remplissage. [Classement au F3(S,F)][nb06] · [Interprétabilité][nb07] · [Prédictions des finalistes][test-finalistes]
 
-La priorité est d’évaluer la généralisation sur des partitions disjointes par patient et de définir une charge d’alertes acceptable pour l’usage envisagé. L’examen des battements mal classés permettrait d’étudier le rôle du remplissage. Des déformations plus restreintes et des grilles classiques élargies permettraient de vérifier la robustesse aux choix de réglage. [Portée de la comparaison][nb06] · [Bornes des grilles](#annexe-a-résultats-détaillés-du-benchmark-classique)
+La priorité est d’évaluer la généralisation sur des partitions disjointes par patient et de définir une charge d’alertes acceptable pour l’usage envisagé. Les cartes des battements mal classés permettent de cibler des perturbations du remplissage et des motifs ECG pour mesurer leur effet sur les scores. Des déformations plus restreintes et des grilles classiques élargies permettraient de vérifier la robustesse aux choix de réglage. [Portée de la comparaison][nb06] · [Bornes des grilles](#annexe-a-résultats-détaillés-du-benchmark-classique)
+
+Les encodeurs des CNN augmentés fournissent **32 variables par battement** en 1D et **1 024** avec le ResNet-18. Ces représentations pourraient servir d’entrée à un classifieur binaire sur le corpus PTB, dont l’export distingue les étiquettes normal et anormal. Cette piste reste à évaluer. [Exploration de PTB][nb01] · [Encodeur 1D][nb04] · [Encodeur 2D][nb05]
 
 ## 9. Bibliographie
 
@@ -505,6 +528,10 @@ La priorité est d’évaluer la généralisation sur des partitions disjointes 
 13. He, K., Zhang, X., Ren, S. et Sun, J. (2016). [*Deep Residual Learning for Image Recognition*][he]. IEEE CVPR, 770–778.
 14. Xie, J., Stavrakis, S. et Yao, B. (2024). [*Automated identification of atrial fibrillation from single-lead ECGs using multi-branching ResNet*][xie]. Frontiers in Physiology, 15, 1362185.
 15. Mishra, M. et Ashwinkumar U M (2026). [*Time–Frequency Deep Learning for High-Accuracy Arrhythmia Classification: A Wavelet-Scalogram Squeeze-and-Excitation Residual Network*][mishra]. International Journal of Computer Information Systems and Industrial Management Applications, 18(6s), 639–648.
+16. Lundberg, S. M. et al. (2019). [*Explainable AI for Trees: From Local Explanations to Global Understanding*][treeshap]. arXiv:1905.04610.
+17. Selvaraju, R. R. et al. (2019). [*Grad-CAM: Visual Explanations from Deep Networks via Gradient-based Localization*][gradcam]. International Journal of Computer Vision.
+18. Zaky et al. (2026). [*Electrocardiogram Arrhythmia Classification with SE-ResNet: Effects of Signal Windowing and Hybrid Class Balancing*][zaky].
+19. Li et al. (2026). [*Physiology-guided beat-level arrhythmia classification from ECG using a CNN-transformer hybrid neural network*][li].
 
 ## Annexe A. Résultats détaillés du benchmark classique
 
@@ -771,17 +798,17 @@ Les cellules indiquent **précision / rappel / F1**. La précision et le rappel 
 
 *Figure C.3. Confusions de la référence classique au test. La comparaison commune figure en section 6.*
 
-### C.4 Jeu de test des références sélectionnées au F2 moyen sur S et F
+### C.4 Jeu de test des cinq finalistes au F3(S,F)
 
-| Classe | Effectif | Forêt MiniRocket augmentée | CNN 1D résiduel augmenté | ResNet-18 augmenté |
-| --- | ---: | --- | --- | --- |
-| N | 18 118 | 98,9 / 97,5 / 0,982 | 99,2 / 99,1 / 0,991 | 99,4 / 99,0 / 0,992 |
-| S | 556 | 64,9 / 75,5 / 0,698 | 78,3 / 84,5 / 0,813 | 82,1 / 85,6 / 0,838 |
-| V | 1 448 | 87,1 / 93,6 / 0,902 | 94,9 / 96,0 / 0,955 | 93,8 / 96,6 / 0,952 |
-| F | 162 | 55,6 / 83,3 / 0,667 | 85,6 / 73,5 / 0,791 | 74,5 / 86,4 / 0,800 |
-| Q | 1 608 | 98,4 / 96,7 / 0,976 | 99,6 / 98,6 / 0,991 | 99,6 / 98,8 / 0,992 |
+| Classe | Effectif | ResNet-18 augmenté | CNN 1D résiduel augmenté | XGBoost pondéré | Forêt augmentée | ResNet-18 d’origine |
+| --- | ---: | --- | --- | --- | --- | --- |
+| N | 18 118 | 99,4 / 99,0 / 0,992 | 99,2 / 99,1 / 0,991 | 99,2 / 95,4 / 0,972 | 98,9 / 97,5 / 0,982 | 98,6 / 99,6 / 0,991 |
+| S | 556 | 82,1 / 85,6 / 0,838 | 78,3 / 84,5 / 0,813 | 49,4 / 82,7 / 0,619 | 64,9 / 75,5 / 0,698 | 95,3 / 72,8 / 0,826 |
+| V | 1 448 | 93,8 / 96,6 / 0,952 | 94,9 / 96,0 / 0,955 | 86,8 / 94,4 / 0,905 | 87,1 / 93,6 / 0,902 | 93,8 / 95,6 / 0,947 |
+| F | 162 | 74,5 / 86,4 / 0,800 | 85,6 / 73,5 / 0,791 | 41,9 / 86,4 / 0,565 | 55,6 / 83,3 / 0,667 | 91,2 / 51,2 / 0,656 |
+| Q | 1 608 | 99,6 / 98,8 / 0,992 | 99,6 / 98,6 / 0,991 | 96,6 / 97,6 / 0,971 | 98,4 / 96,7 / 0,976 | 99,2 / 97,9 / 0,986 |
 
-*Les cellules indiquent précision / rappel / F1. La précision et le rappel sont exprimés en pourcentage.* [Prédictions de test][test2-predictions]
+*Les cellules indiquent précision / rappel / F1. La précision et le rappel sont exprimés en pourcentage. Les deux modèles classiques utilisent MiniRocket. Les colonnes suivent le classement au test du tableau 13.* [Prédictions des finalistes][test-finalistes]
 
 ## Annexe D. Descripteurs des données augmentées
 
@@ -807,9 +834,10 @@ Le tableau reprend les premier quartile, médiane et troisième quartile sur les
 | [03 · Machine learning][nb03] | MiniRocket et ACP, classifieurs, validation imbriquée, benchmark, sensibilité à $\beta$ et contrôle du réglage au F2 moyen sur S et F | [Synthèse des configurations][ml-cv], [sélection][ml-selection], [scores au F2 moyen sur S et F][ml-f2], annexes A et B |
 | [04 · CNN 1D][nb04] | Architectures, sensibilité à $\beta$ sur quatre configurations, réglage au F2(S,F) des résiduels et test | [Benchmark 1D][cnn1-cv], [validation au F2(S,F)][cnn1-f2], [fichiers sauvegardés][cnn1-selection] |
 | [05 · CNN 2D][nb05] | CWT, sensibilité à $\beta$ sur quatre configurations, réglage, sauvegarde et test des ResNet-18 | [Synthèse 2D][resnet18-summary], [pertes par époque][resnet18-losses], [fichiers sauvegardés][resnet18-model-selection], [test][test2-predictions] |
-| [06 · Comparaison finale][nb06] | Sensibilité à $\beta$, classement au F3(S,F) et portée des résultats | [Références initiales][f2-comparaison], [prédictions ResNet-18][resnet18-predictions] |
+| [06 · Comparaison finale][nb06] | Classement initial, reclassement au F2(S,F), réglage ciblé, sensibilité à $\beta$ et comparaison des cinq finalistes au F3(S,F) sur le test | Tableaux 12 et 13, figures 27 et 28, [prédictions finales][test-finalistes] |
+| [07 · Interprétabilité][nb07] | Contributions TreeSHAP, cartes Grad-CAM en 1D et 2D, décisions et désaccords sur les battements communs | Section 6.3, figure 29, [planches et synthèses par classe][nb07] |
 
-Les modèles sauvegardés sont conservés dans `models/f1_macro/` et `models/f2_s_f/`. L’archive du test associe chaque référence à son fichier de modèle et permet de reconstruire les matrices de la figure 27. [Organisation du dépôt](../README.md) · [Prédictions de test][test2-predictions]
+Les modèles sauvegardés sont conservés dans `models/f1_macro/` et `models/f2_s_f/`. L’archive finale associe chaque configuration à son fichier et permet de reconstruire les matrices de la figure 28. [Organisation du dépôt](../README.md) · [Prédictions des finalistes][test-finalistes]
 
 [mitdb]: https://physionet.org/content/mitdb/1.0.0/
 [ptbdb]: https://physionet.org/content/ptbdb/1.0.0/
@@ -827,6 +855,10 @@ Les modèles sauvegardés sont conservés dans `models/f1_macro/` et `models/f2_
 [xie]: ../references/articles/2024-xie-resnet-scalogram-ecg.pdf
 [mishra]: ../references/articles/2026-mishra-wsrnet-ecg.pdf
 [mishra-fig]: ../references/articles/2026-mishra-wsrnet-ecg.pdf#page=2
+[zaky]: ../references/articles/2026-zaky-se-resnet-ecg.pdf
+[li]: ../references/articles/2026-li-transecg-net.pdf
+[treeshap]: https://arxiv.org/abs/1905.04610
+[gradcam]: https://arxiv.org/abs/1610.02391
 [interpatient]: https://pmc.ncbi.nlm.nih.gov/articles/PMC7570975/
 [nested]: https://scikit-learn.org/stable/auto_examples/model_selection/plot_nested_cross_validation_iris.html
 [leakage]: https://imbalanced-learn.org/stable/common_pitfalls.html
@@ -837,6 +869,7 @@ Les modèles sauvegardés sont conservés dans `models/f1_macro/` et `models/f2_
 [nb04]: ../notebooks/04_CNN_1D.ipynb
 [nb05]: ../notebooks/05_CNN_2D.ipynb
 [nb06]: ../notebooks/06_Final_Comparison.ipynb
+[nb07]: ../notebooks/07_Interpretability.ipynb
 [preprocessing-code]: ../scripts/preprocessing.py
 [features-code]: ../scripts/features.py
 [models-code]: ../scripts/models.py
@@ -872,6 +905,7 @@ Les modèles sauvegardés sont conservés dans `models/f1_macro/` et `models/f2_
 [test1]: ../results/comparison/cnn_1d_vs_classical_test.csv
 [test1-predictions]: ../results/comparison/cnn_1d_vs_classical_test_predictions.npz
 [test2-predictions]: ../results/comparison/resnet18_vs_1d_classical_test_predictions.npz
+[test-finalistes]: ../results/comparison/f3_finalists_test_predictions.npz
 [test-compact-predictions]: ../results/comparison/cnn_2d_vs_1d_classical_test_predictions.npz
 [f2-comparaison]: ../results/comparison/f2_comparison.csv
 [f2-final]: ../results/comparison/f2_final_selection.csv

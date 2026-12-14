@@ -133,6 +133,9 @@ local function normalise(document)
         blocks:insert(latex("\\section*{" .. title .. "}"))
       else
         skip_contents = false
+        if title == "7. Difficultés rencontrées" or title == "9. Bibliographie" then
+          blocks:insert(latex("\\clearpage"))
+        end
         local annex_id = title:match("^Annexe ([A-Z])%. ")
         if annex_id then
           layout(false)
