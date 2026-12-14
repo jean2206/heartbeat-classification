@@ -35,10 +35,11 @@ def sources(*numbers):
     st.caption(" · ".join(links))
 
 
-def heading(context, title, lead):
+def heading(context, title, lead=None):
     st.markdown(f'<p class="eyebrow">{context}</p>', unsafe_allow_html=True)
     st.header(title)
-    st.markdown(lead)
+    if lead:
+        st.markdown(lead)
 
 
 def reperes(*items):
@@ -151,8 +152,7 @@ def introduction():
 
 
 def donnees_ecg():
-    heading("01 · Exploration", "Du signal ECG aux battements annotés",
-            "La base d’origine fournit des enregistrements continus. Le projet utilise un export de battements déjà segmentés.")
+    heading("01 · Exploration", "Du signal ECG aux battements annotés")
     view = st.segmented_control(
         "Lecture des données", ["ECG et base MIT-BIH", "Effectifs et contrôles"],
         default="ECG et base MIT-BIH", selection_mode="single", key="vue-donnees",
