@@ -65,6 +65,22 @@ READING = {
               "Les fausses alertes passent de 3,0 à 6,7 pour 1 000 N.",
     },
 }
+CONCLUSIONS = {
+    "cnn_1d": (
+        "- **Le résiduel est retenu dans les deux cas.** Sur données d’origine, il arrive en tête du benchmark initial "
+        "au F1(all). Avec augmentation, il mène au F2(S,F), et le réglage ciblé porte son score de validation à **0,841**.\n"
+        "- **Au test, la référence augmentée améliore surtout le rappel de S.** Entre les deux références, "
+        "le F2(S,F) passe de **0,726 à 0,794**. Le rappel gagne 17,6 points sur S et 2,5 sur F, "
+        "avec davantage de fausses alertes sur les battements N."
+    ),
+    "cnn_2d": (
+        "- **Les deux références sont des ResNet-18.** Le modèle d’origine mène au F1(all) du benchmark initial. "
+        "Le réglage ciblé améliore le F2(S,F) des deux stratégies et place le modèle augmenté en tête à **0,865** en validation.\n"
+        "- **Au test, la référence augmentée reconnaît davantage de S et de F.** Entre les deux références, "
+        "le F2(S,F) passe de **0,786 à 0,843**. Le rappel gagne 8,1 points sur S et 10,5 sur F, "
+        "avec davantage de fausses alertes sur les battements N."
+    ),
+}
 
 
 def cnn_benchmark(family):
@@ -252,3 +268,5 @@ def show_results(family):
 
     names = [model_label(row) for _, row in scores.iterrows()]
     compare_confusion_charts(labels, predictions, names, family=family, stage=stage, defaults=defaults)
+    st.subheader("Conclusion du benchmark")
+    st.markdown(CONCLUSIONS[family])

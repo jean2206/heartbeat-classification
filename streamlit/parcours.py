@@ -85,7 +85,11 @@ def compare_confusion_charts(labels, predictions, names, *, family, stage, defau
         + " Les lignes donnent les classes réelles et les colonnes les classes prédites. En pourcentage, la diagonale donne le rappel."
     )
     normalized = st.toggle("Pourcentage par classe réelle", value=True, key=f"matrice-normalisée-{family}")
-    sides = ["Configuration à gauche", "Configuration à droite"]
+    sides = (
+        ["Matrice 1 · Classifieur, représentation et stratégie de rééquilibrage",
+         "Matrice 2 · Classifieur, représentation et stratégie de rééquilibrage"]
+        if family == "classical" else ["Configuration à gauche", "Configuration à droite"]
+    )
     for column, default, side in zip(st.columns(2, gap="large"), defaults, sides, strict=True):
         with column:
             index = st.selectbox(side, list(range(len(names))), index=default,
@@ -522,21 +526,22 @@ def classical_benchmark():
     names = [f"{rank}. " + " · ".join(map(name, key)) for rank, key in enumerate(keys, 1)]
     compare_confusion_charts(labels, [archive[key] for key in keys], names, family="classical", stage=stage)
 
-    reperes(
-        ("F1(all) · 0,890", "XGBoost + MiniRocket d’origine. Rappels : 66,2 % sur S et 67,9 % sur F."),
-        ("Reclassement F2(S,F) · 0,759", "La forêt MiniRocket augmentée mène. XGBoost pondéré gagne en rappel, avec plus de fausses alertes."),
-        ("Réglage ciblé · 15 concordances sur 15", "XGBoost d’origine, XGBoost pondéré et forêt augmentée retrouvent les mêmes hyperparamètres et scores sur les cinq plis. Grilles resserrées."),
-    )
     with st.expander("Effet de la représentation sur le F1(all)"):
         original = first.loc[first["Strategy"].eq("Original")]
         representations = ["Samples", "Samples + PCA", "MiniRocket"]
         comparison = original.pivot(index="Model", columns="Representation", values="mean_f1")[representations]
         comparison = comparison.rename(index=name, columns=name).rename_axis("Classifieur")
         st.dataframe(comparison.style.format("{:.3f}"), width="stretch")
-        st.caption(
-            "Tableau sur données d’origine. À classifieur et stratégie identiques, MiniRocket obtient "
-            "le meilleur F1(all) dans les douze comparaisons du benchmark."
-        )
+        st.caption("Sur données d’origine, la régression logistique passe de 0,660 avec le signal ECG à 0,872 avec MiniRocket.")
+    st.subheader("Conclusion du benchmark")
+    st.markdown(
+        "- **La représentation compte.** MiniRocket donne le meilleur F1(all) dans les douze comparaisons "
+        "à classifieur et rééquilibrage fixés. Les trois candidats retenus utilisent cette représentation.\n"
+        "- **Le critère change le choix.** XGBoost sur données d’origine mène au F1(all). La forêt augmentée mène au F2(S,F). "
+        "XGBoost pondéré rappelle davantage de S et F que la forêt augmentée, avec **30,8 fausses alertes pour 1 000 N contre 16,7**.\n"
+        "- **Le reclassement suffit pour les grilles testées.** Le réglage ciblé au F2(S,F) retrouve les mêmes "
+        "hyperparamètres dans les **15 évaluations** et les mêmes scores externes."
+    )
     sources(3)
 
 

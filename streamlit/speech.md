@@ -64,7 +64,7 @@ Enfin, je sélectionne le modèle au F3(S,F) sur les prédictions de validation 
 
 ## ML classique · 06:50–09:25
 
-*À l’écran — Ouvrir **ML classique** sur « Choix expérimentaux » et parcourir les trois tableaux. Dans « MiniRocket », passer de 1 à 2 pour la dilatation, puis bouger le seuil et montrer la PPV. Dans « Résultats », pointer les cases S et F sur la diagonale de la matrice du premier du top 5 au F1(all). Passer au reclassement, puis au réglage ciblé au F2(S,F).*
+*À l’écran — Ouvrir **ML classique** sur « Choix expérimentaux » et parcourir les trois tableaux. Dans « MiniRocket », passer de 1 à 2 pour la dilatation, puis bouger le seuil et montrer la PPV. Dans « Résultats », pointer les cases S et F sur la diagonale de la matrice du premier du top 5 au F1(all). Passer au reclassement, puis au réglage ciblé au F2(S,F). Terminer sur « Conclusion du benchmark ».*
 
 J’ai croisé trois choix sur les mêmes plis. Pour le classifieur, la régression logistique sert de référence linéaire. Le SVM à noyau gaussien approché et les deux ensembles d’arbres, forêt aléatoire et XGBoost, permettent des séparations plus souples. Ensuite, je compare les 187 amplitudes, une version compacte par ACP et les motifs locaux de MiniRocket. Enfin, la pondération donne plus de poids aux classes rares. L’augmentation, elle, ajoute des variantes. Les données d’origine servent de référence. Au total, 36 configurations.
 
@@ -76,17 +76,17 @@ J’ai repris trois candidats, dont XGBoost pondéré pour son rappel plus élev
 
 ## CNN 1D · 09:25–11:20
 
-*À l’écran — Dans **CNN 1D**, passer du compact au résiduel et montrer le raccourci. Dans « Apprentissage », sélectionner le résiduel et comparer Origine et Augmentation. Dans « Résultats », montrer la diagonale des matrices au F1(all), puis les deux lignes du réglage ciblé au F2(S,F).*
+*À l’écran — Dans **CNN 1D**, passer du compact au résiduel et montrer le raccourci. Dans « Apprentissage », sélectionner le résiduel et comparer Origine et Augmentation. Dans « Résultats », montrer la diagonale des matrices au F1(all), puis les deux lignes du réglage ciblé au F2(S,F). Terminer sur « Conclusion du benchmark ».*
 
 Ici, le réseau apprend ses filtres directement sur les 187 amplitudes. Dans le compact, trois blocs extraient les motifs et le max pooling réduit le nombre de positions. Le résiduel, inspiré de Kachuee et de ses collègues, ajoute un raccourci. Il transmet les réponses déjà extraites, auxquelles le bloc ajoute l’ajustement qu’il apprend.
 
 Sur les courbes, les tirets montrent l’apprentissage et les traits pleins la validation interne. Le réseau réduit l’entropie croisée, et le trait vertical repère la meilleure époque en validation. Sur ce pli, le résiduel augmenté s’arrête après sept époques contre dix-neuf sur données d’origine. Une époque augmentée parcourt environ quatre fois plus de battements.
 
-En validation externe, le résiduel d’origine mène au F1 macro à 0,923. La diagonale des matrices montre ce que cela change face au compact. Pour S, le rappel passe de 51,5 à 83,5 %. Le reclassement au F2 place le résiduel augmenté en tête. Après réglage ciblé, il passe de 0,829 à 0,841, tandis que le résiduel d’origine recule. Le même protocole de réglage n’améliore donc pas systématiquement chaque configuration.
+En validation externe, le résiduel d’origine mène au F1 macro à 0,923. Face au compact, le rappel de S passe de 51,5 à 83,5 %. Le reclassement au F2 place le résiduel augmenté en tête. Après réglage ciblé, il passe de 0,829 à 0,841, tandis que le résiduel d’origine recule. Au test, l’augmentation améliore surtout le rappel de S, mais elle entraîne aussi davantage de fausses alertes.
 
 ## CNN 2D · 11:20–13:15
 
-*À l’écran — Dans **CNN 2D**, montrer le scalogramme, puis sélectionner ResNet-18. Dans « Apprentissage », sélectionner ResNet-18 et montrer la courbe pondérée. Dans « Résultats », pointer le F2(S,F) après réglage ciblé puis les cases de la ligne F au test.*
+*À l’écran — Dans **CNN 2D**, montrer le scalogramme, puis sélectionner ResNet-18. Dans « Apprentissage », sélectionner ResNet-18 et montrer la courbe pondérée. Dans « Résultats », pointer le F2(S,F) après réglage ciblé puis les cases de la ligne F au test. Terminer sur « Conclusion du benchmark ».*
 
 En 2D, je transforme chaque battement en une carte de 16 fréquences par 187 instants. Les filtres regardent maintenant un voisinage en temps et en fréquence. Le compact sert de référence. J’ai adapté ResNet-18 à un seul canal. Dans ses quatre étages, le raccourci projette la carte quand ses dimensions changent, pour que l’addition reste possible.
 
