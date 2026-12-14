@@ -285,10 +285,9 @@ def _update_final_comparison(root, ranking, by_fold, final):
         "Les scores ci-dessus proviennent des prédictions hors pli. "
         "[Pipeline et résultat de validation](../results/comparison/f2_final_selection.csv) · "
         "[Scores des cinq classes](../results/comparison/f2_validation_per_class.csv)\n\n"
-        "Le [notebook 04](04_CNN_1D.ipynb#7-comparaison-au-test-avec-les-modèles-classiques) "
-        "présente l’évaluation au test des références classiques et 1D sélectionnées au F1 macro et au F2 moyen sur S et F. "
-        "Le [notebook 05](05_CNN_2D.ipynb#7-comparaison-au-test-avec-les-modèles-classiques-et-les-cnn-1d) "
-        "étend cette comparaison aux références 2D sur le même jeu de test."
+        "Les notebooks [04](04_CNN_1D.ipynb#7-évaluation-au-test-des-cnn-1d) et "
+        "[05](05_CNN_2D.ipynb#7-évaluation-au-test-des-cnn-2d) présentent les résultats au test "
+        "des références de leur famille."
     ))
     _write_notebook(path, notebook)
     if "f3-selection-results" in cells:

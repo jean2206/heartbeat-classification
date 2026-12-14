@@ -7,11 +7,12 @@ import pandas as pd
 from sklearn.model_selection import StratifiedKFold
 
 from .cnn import CNN_ARCHITECTURES
+from .cnn_1d_test_comparison import PREDICTIONS_NAME as TEST_1D, load_test_predictions
 from .evaluation import STRATEGIES, BenchmarkResult, _load_checkpoint, macro_f1
 from .f2_notebooks import _format, _label, _render_cell, _set_text, _write_notebook
 from .f2_protocol import OUTER_SPLITS, SEED
 from .fbeta_analysis import fbeta_curves, leading_zones
-from .notebook_display import LABELS, f1_history_frame
+from .notebook_display import LABELS, f1_history_frame, test_scores
 from .resnet18_f1_alignment import F1_CURVES, F1_MODELS
 from .resnet18_final import CRITERION, MODEL_SELECTION, REFERENCES
 from .resnet18_study import MODEL_NAME as RESNET
@@ -45,8 +46,7 @@ Le tableau présente les cinq premières configurations selon le **F1(all) moyen
 externes. L’écart-type et l’exactitude moyenne décrivent ces mêmes plis. Les rappels de S et F et les
 métriques par classe reposent sur les prédictions hors pli regroupées. Dans les matrices, le compact
 occupe la première ligne. Les colonnes présentent les données d’origine, la pondération et l’augmentation.
-La diagonale donne le rappel par classe réelle. La meilleure configuration classique au F1(all) sert de
-référence sur les mêmes plis.
+La diagonale donne le rappel par classe réelle.
 """
 
 
@@ -189,6 +189,46 @@ def artifact_tables(baselines, targeted):
     )
 
 
+def set_cnn_test_cells(cells, archive, models, *, family):
+    _set_text(cells["test-protocole"], f"""
+## 7. Évaluation au test des {family}
+
+Les deux configurations de cette famille, retenues en validation au **F1(all)** et au **F2(S,F)**,
+sont évaluées sur les **21 892 battements** de `mitbih_test.csv`. Le tableau donne les deux scores
+pour chaque configuration, ainsi que le rappel et la précision de S et F. Les fausses alertes comptent
+les N prédits S ou F pour 1 000 N. Les matrices sont normalisées par classe réelle et utilisent
+une échelle de couleur commune.
+[Comparaison des familles au test](06_Final_Comparison.ipynb#51-comparaison-des-trois-familles-au-test)
+""")
+    _set_text(cells["test-final"], f"""
+from IPython.display import Markdown
+from scripts.cnn_1d_test_comparison import load_test_predictions
+from scripts.notebook_display import test_comparison_outputs
+
+archive = results_dir / "comparison" / {archive.name!r}
+if archive.is_file():
+    candidates, test_labels, predictions = load_test_predictions(archive)
+    mask = candidates["Model"].isin({tuple(models)!r})
+    display(*test_comparison_outputs(candidates.loc[mask], test_labels, predictions[mask]))
+else:
+    display(Markdown("Les résultats seront affichés après l’évaluation des deux références."))
+""")
+    reading = ["### 7.1 Lecture des résultats"]
+    if archive.is_file():
+        candidates, labels, predictions = load_test_predictions(archive)
+        mask = candidates["Model"].isin(models)
+        summary = test_scores(candidates.loc[mask], labels, predictions[mask]).set_index(CRITERION)
+        for criterion in ("F1 macro", "F2"):
+            row = summary.loc[criterion]
+            reading.append(
+                f"**Référence sélectionnée au {LABELS[criterion]}.** Avec la stratégie « {LABELS[row['Strategy']]} », "
+                f"le modèle obtient **{_format(row['F1 macro'])} au F1(all)** et **{_format(row[MEAN_F2])} au F2(S,F)**. "
+                f"Il rappelle **{_format(row['Recall S'], 1, True)}** des S et **{_format(row['Recall F'], 1, True)}** des F, "
+                f"avec **{_format(row[FALSE_ALERTS], 1)}** fausses alertes pour 1 000 N."
+            )
+    _set_text(cells["interpretation-test"], "\n\n".join(reading))
+
+
 def update_1d(root):
     path = root / "notebooks/04_CNN_1D.ipynb"
     notebook = json.loads(path.read_bytes())
@@ -199,6 +239,13 @@ def update_1d(root):
         return
     _, labels = load_training(root)
     benchmark = _read_1d_checkpoints(results / "cnn_1d", labels)
+    title = cells["titre"]
+    introduction, _, details = "".join(title["source"]).partition("\n\nUne **convolution 1D**")
+    heading = introduction.split("\n\n", 2)[:2]
+    _set_text(title, "\n\n".join(heading) + "\n\n" +
+              "Le CNN 1D apprend ses filtres et son classifieur à partir du signal ECG. "
+              "L’étude examine l’effet de l’architecture et du rééquilibrage sur les cinq classes, "
+              "avec une attention particulière au rappel de S et F.\n\nUne **convolution 1D**" + details)
     _set_text(cells["donnees-protocole"], "".join(cells["donnees-protocole"]["source"]).replace(
         "La section 7 présente l’évaluation au test du résiduel entraîné sur données d’origine.",
         "La section 7 présente l’évaluation au test des références choisies en validation au F1(all) et au F2(S,F).",
@@ -236,13 +283,23 @@ validation_predictions = {(model, strategy): cnn_benchmark.predictions[model, "S
 cnn_per_class = validation_per_class(y_train, validation_predictions)
 recalls = cnn_per_class["Recall"].unstack("Class")[["S", "F"]].add_prefix("Recall ")
 cnn_summary = cnn_summary.join(recalls)
-ml_validation = pd.read_csv(results_dir / "classical" / "ml_benchmark_summary.csv")
-display(*f1_validation_outputs(cnn_summary.reset_index(), y_train, validation_predictions, ml_validation))
+display(*f1_validation_outputs(cnn_summary.reset_index(), y_train, validation_predictions))
 
 cnn_summary.to_csv(results_dir / "cnn_1d" / "cnn_1d_benchmark_summary.csv")
 cnn_benchmark.folds.drop(columns="Inner histories").to_csv(results_dir / "cnn_1d" / "cnn_1d_benchmark_folds.csv", index=False)
 cnn_per_class.to_csv(results_dir / "cnn_1d" / "cnn_1d_validation_per_class.csv")
 """)
+    reading = cells["interpretation-validation"]
+    _set_text(reading, "".join(reading["source"]).replace(
+        " Le résiduel sur données d’origine dépasse également le **0,890** obtenu en validation par XGBoost "
+        "avec MiniRocket dans le notebook 03.", "",
+    ))
+    set_cnn_test_cells(cells, results / "comparison" / TEST_1D, CNN_ARCHITECTURES, family="CNN 1D")
+    summary = cells["synthese"]
+    _set_text(summary, "".join(summary["source"]).replace(
+        " À stratégie identique, il gagne **3,2 points de F1 macro en validation** et **2,5 points sur le jeu de test** "
+        "par rapport à XGBoost avec MiniRocket.", " Il obtient **0,923 au F1(all) en validation** et **0,901 au test**.",
+    ))
     cell = cells["rechargement-cnn-1d"]
     _set_text(cells["description-rechargement-cnn-1d"], """
 Les deux tableaux récapitulent les six fichiers du benchmark au F1(all) et le fichier de la référence
@@ -265,7 +322,7 @@ for model_file in references:
     scope = {"cnn_benchmark": benchmark, "CNN_ARCHITECTURES": CNN_ARCHITECTURES, "STRATEGIES": STRATEGIES,
              "root": root, "y_train": labels,
              "artifact_report_path": results / "cnn_1d/cnn_1d_model_selection.csv"}
-    for cell_id in ("courbes-entrainement", "comparaison-validation", "rechargement-cnn-1d"):
+    for cell_id in ("courbes-entrainement", "comparaison-validation", "rechargement-cnn-1d", "test-final"):
         _render_cell(cells[cell_id], results, **scope)
     _write_notebook(path, notebook)
 
@@ -335,6 +392,13 @@ def update_2d_cells(cells, results, scores):
         return
     compact = compact_curves(results)
     traces = pd.read_csv(directory / F1_CURVES).assign(Model=RESNET)
+    title = cells["titre"]
+    _set_text(title, "".join(title["source"]).replace(
+        "scalogrammes ECG**. Les données d’origine et l’augmentation constituent les deux stratégies\n"
+        "d’apprentissage. La section 5.3 rapproche les deux modèles sur les mêmes partitions.",
+        "scalogrammes ECG**. Le benchmark combine les données d’origine, la pondération et l’augmentation.\n"
+        "La section 5.3 approfondit le réglage du ResNet-18 sur données d’origine et avec augmentation.",
+    ))
     _set_text(cells["donnees-protocole"], "".join(cells["donnees-protocole"]["source"]).replace(
         "Le protocole compare les **données d’origine** et l’**augmentation**.",
         "Le benchmark compare les **données d’origine**, la **pondération des classes** et l’**augmentation**.\n"
@@ -374,8 +438,7 @@ ranking_f1 = resnet_summary.loc[resnet_summary["Réglage"].eq("F1 macro")]
 labels, archive = _read_archive(study_directory / PREDICTIONS)
 predictions = {(model, strategy): archive[model, "CWT scalogram", strategy, "F1 macro"]
                for model in MODELS_2D for strategy in STRATEGIES}
-ml_validation = pd.read_csv(results_dir / "classical" / "ml_benchmark_summary.csv")
-display(*f1_validation_outputs(ranking_f1, labels, predictions, ml_validation))
+display(*f1_validation_outputs(ranking_f1, labels, predictions))
 """)
     _set_text(cells["cnn-2d-strategies-interpretation"], _validation_interpretation(scores))
     _set_text(cells["cnn-2d-models-protocole"], """
@@ -434,6 +497,17 @@ def cnn_f1_comparison(results):
     return view.reset_index()
 
 
+def f1_family_references(results):
+    benchmarks = {
+        "Classique": pd.read_csv(results / "classical/ml_benchmark_summary.csv"),
+        "CNN 1D": pd.read_csv(results / "cnn_1d/cnn_1d_benchmark_summary.csv").assign(Representation="Samples"),
+        "CNN 2D": pd.read_csv(results / "cnn_2d/resnet18_validation_summary.csv").query("Réglage == 'F1 macro'"),
+    }
+    columns = [*CONFIGURATION_COLUMNS, "mean_f1", "std_f1", "mean_accuracy", "Recall S", "Recall F"]
+    rows = [scores.loc[scores["mean_f1"].idxmax(), columns].to_dict() for scores in benchmarks.values()]
+    return pd.DataFrame(rows, index=pd.Index(benchmarks, name="Famille"))
+
+
 def beta_leaders(results):
     from .resnet18_report import selection_ranking
 
@@ -473,13 +547,13 @@ def update_final_cells(notebook, cells, results):
     summary = {"cell_type": "markdown", "id": summary_id, "metadata": {}}
     table = {"cell_type": "code", "id": table_id, "metadata": {}, "execution_count": None, "outputs": []}
     _set_text(summary, f"""
-### 1.1 Bilan du benchmark des CNN au F1(all)
+### 1.1 Comparaison en validation au F1(all)
 
 Les notebooks 04 et 05 croisent chacun deux architectures et trois stratégies sur les mêmes plis externes.
-Le tableau apparie les architectures de référence et les architectures résiduelles par stratégie. Les deux
-scores proviennent des configurations réglées au F1(all). La validation au F2(S,F) après réglage ciblé
-est présentée en section 3. La comparaison porte sur les pipelines complets, du signal 1D ou du
-scalogramme CWT jusqu’à la prédiction.
+Le premier tableau présente la meilleure configuration de chacune des trois familles au F1(all).
+Le second apparie les CNN compacts et les CNN résiduels par stratégie. Ses deux scores proviennent
+des configurations réglées au F1(all). La validation au F2(S,F) après réglage ciblé est présentée en
+section 3. La comparaison porte sur les pipelines complets, de la représentation à la prédiction.
 
 Le **ResNet-18 pondéré** obtient un F1(all) de **{_format(weighted['mean_f1'])}** et un F2(S,F) de
 **{_format(weighted[MEAN_F2])}**. Il rappelle **{_format(weighted['Recall S'], 1, True)}** des S et
@@ -492,8 +566,9 @@ et **{_label(winner)}** du benchmark 2D avec **{_format(winner['mean_f1'])}**. [
 [Comparaison 2D](05_CNN_2D.ipynb#51-comparaison-globale-au-f1-macro)
 """)
     _set_text(table, """
-from scripts.cnn_alignment_notebooks import cnn_f1_comparison
+from scripts.cnn_alignment_notebooks import cnn_f1_comparison, f1_family_references
 
+display(result_table(f1_family_references(results_dir)))
 display(result_table(cnn_f1_comparison(results_dir)))
 """)
     notebook["cells"] = [cell for cell in notebook["cells"] if cell["id"] not in {summary_id, table_id}]

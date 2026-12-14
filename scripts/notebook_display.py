@@ -209,15 +209,12 @@ def figure_image(figure):
     return rendered
 
 
-def f1_validation_outputs(summary, labels, predictions, classical_summary):
-    reference = classical_summary.loc[[classical_summary["mean_f1"].idxmax()]]
-    columns = ["Model", "Representation", "Strategy", "mean_f1", "std_f1", "mean_accuracy"]
+def f1_validation_outputs(summary, labels, predictions):
     with plt.rc_context(EDA_PLOT_STYLE):
         matrix = figure_image(confusion_figure(labels, predictions, partition="Validation externe"))
     return (
         f1_validation_table(summary), Markdown("#### Métriques par classe"),
         result_table(validation_per_class(labels, predictions)), Markdown("#### Matrices de confusion"), matrix,
-        Markdown("#### Référence classique sur les mêmes plis"), result_table(reference[columns].reset_index(drop=True)),
     )
 
 
@@ -263,24 +260,30 @@ def fbeta_validation_outputs(scores, labels, predictions, *, architectures):
     return outputs
 
 
-def test_comparison_outputs(candidates, labels, predictions):
-    """Comparer au test les familles, sur une ligne par critère de sélection."""
-    selection = "Critère de sélection"
+def test_scores(candidates, labels, predictions):
+    """Associer les métriques calculées sur le test aux configurations archivées."""
     metrics = pd.DataFrame([
         {"F1 macro": macro_f1(labels, predicted), **rare_class_scores(labels, predicted)}
         for predicted in predictions
     ])
+    return candidates.reset_index(drop=True).join(metrics)
+
+
+def test_comparison_outputs(candidates, labels, predictions):
+    """Afficher les métriques et les matrices de confusion des configurations retenues."""
+    selection = "Critère de sélection"
     columns = [
         "Model", "Representation", "Strategy", "F1 macro", MEAN_F2,
         "Recall S", "Precision S", "Recall F", "Precision F", FALSE_ALERTS,
     ]
-    comparison = candidates.join(metrics).set_index(selection)
+    comparison = test_scores(candidates, labels, predictions).set_index(selection)
     criteria = candidates[selection].nunique()
     families = len(candidates) // criteria
+    rows, columns_count = (1, criteria) if families == 1 else (criteria, families)
     with plt.rc_context(EDA_PLOT_STYLE):
         figure, axes = plt.subplots(
-            criteria, families, figsize=(8.6 + 3.1 * (families - 2), 3.4 * criteria),
-            layout="constrained",
+            rows, columns_count, figsize=(2.4 + 3.1 * columns_count, 3.4 * rows),
+            squeeze=False, layout="constrained",
         )
         for axis, candidate, predicted in zip(axes.flat, candidates.to_dict("records"), predictions, strict=True):
             matrix = ConfusionMatrixDisplay.from_predictions(
