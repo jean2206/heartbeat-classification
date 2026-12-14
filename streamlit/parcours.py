@@ -9,7 +9,7 @@ from sklearn.metrics import confusion_matrix
 
 from donnees import (
     CLASSES, REPO, ROOT, SCORE_COLUMNS, beats, benchmark, count, decimal,
-    model_label, name, pct, ranked_table, validation_finalists,
+    model_label, name, pct, ranked_table, validation_finalists, validation_predictions,
 )
 from scripts.fbeta_analysis import fbeta_curves, mean_fbeta
 from scripts.preprocessing import CLASS_CODES, SAMPLING_RATE_HZ, effective_signal_lengths
@@ -76,6 +76,21 @@ def confusion_chart(labels, predictions, *, normalized, key, height=315):
     figure.update_xaxes(title_text="Classe prédite")
     figure.update_yaxes(title_text="Classe réelle", autorange="reversed")
     chart(figure, height=height, key=key)
+
+
+def compare_confusion_charts(labels, predictions, names, *, family, stage, defaults=(0, 1)):
+    st.subheader("Matrices de confusion")
+    st.caption(
+        ("Battements du test." if stage == "Test" else "Prédictions hors pli regroupées en validation externe.")
+        + " Les lignes donnent les classes réelles et les colonnes les classes prédites. En pourcentage, la diagonale donne le rappel."
+    )
+    normalized = st.toggle("Pourcentage par classe réelle", value=True, key=f"matrice-normalisée-{family}")
+    sides = ["Configuration à gauche", "Configuration à droite"]
+    for column, default, side in zip(st.columns(2, gap="large"), defaults, sides, strict=True):
+        with column:
+            index = st.selectbox(side, list(range(len(names))), index=default,
+                                 format_func=names.__getitem__, key=f"matrice-{family}-{stage}-{side}")
+            confusion_chart(labels, predictions[index], normalized=normalized, key=f"comparaison-{family}-{stage}-{side}")
 
 
 def signal_figure(signal, *, variant=None, show_padding=True):
@@ -491,21 +506,21 @@ def classical_benchmark():
         columns = [*CONFIGURATION_COLUMNS, MEAN_F2, "F2 initial", "Recall S", "Recall F", FALSE_ALERTS]
         reading = f"{len(ranked)} candidats réglés à nouveau. Les deux colonnes F2 comparent la même configuration avant et après réglage."
     else:
-        scores = first
-        representation = st.selectbox("Filtrer par représentation", ["Toutes", *first["Representation"].unique()],
-                                      format_func=name, key="representation-ml")
-        if representation != "Toutes":
-            scores = scores.loc[scores["Representation"].eq(representation)]
         by = MEAN_F2 if stage == "Reclassement F2(S,F)" else "mean_f1"
         other = MEAN_F2 if by == "mean_f1" else "mean_f1"
-        ranked = scores.sort_values(by, ascending=False).head(5)
+        ranked = first.sort_values(by, ascending=False).head(5)
         columns = [*CONFIGURATION_COLUMNS, by, other, "Recall S", "Recall F", FALSE_ALERTS]
         reading = (
-            "Reclassement au F2(S,F) des prédictions initiales." if by == MEAN_F2
-            else "Classement au F1(all) des prédictions issues du réglage initial."
+            "Top 5 après reclassement au F2(S,F) des prédictions initiales." if by == MEAN_F2
+            else "Top 5 au F1(all) des prédictions issues du réglage initial."
         )
     st.dataframe(ranked_table(ranked, columns), hide_index=True, width="stretch")
     st.caption(f"{reading} Validation externe. Fausses alertes = battements N prédits S ou F, pour 1 000 N.")
+
+    labels, archive = validation_predictions("classical", stage == "Réglage ciblé F2(S,F)")
+    keys = list(ranked[CONFIGURATION_COLUMNS].itertuples(index=False, name=None))
+    names = [f"{rank}. " + " · ".join(map(name, key)) for rank, key in enumerate(keys, 1)]
+    compare_confusion_charts(labels, [archive[key] for key in keys], names, family="classical", stage=stage)
 
     reperes(
         ("F1(all) · 0,890", "XGBoost + MiniRocket d’origine. Rappels : 66,2 % sur S et 67,9 % sur F."),

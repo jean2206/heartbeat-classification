@@ -64,13 +64,13 @@ Enfin, je sélectionne le modèle au F3(S,F) sur les prédictions de validation 
 
 ## ML classique · 06:50–09:25
 
-*À l’écran — Ouvrir **ML classique** sur « Choix expérimentaux » et parcourir les trois tableaux. Dans « MiniRocket », passer de 1 à 2 pour la dilatation, puis bouger le seuil et montrer la PPV. Dans « Résultats », garder « Toutes » et passer du F1(all) au reclassement puis au réglage ciblé au F2(S,F).*
+*À l’écran — Ouvrir **ML classique** sur « Choix expérimentaux » et parcourir les trois tableaux. Dans « MiniRocket », passer de 1 à 2 pour la dilatation, puis bouger le seuil et montrer la PPV. Dans « Résultats », pointer les cases S et F sur la diagonale de la matrice du premier du top 5 au F1(all). Passer au reclassement, puis au réglage ciblé au F2(S,F).*
 
 J’ai croisé trois choix sur les mêmes plis. Pour le classifieur, la régression logistique sert de référence linéaire. Le SVM à noyau gaussien approché et les deux ensembles d’arbres, forêt aléatoire et XGBoost, permettent des séparations plus souples. Ensuite, je compare les 187 amplitudes, une version compacte par ACP et les motifs locaux de MiniRocket. Enfin, la pondération donne plus de poids aux classes rares. L’augmentation, elle, ajoute des variantes. Les données d’origine servent de référence. Au total, 36 configurations.
 
 J’ai exploré MiniRocket en dehors des modules de la formation. Le filtre combine neuf amplitudes. Avec une dilatation de deux, il prend un point sur deux et couvre une fenêtre plus large. À droite, je compte les réponses qui dépassent le seuil. Leur proportion donne une variable, la PPV. Je répète ce calcul pour obtenir 336 variables par battement. Un motif peut se décaler et produire une proportion proche, car on résume les réponses sur l’ensemble du tracé.
 
-Au F1 macro, XGBoost avec MiniRocket sur données d’origine mène à 0,890. Il reconnaît environ deux S et deux F sur trois. Si je reclasse les mêmes prédictions au F2 moyen sur S et F, la forêt aléatoire avec MiniRocket et augmentation passe en tête, à 0,759.
+Au F1 macro, XGBoost avec MiniRocket sur données d’origine mène à 0,890. La diagonale de sa matrice montre qu’il reconnaît environ deux S et deux F sur trois. Si je reclasse les mêmes prédictions au F2 moyen sur S et F, la forêt aléatoire avec MiniRocket et augmentation passe en tête, à 0,759.
 
 J’ai repris trois candidats, dont XGBoost pondéré pour son rappel plus élevé quand on privilégie les omissions. Avec trois réglages possibles par classifieur, le réglage ciblé retrouve les mêmes hyperparamètres dans les quinze évaluations. Le changement de métrique a surtout modifié le classement.
 

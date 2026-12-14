@@ -1,12 +1,11 @@
 """Architectures, apprentissage et résultats archivés des deux benchmarks CNN."""
 
-import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from donnees import RESULTS, ROOT, STRATEGIES, benchmark, count, model_label, name, ranked_table
-from parcours import RUST, TEAL, chart, confusion_chart, heading, sources
+from donnees import RESULTS, ROOT, STRATEGIES, benchmark, count, model_label, name, ranked_table, validation_predictions
+from parcours import RUST, TEAL, chart, compare_confusion_charts, heading, sources
 from scripts.selection import CONFIGURATION_COLUMNS, FALSE_ALERTS, MEAN_F2
 
 
@@ -203,21 +202,6 @@ def show_learning(family):
 
 
 @st.cache_data(show_spinner=False)
-def validation_predictions(family, targeted):
-    if family == "cnn_1d":
-        filename = "f2_cnn_1d_predictions.npz" if targeted else "cnn_1d_f1_validation_predictions.npz"
-    else:
-        filename = "resnet18_validation_predictions.npz"
-    with np.load(RESULTS / family / filename, allow_pickle=False) as archive:
-        labels = archive["labels"]
-        keys = archive["configurations"]
-        predictions = archive["predictions"]
-    tuning = "F2" if targeted else "F1 macro"
-    return labels, {tuple(key[:3]): predicted for key, predicted in zip(keys, predictions, strict=True)
-                    if len(key) == 3 or key[3] == tuning}
-
-
-@st.cache_data(show_spinner=False)
 def cnn_test_scores(family):
     from scripts.cnn_1d_test_comparison import load_test_predictions
     from scripts.notebook_display import test_scores
@@ -266,16 +250,5 @@ def show_results(family):
     st.caption("Les fausses alertes comptent les N prédits S ou F pour 1 000 N.")
     st.markdown(READING[family][stage or F1])
 
-    st.subheader("Matrices de confusion")
-    st.caption(
-        ("Battements du test." if stage == TEST else "Prédictions hors pli regroupées en validation externe.")
-        + " Les lignes donnent les classes réelles et les colonnes les classes prédites. En pourcentage, la diagonale donne le rappel."
-    )
-    normalized = st.toggle("Pourcentage par classe réelle", value=True, key=f"matrice-normalisée-{family}")
     names = [model_label(row) for _, row in scores.iterrows()]
-    sides = ["Configuration à gauche", "Configuration à droite"]
-    for column, default, side in zip(st.columns(2, gap="large"), defaults, sides, strict=True):
-        with column:
-            index = st.selectbox(side, list(range(len(names))), index=default,
-                                 format_func=names.__getitem__, key=f"matrice-{family}-{stage}-{side}")
-            confusion_chart(labels, predictions[index], normalized=normalized, key=f"cnn-matrice-{family}-{stage}-{side}")
+    compare_confusion_charts(labels, predictions, names, family=family, stage=stage, defaults=defaults)

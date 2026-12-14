@@ -60,6 +60,23 @@ def benchmark(family):
 
 
 @st.cache_data(show_spinner=False)
+def validation_predictions(family, targeted):
+    if family == "classical":
+        filename = "f2_classical_predictions.npz" if targeted else "ml_f1_validation_predictions.npz"
+    elif family == "cnn_1d":
+        filename = "f2_cnn_1d_predictions.npz" if targeted else "cnn_1d_f1_validation_predictions.npz"
+    else:
+        filename = "resnet18_validation_predictions.npz"
+    with np.load(RESULTS / family / filename, allow_pickle=False) as archive:
+        labels = archive["labels"]
+        keys = archive["configurations"]
+        predictions = archive["predictions"]
+    tuning = "F2" if targeted else "F1 macro"
+    return labels, {tuple(key[:3]): predicted for key, predicted in zip(keys, predictions, strict=True)
+                    if len(key) == 3 or key[3] == tuning}
+
+
+@st.cache_data(show_spinner=False)
 def validation_finalists():
     from scripts.cnn_alignment_notebooks import initial_candidate_ranking
     from scripts.resnet18_report import selection_ranking
