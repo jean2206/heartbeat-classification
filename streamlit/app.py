@@ -14,6 +14,7 @@ if str(ROOT) not in sys.path:
 from cnn_views import cnn_benchmark
 from demo import comparaison_test, demonstration
 from donnees import REPO
+from interpretabilite import interpretabilite
 from parcours import augmentation, classical_benchmark, conclusion, donnees_ecg, enjeu, protocole, selection_finale
 
 
@@ -35,6 +36,7 @@ chapters = {
     "CNN 2D": partial(cnn_benchmark, "cnn_2d"),
     "Sélection": selection_finale,
     "Test": comparaison_test,
+    "Interprétabilité": interpretabilite,
     "Démo": demonstration,
     "Conclusion": conclusion,
 }

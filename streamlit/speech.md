@@ -14,8 +14,9 @@ Jean Bulté · DataScientest / Liora · Cohorte mars26
 | CNN 1D | 09:25 | 11:20 | 1 min 55 |
 | CNN 2D | 11:20 | 13:15 | 1 min 55 |
 | Sélection | 13:15 | 15:40 | 2 min 25 |
-| Test | 15:40 | 17:05 | 1 min 25 |
-| Démo | 17:05 | 18:50 | 1 min 45 |
+| Test | 15:40 | 16:55 | 1 min 15 |
+| Interprétabilité | 16:55 | 18:00 | 1 min 05 |
+| Démo | 18:00 | 18:50 | 0 min 50 |
 | Conclusion | 18:50 | 20:00 | 1 min 10 |
 
 ## Enjeu · 00:00–01:15
@@ -108,25 +109,31 @@ Le tableau illustre le compromis. En validation, XGBoost pondéré reconnaît da
 
 J’ai fixé les cinq candidats et le modèle retenu sur la validation. Le test va maintenant servir à mesurer ce que ce choix donne sur les battements réservés.
 
-## Test · 15:40–17:05
+## Test · 15:40–16:55
 
 *À l’écran — Ouvrir **Test**. Lire les trois repères sous le tableau. Sur les matrices côte à côte du ResNet-18 augmenté et du CNN 1D résiduel augmenté, suivre la ligne F.*
 
 Les cinq mêmes finalistes sont évalués sur le test après réajustement sur l’apprentissage complet. Le ResNet-18 augmenté reste premier avec 0,851 au F3, devant le CNN 1D résiduel augmenté à 0,792. Le gain concerne surtout le rappel de F, de 73,5 à 86,4 %. Les deux modèles produisent autour de six à sept alertes pour mille battements N.
 
-Le ResNet-18 sur données d’origine passe de la troisième à la cinquième place. Son rappel de F recule de 77,8 à 51,2 %. Le test commun rend ce recul visible. XGBoost pondéré atteint le même rappel de F que le ResNet augmenté, avec environ 34 fausses alertes pour mille N, contre près de sept.
+Le ResNet-18 d’origine passe de la troisième à la cinquième place. Son rappel de F recule de 77,8 à 51,2 %. XGBoost pondéré atteint le même rappel de F que le ResNet augmenté, avec 34 fausses alertes pour mille N, contre près de sept.
 
-La diagonale de la matrice donne le rappel. Pour F, le ResNet augmenté en reconnaît environ 86 %. En dehors de la diagonale, on peut distinguer les F classés N et les F attribués à une autre anomalie.
+Suivons maintenant la ligne F. Les cases hors diagonale distinguent les fusions classées N et celles classées V. Que voit le réseau dans ces battements ?
 
-## Démo · 17:05–18:50
+## Interprétabilité · 16:55–18:00
 
-*À l’écran — Ouvrir **Démo**, garder le premier scénario et la ligne 20223. Pointer le tracé, la ligne F du modèle augmenté et le repère sur les erreurs V et N. Montrer la chaîne « Rejeu CPU », puis cliquer sur « Relancer la prédiction ». Passer à **Conclusion** au repère 18:50.*
+*À l’écran — Ouvrir **Interprétabilité**. Pointer la bande supérieure sur les cartes moyennes et le repère sur le masquage de F. Descendre sur le premier cas, F classé V, et montrer le début des deux cartes.*
 
-Passons à un battement, à la ligne 20 223 du test. Le tracé est à gauche et les décisions des cinq modèles à droite. L’étiquette est F. Le ResNet-18 augmenté propose F, la version d’origine V et le CNN 1D résiduel N. Classer F en V et le classer N ont des conséquences différentes si le premier objectif est de signaler le battement à la relecture.
+J’ai utilisé Grad-CAM pour repérer les régions qui soutiennent chaque classe. Ici, je moyenne 128 battements bien classés par classe. Dans la bande haute du scalogramme, N, S et F ressortent surtout au milieu du signal utile, et V et Q au début. J’ai vérifié ces cartes en masquant certaines zones. Pour F, masquer le début de cette bande réduit davantage le score que masquer le milieu.
 
-Je relance la prédiction. L’application recharge le modèle sauvegardé, construit le scalogramme et calcule les cinq sorties sur CPU. Je peux comparer le résultat à la décision archivée. Les autres scénarios permettent d’examiner un S classé N ou une fausse alerte sur N.
+Regardez cette fusion classée V. Les deux cartes se recouvrent au début du tracé. En gardant la partie utile intacte et en modifiant seulement le remplissage, je récupère cet exemple et six autres fusions classées V. Pour les cinq fusions classées N, la cause reste ouverte.
 
-Ce cas a été choisi pour rendre les décisions visibles. La mesure de performance reste le tableau calculé sur l’ensemble du test.
+## Démo · 18:00–18:50
+
+*À l’écran — Ouvrir **Démo**, garder le premier scénario et la ligne 20223. Pointer les décisions F, V et N et cliquer sur « Relancer la prédiction ». Passer à **Conclusion** au repère 18:50.*
+
+Passons à un autre battement, à la ligne 20 223. L’étiquette est F. Le ResNet-18 augmenté retrouve F, la version d’origine propose V et le CNN 1D résiduel propose N. Pour un outil de relecture, classer ce battement V déclencherait encore un signalement.
+
+Je relance la prédiction. L’application transforme le tracé en scalogramme et calcule les cinq scores sur CPU avec le modèle sauvegardé. Je peux comparer son résultat à la décision archivée. Le tableau du test reste ma mesure de performance sur l’ensemble des battements.
 
 ## Conclusion · 18:50–20:00
 

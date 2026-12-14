@@ -1,6 +1,6 @@
 # Soutenance Streamlit
 
-Parcours de 20 minutes fondé sur les notebooks 01 à 06, puis 10 minutes de questions. Les repères « À l’écran » du [discours](speech.md) indiquent quels encadrés, graphiques et tableaux montrer dans chacun des onze onglets. Les volets repliables donnent des précisions pour la répétition et les questions.
+Parcours de 20 minutes fondé sur les notebooks 01 à 07, puis 10 minutes de questions. Les repères « À l’écran » du [discours](speech.md) indiquent quels encadrés, graphiques et tableaux montrer dans chacun des douze onglets. Les volets repliables donnent des précisions pour la répétition et les questions.
 
 ## Lancement local
 
@@ -19,6 +19,7 @@ Ouvrir l’adresse affichée par Streamlit. Les données, les archives et les mo
 - Dans **Augmentation**, déplacer le curseur pour modifier la longueur cible du même donneur.
 - Dans les trois onglets de modélisation, suivre les étapes F1(all), reclassement F2(S,F) et réglage ciblé.
 - Dans **Sélection**, déplacer β et revenir à 3 pour lire le classement retenu en validation.
-- Dans **Test**, examiner une matrice. Passer à **Démo**, garder la ligne 20223 et relancer la prédiction du ResNet-18 augmenté. Le premier rejeu charge les poids. Les suivants réutilisent le modèle en mémoire. Les prédictions archivées restent affichées pour commenter le cas pendant le calcul.
+- Dans **Test**, examiner une matrice. Dans **Interprétabilité**, lire les cartes moyennes par classe, puis comparer les deux cartes du F classé V. Les figures proviennent des sorties enregistrées du notebook 07.
+- Dans **Démo**, garder la ligne 20223 et relancer la prédiction du ResNet-18 augmenté. Le premier rejeu charge les poids. Les suivants réutilisent le modèle en mémoire. Les prédictions archivées restent affichées pour commenter le cas pendant le calcul.
 
 Le prototype classe un battement déjà segmenté du test MIT-BIH. Le rejeu utilise les modèles sauvegardés sur CPU et les transformations du projet. Les valeurs du classement et des matrices proviennent des prédictions archivées du test commun.

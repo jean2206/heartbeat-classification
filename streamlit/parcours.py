@@ -26,7 +26,7 @@ COLORS = (TEAL, "#9cb6ff", RUST, "#dcb1f3", "#f0ce7d")
 TIME_MS = 1000 * np.arange(187) / SAMPLING_RATE_HZ
 NOTEBOOKS = {
     1: "01_EDA", 2: "02_Preprocessing", 3: "03_Machine_Learning",
-    4: "04_CNN_1D", 5: "05_CNN_2D", 6: "06_Final_Comparison",
+    4: "04_CNN_1D", 5: "05_CNN_2D", 6: "06_Final_Comparison", 7: "07_Interpretability",
 }
 
 
