@@ -96,7 +96,7 @@ Le ResNet-18 d’origine mène au F1 macro à 0,909. Le réglage ciblé amélior
 
 ## Sélection · 13:15–15:40
 
-*À l’écran — Ouvrir **Sélection**. Pointer « Deux erreurs, deux conséquences » et « Poids dans la métrique ». Faire glisser β de 3 à 1, passer par 2 et revenir à 3. Déplier le classement final et pointer « Le rang dépend aussi de la précision ».*
+*À l’écran — Ouvrir **Sélection**. Pointer « Deux erreurs, deux conséquences » et « Poids dans la métrique ». Faire glisser β de 3 à 1, passer par 2 et revenir à 3. Sous le classement final, choisir ResNet-18 d’origine et XGBoost pondéré dans les matrices. Comparer les lignes S et F.*
 
 Pour fixer la règle finale, je suis revenu à la situation d’usage. Si un battement atypique passe inaperçu, une relecture peut être retardée. Une fausse alerte a également un coût, car elle mobilise du temps, mais un examen du tracé permet souvent de la lever. Je donne donc davantage de poids au rappel de S et F, tout en conservant la précision et la charge d’alertes dans le tableau.
 
@@ -110,7 +110,7 @@ J’ai fixé les cinq candidats et le modèle retenu sur la validation. Le test 
 
 ## Test · 15:40–17:05
 
-*À l’écran — Ouvrir **Test**. Lire les trois repères sous le tableau. Déplier la matrice du ResNet augmenté et suivre la ligne F.*
+*À l’écran — Ouvrir **Test**. Lire les trois repères sous le tableau. Sur les matrices côte à côte du ResNet-18 augmenté et du CNN 1D résiduel augmenté, suivre la ligne F.*
 
 Les cinq mêmes finalistes sont évalués sur le test après réajustement sur l’apprentissage complet. Le ResNet-18 augmenté reste premier avec 0,851 au F3, devant le CNN 1D résiduel augmenté à 0,792. Le gain concerne surtout le rappel de F, de 73,5 à 86,4 %. Les deux modèles produisent autour de six à sept alertes pour mille battements N.
 

@@ -85,6 +85,16 @@ def validation_finalists():
 
 
 @st.cache_data(show_spinner=False)
+def finalist_validation_predictions():
+    from scripts.comparison_confusions import _validation_archive
+
+    _, ranking = validation_finalists()
+    labels, archive = _validation_archive(RESULTS, "F2")
+    keys = ranking.head(5)[CONFIGURATION_COLUMNS].itertuples(index=False, name=None)
+    return labels, np.stack([archive[key] for key in keys])
+
+
+@st.cache_data(show_spinner=False)
 def test_finalists():
     from scripts.resnet18_report import final_test_ranking
 

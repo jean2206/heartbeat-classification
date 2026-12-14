@@ -9,7 +9,7 @@ from sklearn.metrics import confusion_matrix
 
 from donnees import (
     CLASSES, REPO, ROOT, SCORE_COLUMNS, beats, benchmark, count, decimal,
-    model_label, name, pct, ranked_table, validation_finalists, validation_predictions,
+    finalist_validation_predictions, model_label, name, pct, ranked_table, validation_finalists, validation_predictions,
 )
 from scripts.fbeta_analysis import fbeta_curves, mean_fbeta
 from scripts.preprocessing import CLASS_CODES, SAMPLING_RATE_HZ, effective_signal_lengths
@@ -85,11 +85,13 @@ def compare_confusion_charts(labels, predictions, names, *, family, stage, defau
         + " Les lignes donnent les classes réelles et les colonnes les classes prédites. En pourcentage, la diagonale donne le rappel."
     )
     normalized = st.toggle("Pourcentage par classe réelle", value=True, key=f"matrice-normalisée-{family}")
-    sides = (
-        ["Matrice 1 · Classifieur, représentation et stratégie de rééquilibrage",
-         "Matrice 2 · Classifieur, représentation et stratégie de rééquilibrage"]
-        if family == "classical" else ["Configuration à gauche", "Configuration à droite"]
-    )
+    if family == "classical":
+        sides = ["Matrice 1 · Classifieur, représentation et stratégie de rééquilibrage",
+                 "Matrice 2 · Classifieur, représentation et stratégie de rééquilibrage"]
+    elif family in ("selection", "test"):
+        sides = ["Matrice 1 · Finaliste", "Matrice 2 · Finaliste"]
+    else:
+        sides = ["Configuration à gauche", "Configuration à droite"]
     for column, default, side in zip(st.columns(2, gap="large"), defaults, sides, strict=True):
         with column:
             index = st.selectbox(side, list(range(len(names))), index=default,
@@ -574,7 +576,7 @@ def selection_finale():
     st.markdown(f"À **β = {decimal(beta, 1)}**, le **{model_label(leader)}** est premier parmi ces cinq configurations, "
                 f"avec un Fβ(S,F) de **{decimal(leader['Fβ(S,F)'])}**.")
     st.caption("À β = 1, le graphique donne le F1 moyen sur S et F après réglage ciblé. Le F1(all) initial portait sur les cinq classes.")
-    with st.expander("Classement final en validation à β = 3"):
+    with st.expander("Classement final en validation à β = 3", expanded=True):
         benchmark_scores = initial[[*CONFIGURATION_COLUMNS, MEAN_F2]].rename(columns={MEAN_F2: "F2 initial"})
         recap = finalists.merge(benchmark_scores, on=CONFIGURATION_COLUMNS, validate="one_to_one")
         st.dataframe(ranked_table(recap, [*CONFIGURATION_COLUMNS, *SCORE_COLUMNS, "F2 initial"]),
@@ -582,6 +584,11 @@ def selection_finale():
         st.caption("Le F2 initial est mesuré sur les prédictions du benchmark réglé au F1(all).")
         st.markdown("**Le rang dépend aussi de la précision.** XGBoost pondéré rappelle plus de S et de F que le "
                     "ResNet-18 d’origine. Sa précision sur S est de **54,2 %**, contre **89,4 %** pour le ResNet-18 d’origine.")
+        st.caption("Matrices des cinq finalistes du tableau, à partir des prédictions obtenues après réglage au F2(S,F). "
+                   "Le curseur β modifie le score calculé sur ces mêmes prédictions.")
+        labels, predictions = finalist_validation_predictions()
+        names = [f"{rank}. {model_label(row)}" for rank, (_, row) in enumerate(finalists.iterrows(), 1)]
+        compare_confusion_charts(labels, predictions, names, family="selection", stage="F3(S,F)")
     st.info("Sur cette sélection, le ResNet-18 augmenté garde la tête entre β = 1 et β = 3. "
             "Le choix est fixé en validation à β = 3, avec un F3(S,F) de 0,875.")
     sources(6)

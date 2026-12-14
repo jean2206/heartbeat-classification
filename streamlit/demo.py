@@ -5,9 +5,9 @@ import pandas as pd
 import streamlit as st
 
 from donnees import (
-    CLASSES, MEAN_F3, ROOT, decimal, model_label, ranked_table, test_finalists,
+    CLASSES, MEAN_F3, ROOT, model_label, ranked_table, test_finalists,
 )
-from parcours import chart, confusion_chart, heading, reperes, signal_figure, sources
+from parcours import chart, compare_confusion_charts, heading, reperes, signal_figure, sources
 from scripts.preprocessing import CLASS_CODES
 from scripts.selection import CONFIGURATION_COLUMNS, FALSE_ALERTS, MEAN_F2
 
@@ -50,15 +50,6 @@ def predict_saved(reference, signal):
 
     with threadpool_limits(limits=2):
         return int(model.predict(samples)[0])
-
-
-def show_test_matrix(ranking, labels, predictions, names):
-    with st.expander("Explorer les matrices de confusion au test"):
-        index = st.selectbox("Configuration", list(range(len(names))), format_func=names.__getitem__, key="matrice-modele")
-        normalized = st.toggle("Pourcentage par classe réelle", value=True, key="matrice-normalisee")
-        confusion_chart(labels, predictions[index], normalized=normalized, key="matrice-test", height=350)
-        st.caption(f"Rang {index+1} au test · F3(S,F) = {decimal(ranking.iloc[index][MEAN_F3])}")
-        st.caption("Lignes : classes réelles. Colonnes : classes prédites. En mode pourcentage, la diagonale donne le rappel par classe.")
 
 
 def show_case(ranking, signals, labels, predictions, names):
@@ -123,7 +114,7 @@ def comparaison_test():
     heading("06 · Test commun", "Le classement sur les battements réservés",
             "Les cinq finalistes choisis sur la validation sont évalués sur les **21 892 mêmes battements**, puis classés au F3(S,F).")
     ranking, _, labels, predictions = test_finalists()
-    names = [model_label(row) for _, row in ranking.iterrows()]
+    names = [f"{rank}. {model_label(row)}" for rank, row in ranking.iterrows()]
     st.dataframe(ranked_table(ranking, [*CONFIGURATION_COLUMNS, MEAN_F3, "F1 macro", MEAN_F2,
                                         "Recall S", "Recall F", FALSE_ALERTS, "Rang en validation"],
                                index_label="Rang au test"), hide_index=True, width="stretch")
@@ -132,7 +123,7 @@ def comparaison_test():
         ("ResNet-18 d’origine · du rang 3 au rang 5", "Son rappel de F passe de 77,8 % en validation à 51,2 % au test."),
         ("Même rappel de F, davantage d’alertes", "XGBoost pondéré rappelle aussi 86,4 % des F. Il émet 34,3 fausses alertes pour 1 000 N, contre 6,7 pour le modèle retenu."),
     )
-    show_test_matrix(ranking, labels, predictions, names)
+    compare_confusion_charts(labels, predictions, names, family="test", stage="Test")
     sources(6)
 
 
