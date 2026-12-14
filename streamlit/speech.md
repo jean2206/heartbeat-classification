@@ -64,15 +64,15 @@ Enfin, je sélectionne le modèle au F3(S,F) sur les prédictions de validation 
 
 ## ML classique · 06:50–09:25
 
-*À l’écran — Ouvrir **ML classique**. Pointer « 36 configurations » et « MiniRocket en 336 variables ». Garder « Toutes », montrer le F1 et les rappels de S/F, puis « Reclassement F2(S,F) » et « Réglage ciblé F2(S,F) ». Terminer sur les « 15 concordances sur 15 ».*
+*À l’écran — Ouvrir **ML classique** sur « Choix expérimentaux » et parcourir les trois tableaux. Dans « MiniRocket », passer de 1 à 2 pour la dilatation, puis bouger le seuil et montrer la PPV. Dans « Résultats », garder « Toutes » et passer du F1(all) au reclassement puis au réglage ciblé au F2(S,F).*
 
-Pour établir une référence, j’ai construit un plan à trois axes. J’ai comparé une régression logistique, une forêt aléatoire, une approximation du SVM à noyau RBF et XGBoost. À chaque fois, le classifieur reçoit soit le signal brut, soit une projection par ACP, soit une représentation MiniRocket. Et pour chaque couple, j’essaie les données d’origine, la pondération et l’augmentation. Cela fait 36 configurations.
+J’ai croisé trois choix sur les mêmes plis. Pour le classifieur, la régression logistique sert de référence linéaire. Le SVM à noyau gaussien approché et les deux ensembles d’arbres, forêt aléatoire et XGBoost, permettent des séparations plus souples. Ensuite, je compare les 187 amplitudes, une version compacte par ACP et les motifs locaux de MiniRocket. Enfin, la pondération donne plus de poids aux classes rares. L’augmentation, elle, ajoute des variantes. Les données d’origine servent de référence. Au total, 36 configurations.
 
-MiniRocket demande un mot d’explication, parce que c’est une représentation que j’ai explorée au-delà des briques standards de la formation. L’idée est de balayer le signal avec différents filtres courts. Pour chaque filtre et chaque échelle, le transformateur retient des proportions de réponses au-dessus de seuils. Le classifieur travaille sur ces proportions. Cela lui donne accès à des indices de forme locale, même si le motif arrive à des endroits un peu différents du battement.
+J’ai exploré MiniRocket en dehors des modules de la formation. Le filtre combine neuf amplitudes. Avec une dilatation de deux, il prend un point sur deux et couvre une fenêtre plus large. À droite, je compte les réponses qui dépassent le seuil. Leur proportion donne une variable, la PPV. Je répète ce calcul pour obtenir 336 variables par battement. Un motif peut se décaler et produire une proportion proche, car on résume les réponses sur l’ensemble du tracé.
 
-Au F1 macro, XGBoost avec MiniRocket et les données d’origine arrive premier à 0,890. C’est une bonne référence globale. Si je lis les rappels par classe, il reconnaît néanmoins environ deux S sur trois et un peu plus de deux F sur trois. Je change maintenant la règle de classement sans toucher aux prédictions. Au F2(S,F), la forêt aléatoire MiniRocket avec augmentation prend la tête, à 0,759. La pondération de XGBoost devient aussi intéressante si on accentue encore le poids des omissions, avec davantage de fausses alertes.
+Au F1 macro, XGBoost avec MiniRocket sur données d’origine mène à 0,890. Il reconnaît environ deux S et deux F sur trois. Si je reclasse les mêmes prédictions au F2 moyen sur S et F, la forêt aléatoire avec MiniRocket et augmentation passe en tête, à 0,759.
 
-J’ai ensuite repris trois candidats au réglage interne : XGBoost d’origine, XGBoost pondéré et la forêt augmentée, tous avec MiniRocket. Sur les cinq plis, je retrouve les mêmes hyperparamètres et les mêmes scores, soit quinze concordances. Les grilles étaient resserrées. Dans cet espace de recherche, le changement de critère agit donc sur le classement des modèles.
+J’ai repris trois candidats, dont XGBoost pondéré pour son rappel plus élevé quand on privilégie les omissions. Avec trois réglages possibles par classifieur, le réglage ciblé retrouve les mêmes hyperparamètres dans les quinze évaluations. Le changement de métrique a surtout modifié le classement.
 
 ## CNN 1D · 09:25–11:20
 
