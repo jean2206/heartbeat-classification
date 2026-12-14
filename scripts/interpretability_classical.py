@@ -96,13 +96,13 @@ def minirocket_response(signal, feature, ppv):
 
 
 def prepare_classical(root):
-    from .interpretability import selected_references
+    from .resnet18_report import selection_ranking
 
-    references = selected_references(root)
+    finalists = selection_ranking(root / "results").head(5)
+    references = finalists.loc[finalists["Model"].isin(["XGBoost", "Random forest"]), CONFIGURATION_COLUMNS]
     pending = [
-        tuple(row)
-        for row in references.loc[references["Famille"].eq("Classique"), CONFIGURATION_COLUMNS].to_numpy()
-        if not classical_path(root, tuple(row)).is_file()
+        configuration for configuration in references.itertuples(index=False, name=None)
+        if not classical_path(root, configuration).is_file()
     ]
     if not pending:
         return

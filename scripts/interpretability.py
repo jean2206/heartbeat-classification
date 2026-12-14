@@ -9,52 +9,28 @@ from .cnn import ResidualCNN1D, load_cnn_1d
 from .cnn_2d import load_cnn_2d, to_scalograms
 from .f2_protocol import SEED
 from .preprocessing import CLASS_CODES, SAMPLING_RATE_HZ, effective_signal_lengths
-from .resnet18_final import CRITERION, load_resnet18
-from .resnet18_report import selection_ranking
-from .selection import CONFIGURATION_COLUMNS
+from .notebook_display import LABELS
+from .resnet18_final import load_resnet18
+from .resnet18_report import final_test_ranking
 
 
 TARGETS = (1, 3)
 
 
 def selected_references(root):
-    """Reprendre le classement du notebook 06 et prendre la tête de chaque groupe."""
-    ranking = selection_ranking(root / "results")
-    models = {
-        "XGBoost": ("Classique", "XGBoost"),
-        "Random forest": ("Classique", "Forêt aléatoire"),
-        "Residual CNN 1D": ("CNN 1D", "CNN 1D"),
-        "Compact CNN 1D": ("CNN 1D", "CNN 1D"),
-        "CNN 2D": ("CNN 2D", "CNN 2D"),
-        "ResNet-18 ECG": ("CNN 2D", "CNN 2D"),
+    """Reprendre les cinq finalistes dans l’ordre du test commun du notebook 06."""
+    ranking, labels, predictions = final_test_ranking(root / "results")
+    families = {
+        "XGBoost": "Classique",
+        "Random forest": "Classique",
+        "Residual CNN 1D": "CNN 1D",
+        "ResNet-18 ECG": "CNN 2D",
     }
-    ranking[["Famille", "Groupe"]] = pd.DataFrame(
-        [models[model] for model in ranking["Model"]], index=ranking.index,
-    )
-    return ranking.drop_duplicates("Groupe").reset_index(drop=True)
-
-
-def cnn_reference(root, reference):
-    """Rechercher le fichier final qui correspond exactement au candidat réglé au F2."""
-    family = reference["Famille"]
-    report_names = {
-        "CNN 1D": ("comparison/f2_final_selection.csv",),
-        "CNN 2D": ("cnn_2d/resnet18_model_selection.csv", "cnn_2d/f2_cnn_2d_model_selection.csv"),
-    }
-    for report_name in report_names[family]:
-        report_path = root / "results" / report_name
-        if not report_path.is_file():
-            continue
-        report = pd.read_csv(report_path)
-        same = report[CONFIGURATION_COLUMNS].eq(reference[CONFIGURATION_COLUMNS]).all(axis=1)
-        if CRITERION in report:
-            same &= report[CRITERION].eq("F2")
-        if same.any():
-            row = report.loc[same].squeeze(axis=0)
-            path = root / row["Model file"]
-            if path.is_file():
-                return path, row
-    return None
+    names = ranking["Model"].replace(LABELS).replace({"ResNet-18 ECG": "ResNet-18"})
+    ranking["Famille"] = ranking["Model"].map(families)
+    ranking["Groupe"] = names + " · " + ranking["Strategy"].map(LABELS)
+    ranking.index.name = "Rang au test"
+    return ranking, labels, predictions
 
 
 def load_cnn(reference, path):
