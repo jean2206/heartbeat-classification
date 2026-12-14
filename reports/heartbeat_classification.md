@@ -6,7 +6,7 @@
 
 Cette étude compare trois approches de classification de battements ECG sur les cinq classes de l’export MIT-BIH. Elle évalue 36 configurations classiques et six configurations de CNN 1D. L’étude des scalogrammes compare un CNN 2D compact et un ResNet-18 adapté à l’ECG. Les expériences s’appuient sur une validation croisée imbriquée à cinq plis externes et trois plis internes. Le F1 macro sert au benchmark initial, le F2 moyen sur S et F au réglage ciblé et le F3 moyen sur S et F au classement final des candidats.
 
-Le **ResNet-18 avec augmentation** arrive en tête des huit candidats en validation avec un **F3(S,F) de 0,875**. Sur les **21 892 battements du test commun**, il reste premier parmi les cinq finalistes avec **0,851**, devant le CNN 1D résiduel augmenté (**0,792**). Il reconnaît **85,6 % des S** et **86,4 % des F**, avec **6,7 fausses alertes S ou F pour 1 000 N**. L’interprétation du modèle retenu repose sur Grad-CAM 2D et couvre les 718 vrais S et F du test. L’absence d’identifiants de sujets dans les exports limite les conclusions sur la généralisation à de nouveaux patients. [Classement final][nb06] · [Interprétabilité][nb07] · [Prédictions des finalistes][test-finalistes]
+Le **ResNet-18 avec augmentation** arrive en tête des huit candidats en validation avec un **F3(S,F) de 0,875**. Sur les **21 892 battements du test commun**, il reste premier parmi les cinq finalistes avec **0,851**, devant le CNN 1D résiduel augmenté (**0,792**). Il reconnaît **85,6 % des S** et **86,4 % des F**, avec **6,7 fausses alertes S ou F pour 1 000 N**. Grad-CAM 2D et le masquage situent les régions qui influencent le score de chacune des cinq classes. Des modifications du remplissage à signal utile fixé font basculer certaines décisions sur S et F. L’absence d’identifiants de sujets dans les exports limite les conclusions sur la généralisation à de nouveaux patients. [Classement final][nb06] · [Interprétabilité][nb07] · [Prédictions des finalistes][test-finalistes]
 
 Le dépôt GitHub rassemble les jeux de données, le code, les notebooks, les modèles entraînés, les résultats et le rapport. [Consulter le dépôt du projet](https://github.com/jean2206/heartbeat-classification).
 
@@ -391,7 +391,7 @@ Sur le pli illustré, le ResNet-18 atteint un F1(all) de **0,922 à la 7e époqu
 
 Comme en 1D, l’analyse de sensibilité compare deux architectures et deux stratégies à réglage commun au F1(all). Le ResNet-18 sur données d’origine est en tête jusqu’à $\beta\approx1{,}870$. À $\beta=2$, sa variante augmentée atteint 0,781 contre 0,773, avec 25,3 fausses alertes pour 1 000 N contre 2,7. Le compact d’origine devance sa variante augmentée jusqu’à $\beta\approx1{,}957$. À $\beta=2$, l’augmentation fait passer son score de 0,452 à 0,460 et sa charge d’alertes de 4,3 à 117,8 pour 1 000 N. [Classements des quatre configurations][nb05] · [Synthèse 2D][resnet18-summary]
 
-![Sensibilité du Fβ(S,F) pour les CNN 1D et 2D, avec quatre configurations par famille](figures/sensibilite_beta_cnn.png)
+![Sensibilité du score F bêta sur S et F pour les CNN 1D et 2D, avec quatre configurations par famille](figures/sensibilite_beta_cnn.png)
 
 **Figure 23. Sensibilité du classement des CNN au poids du rappel.** Les quatre courbes de chaque panneau sont calculées sur les prédictions hors pli du benchmark réglé au F1(all). Le trait vertical indique la valeur de $\beta$ à laquelle le résiduel augmenté prend la première place. [CNN 1D][nb04] · [CNN 2D][nb05]
 
@@ -417,7 +417,7 @@ Le notebook 06 commence par le classement au F1(all) de 45 configurations, dont 
 
 ![Sensibilité au poids du rappel pour les cinq finalistes après réglage ciblé](figures/sensibilite_beta_finalistes.png)
 
-**Figure 25. Sensibilité au β des cinq finalistes réglés au F2(S,F).** Le ResNet-18 augmenté est premier parmi ces cinq configurations sur tout l’intervalle de 1 à 3. À β = 1, le score est la moyenne des F1 de S et F. [Analyse de sensibilité][nb06]
+**Figure 25. Sensibilité au paramètre bêta des cinq finalistes réglés au F2(S,F).** Le ResNet-18 augmenté est premier parmi ces cinq configurations sur tout l’intervalle de 1 à 3. Pour bêta égal à 1, le score est la moyenne des F1 de S et F. [Analyse de sensibilité][nb06]
 
 | Configuration | F3(S,F) | F1(all) | F2(S,F) | Rappel S | Rappel F | Alertes pour 1 000 N |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -455,15 +455,47 @@ Le ResNet-18 augmenté conserve la première place, avec un F3(S,F) de **0,851 c
 
 ### 6.3 Interprétabilité du ResNet-18 augmenté par Grad-CAM 2D
 
-L’analyse porte sur le ResNet-18 augmenté retenu au F3(S,F) en validation. Pour chacune des classes S et F, le notebook 07 illustre une détection correcte, un battement atypique classé N et une fausse alerte sur un N. Les exemples sont tirés à partir des prédictions archivées de ce modèle, avec la graine 42. Le F correctement reconnu à la ligne 20 223 reprend le battement présenté lors de la démonstration. La reproduction des prédictions sur CPU a confirmé les décisions archivées pour les battements analysés. [Protocole et cas étudiés][nb07] · [Prédictions archivées][test-finalistes]
+L’analyse répond à deux questions. Quelles régions du scalogramme soutiennent les prédictions pour chacune des cinq classes ? Dans quelle mesure ces régions permettent-elles de comprendre les erreurs sur S et F ? Le ResNet-18 augmenté a été retenu au F3(S,F) sur la validation. L’analyse reprend sur CPU les poids sauvegardés et les paramètres de la transformée en ondelettes. Les expériences de masquage et de modification du remplissage gardent ces poids fixes. [Protocole et cas étudiés][nb07] · [Prédictions archivées][test-finalistes]
 
 Grad-CAM utilise le gradient du logit de la classe cible par rapport aux activations du dernier étage résiduel. Le gradient moyen sur les positions en temps et en fréquence pondère chaque canal. La carte résulte de la somme pondérée et d’une rectification qui conserve la partie positive. Sa grille native de **2 bandes par 12 positions** est interpolée sur les **16 pseudo-fréquences et 187 positions** du scalogramme pour l’affichage. La localisation reste limitée par la résolution native. Chaque carte est normalisée par son propre maximum positif. [Article de référence][gradcam] · [Calcul des cartes][nb07]
 
+#### Régions importantes pour chaque classe
+
+L’analyse compare **128 battements correctement classés par classe**, tirés avec une graine fixe. Pour ramener des segments de longueurs différentes à des régions comparables, la partie utile, qui s’arrête au dernier échantillon non nul, est divisée en trois tiers. Le remplissage terminal forme une région à part. Les 16 pseudo-fréquences sont regroupées en deux bandes, de **3,0 à 7,1 Hz** et de **7,9 à 15,0 Hz**. L’intensité positive de chaque carte est redistribuée sur ces huit régions avec un total de 100 %. La carte moyenne donne le même poids à chacun des 128 battements. [Cartes moyennes par classe][nb07]
+
+![Cartes Grad-CAM moyennes des cinq classes par tiers du signal utile, remplissage et bande de pseudo-fréquences](figures/gradcam_resnet18_cartes_par_classe.png)
+
+**Figure 27. Répartition moyenne de l’intensité Grad-CAM par classe.** La même échelle de couleur s’applique aux cinq panneaux. La position temporelle est exprimée relativement à la durée utile du segment. [Cartes moyennes par classe][nb07]
+
+La région dominante se situe entre **7,9 et 15,0 Hz** pour les cinq classes, au milieu pour **N, S et F** et au début pour **V et Q**. Pour S, les deux premiers tiers ont des poids voisins dans cette bande. Pour F, le tiers médian concentre **25,7 %** de l’intensité sur **6,8 %** des pixels de la carte. La classe Q présente la part moyenne la plus élevée dans le remplissage (**12,8 %**), une région qui occupe aussi une part importante de la fenêtre. Un recalage sur des repères annotés serait nécessaire pour associer les tiers à des ondes ECG précises. [Profil des régions dominantes][nb07]
+
+Une seconde analyse mesure combien le logit de la classe diminue quand on masque une région. On remplace les coefficients d’une fenêtre de **8 pseudo-fréquences par 16 échantillons** par la médiane de chaque pseudo-fréquence sur la partie utile. Le premier essai compare, pour un même battement, une fenêtre saillante selon Grad-CAM et une fenêtre disjointe de faible intensité dans la même bande. Deux battements ne permettent pas cette comparaison. Le second essai masque séparément le centre de chaque tiers dans chaque bande, avec une largeur réduite pour les segments courts. [Protocole de masquage et résultats complets][nb07]
+
+| Classe | Région dominante selon Grad-CAM | Masque saillant plus influent | Région fixe la plus influente | Baisse médiane du logit |
+| :---: | --- | ---: | --- | ---: |
+| N | Milieu · bande haute | 58,6 % | Fin utile · bande haute | 4,95 |
+| S | Milieu · bande haute | 76,4 % | Milieu · bande haute | 3,17 |
+| V | Début · bande haute | 58,6 % | Début · bande basse | 3,48 |
+| F | Milieu · bande haute | 34,6 % | Début · bande haute | 7,36 |
+| Q | Début · bande haute | 85,9 % | Fin utile · bande basse | 11,08 |
+
+*Tableau 14. Région dominante de Grad-CAM et sensibilité au masquage parmi les battements correctement classés.* La troisième colonne donne la proportion de battements pour lesquels masquer la fenêtre saillante réduit davantage le logit que masquer la fenêtre témoin. Les deux dernières colonnes comparent six régions fixes. [Comparaison des deux essais de masquage][nb07]
+
+Les deux lectures convergent sur la région principale de **S**. Pour **F**, le masquage du début de la bande haute entraîne une baisse médiane de **7,36**, contre **2,33** lorsque le masque est au milieu, où Grad-CAM est le plus intense. Chez **Q**, les fenêtres saillantes individualisées diminuent davantage le score dans une grande majorité de cas, tandis que le masque fixe le plus pénalisant est en fin de signal utile. Les résultats décrivent à la fois la sensibilité locale captée par les gradients et la réaction à une substitution de coefficients qui peut produire un scalogramme atypique. [Analyse des logits et des cartes][nb07]
+
+#### Pourquoi le modèle se trompe sur S et F
+
+Sur le test, le ResNet-18 augmenté classe **66 S en N** et **14 S en V**. Il classe **17 F en V** et **5 F en N**. Dans l’autre sens, **95 N sont classés S** et **27 N sont classés F**. Les exemples locaux éclairent ces deux sens de l’erreur. Le F correctement reconnu à la ligne 20 223 est aussi celui repris dans la démonstration. [Matrice de confusion et exemples][nb07] · [Support de soutenance](../streamlit/README.md)
+
 ![Cartes Grad-CAM 2D pour une détection correcte de F, une omission et une fausse alerte du ResNet-18 augmenté](figures/gradcam_resnet18_cas_f.png)
 
-**Figure 27. Trois décisions du ResNet-18 augmenté pour la classe cible F.** Le tracé se lit au-dessus du scalogramme et la zone grisée marque le remplissage terminal. Sur la ligne 20 223, la carte cible F met en évidence une région au début de la partie utile, avant le pic vers 540 ms. Une région précoce est également mise en évidence pour la fausse alerte de la ligne 7 691. [Cartes locales][nb07]
+**Figure 28. Trois décisions du ResNet-18 augmenté pour la classe cible F.** Le tracé se lit au-dessus du scalogramme et la zone grisée marque le remplissage terminal. Les cartes des lignes 20 223 et 7 691 illustrent deux battements de classes réelles différentes pour lesquels une région précoce soutient le score de F. [Cartes locales][nb07]
 
-La synthèse couvre les **556 vrais S et 162 vrais F du test**. Pour chaque classe réelle, elle compare les battements correctement reconnus, ceux classés N et les autres confusions, ici vers V. La part de l’intensité Grad-CAM dans le remplissage est calculée après agrégation sur les fréquences et résumée par sa médiane sur les cartes positives. [Synthèse des 718 battements][nb07]
+![Cartes Grad-CAM 2D pour les cibles F et V sur le F classé V de la ligne 20 125](figures/gradcam_resnet18_f_classe_v.png)
+
+**Figure 29. Deux cibles pour le même battement F classé V.** Sur la ligne 20 125, les cartes F et V se recouvrent au début du battement. La zone mise en évidence est plus étendue pour V avant le pic vers 470 ms. Le réseau attribue **41,4 % à F** et **58,6 % à V** sur ce tracé. [Comparaison des cibles F et V][nb07]
+
+Pour quantifier le rôle du remplissage dans les cartes, l’analyse reprend les **556 vrais S et 162 vrais F du test**. Pour chaque classe réelle et chaque type de décision, elle mesure la part de l’intensité positive qui tombe dans les zéros terminaux après agrégation sur les fréquences. Les médianes de cette part sont calculées sur les cartes positives. [Synthèse des 718 battements][nb07]
 
 | Classe réelle | Décision | Battements | Cartes positives | Carte dans les zéros terminaux | Tracé en zéros terminaux |
 | :---: | --- | ---: | ---: | ---: | ---: |
@@ -474,13 +506,30 @@ La synthèse couvre les **556 vrais S et 162 vrais F du test**. Pour chaque clas
 | F | Classé N | 5 | 5 | 83,9 % | 58,8 % |
 | F | Classé V | 17 | 17 | 16,0 % | 53,5 % |
 
-*Tableau 14. Localisation des cartes ciblant la classe réelle et proportion de remplissage, en médiane par groupe de décision.* [Descripteurs des cartes et effectifs][nb07]
+*Tableau 15. Localisation des cartes ciblant la classe réelle et proportion de remplissage, en médiane par groupe de décision.* [Descripteurs des cartes et effectifs][nb07]
 
 ![Grad-CAM 2D du F classé N de la ligne 20 219, pour les cibles F et N](figures/gradcam_resnet18_f_classe_n.png)
 
-**Figure 28. Deux cibles pour le même battement F classé N.** Sur la ligne 20 219, les régions les plus marquées de la carte cible F recouvrent le remplissage terminal. La carte cible N se concentre au début de la partie utile. Les deux cartes s’appuient sur le même tracé et le même scalogramme. [Comparaison des cibles][nb07]
+**Figure 30. Deux cibles pour le même battement F classé N.** Sur la ligne 20 219, les régions les plus marquées de la carte cible F recouvrent le remplissage terminal. La carte cible N se concentre au début de la partie utile. [Comparaison des cibles F et N][nb07]
 
-Chez les cinq F classés N, la part médiane de la carte ciblant F située dans les zéros terminaux atteint **83,9 %**, contre **4,9 %** chez les F reconnus. La proportion médiane de zéros dans le tracé est proche dans les deux groupes. Le faible effectif des F classés N et le lissage des cartes limitent la portée de l’observation. Une perturbation contrôlée du remplissage à portion utile fixée, suivie du recalcul du scalogramme et des logits, permettrait de mesurer son effet sur la décision. [Bilan de l’interprétabilité][nb07]
+Dans le cas S classé N de la ligne 18 552, la carte ciblant S est surtout positive au début du segment et dans la bande basse. La carte ciblant N couvre davantage le milieu de la partie utile. La comparaison des cibles montre ici deux régions actives sur un même battement. [Comparaison des cibles S et N][nb07]
+
+Chez les cinq F classés N, la part médiane de la carte ciblant F située dans les zéros terminaux atteint **83,9 %**, contre **4,9 %** chez les F reconnus. La proportion médiane de zéros dans le tracé est proche dans les deux groupes. Pour tester si cette fin de fenêtre influence effectivement la décision, deux variantes sont appliquées aux vrais S et F et aux N prédits S ou F qui comportent du remplissage. La première introduit une transition linéaire entre la dernière amplitude utile et zéro sur les huit premiers échantillons de remplissage au maximum. La seconde prolonge la dernière amplitude sur tout le remplissage. Le signal utile est conservé dans les deux variantes. Le scalogramme et les cinq logits sont ensuite recalculés. [Protocole de perturbation et variations de marge][nb07]
+
+| Classe réelle | Prédiction initiale | Cas avec remplissage | Corrects après transition vers zéro | Corrects après prolongement constant |
+| :---: | :---: | ---: | ---: | ---: |
+| S | S | 419 | 411 | 408 |
+| S | N | 64 | 5 | 17 |
+| S | V | 13 | 2 | 1 |
+| F | F | 140 | 135 | 131 |
+| F | V | 17 | 7 | 2 |
+| F | N | 5 | 0 | 0 |
+| N | S | 87 | 22 | 11 |
+| N | F | 26 | 10 | 8 |
+
+*Tableau 16. Décisions correctes après deux modifications indépendantes du remplissage.* Les lignes initialement correctes donnent le nombre de décisions conservées. Les autres donnent le nombre de décisions corrigées. Les battements sans remplissage sont exclus, dont deux des 66 S classés N. [Résultats de l’expérience][nb07]
+
+Le remplissage influe donc sur certaines décisions. Le prolongement constant rétablit **17 des 64 S classés N**, et la transition vers zéro corrige **7 des 17 F classés V**, dont l’exemple de la figure 29. Cette transition ramène aussi des fausses alertes à N, au prix de nouvelles erreurs sur des S et F correctement reconnus au départ. Le protocole ne couvre pas les N bien classés au départ et son effet global sur la charge d’alertes reste à mesurer. La cause des **cinq F classés N** reste ouverte malgré la présence marquée du remplissage sur leurs cartes et l’essai des deux variantes. [Bilan de l’interprétabilité][nb07]
 
 ## 7. Difficultés rencontrées
 
@@ -504,9 +553,11 @@ La validation stratifiée conserve approximativement les proportions des classes
 
 MiniRocket améliore le F1 macro du benchmark classique dans les douze comparaisons entre représentations réalisées à classifieur et stratégie identiques. Au benchmark initial commun, le CNN 1D résiduel sur données d’origine obtient le meilleur F1(all) avec **0,923** en validation. L’étude des classes S et F conduit à un réglage ciblé au F2(S,F), puis à une sélection au F3(S,F) pour accorder davantage de poids au rappel. [Benchmark classique][nb03] · [Comparaison initiale et sélection finale][nb06]
 
-Le **ResNet-18 augmenté** est retenu avec **0,875 au F3(S,F) en validation** et conserve la première place parmi les cinq finalistes avec **0,851 au test**. Le gain par rapport au CNN 1D résiduel augmenté concerne surtout le rappel de F, associé à une précision F plus faible. Les fausses alertes sur N restent du même ordre. Grad-CAM 2D localise les régions qui soutiennent les scores de S et F du modèle retenu. La concentration des cartes dans le remplissage de certains F classés N fournit une hypothèse à vérifier par perturbation. [Classement au F3(S,F)][nb06] · [Interprétabilité][nb07] · [Prédictions des finalistes][test-finalistes]
+Le **ResNet-18 augmenté** est retenu avec **0,875 au F3(S,F) en validation** et conserve la première place parmi les cinq finalistes avec **0,851 au test**. Le gain par rapport au CNN 1D résiduel augmenté concerne surtout le rappel de F, associé à une précision F plus faible. Les fausses alertes sur N restent du même ordre. [Classement au F3(S,F)][nb06] · [Prédictions des finalistes][test-finalistes]
 
-La priorité est d’évaluer la généralisation sur des partitions disjointes par patient et de définir une charge d’alertes acceptable pour l’usage envisagé. Les cartes des battements mal classés permettent de cibler des perturbations du remplissage et des motifs ECG pour mesurer leur effet sur les scores. Des déformations plus restreintes et des grilles classiques élargies permettraient de vérifier la robustesse aux choix de réglage. [Portée de la comparaison][nb06] · [Bornes des grilles](#annexe-a-résultats-détaillés-du-benchmark-classique)
+L’interprétation du modèle combine une localisation par classe et des essais de perturbation. Le masquage confirme la région principale mise en évidence pour S. Chez F, il révèle une sensibilité plus forte au début du signal utile. Les modifications de la fin de fenêtre corrigent certaines confusions de S avec N et de F avec V et dégradent certaines décisions initialement correctes. L’origine des cinq F classés N reste à établir. [Interprétabilité][nb07]
+
+La priorité est d’évaluer la généralisation sur des partitions disjointes par patient et de définir une charge d’alertes acceptable pour l’usage envisagé. Une évaluation du traitement de fin de fenêtre sur tous les battements, y compris les N initialement bien classés, permettrait de mesurer son effet net. Le recalage sur des repères ECG annotés aiderait à relier la sensibilité du modèle à la morphologie du battement. Des déformations plus restreintes et des grilles classiques élargies permettraient de vérifier la robustesse aux choix de réglage. [Portée de la comparaison][nb06] · [Bornes des grilles](#annexe-a-résultats-détaillés-du-benchmark-classique)
 
 ## 9. Bibliographie
 
@@ -830,7 +881,7 @@ Le tableau reprend les premier quartile, médiane et troisième quartile sur les
 | [04 · CNN 1D][nb04] | Architectures, sensibilité à $\beta$ sur quatre configurations, réglage au F2(S,F) des résiduels et test | [Benchmark 1D][cnn1-cv], [validation au F2(S,F)][cnn1-f2], [fichiers sauvegardés][cnn1-selection] |
 | [05 · CNN 2D][nb05] | CWT, sensibilité à $\beta$ sur quatre configurations, réglage, sauvegarde et test des ResNet-18 | [Synthèse 2D][resnet18-summary], [pertes par époque][resnet18-losses], [fichiers sauvegardés][resnet18-model-selection], [test][test2-predictions] |
 | [06 · Comparaison finale][nb06] | Classement initial, reclassement au F2(S,F), réglage ciblé, sensibilité à $\beta$ et comparaison des cinq finalistes au F3(S,F) sur le test | Tableaux 12 et 13, figures 25 et 26, [prédictions finales][test-finalistes] |
-| [07 · Interprétabilité][nb07] | Grad-CAM 2D du ResNet-18 augmenté, décisions individuelles et synthèse des 718 vrais S et F du test | Section 6.3, figures 27 et 28, tableau 14 |
+| [07 · Interprétabilité][nb07] | Cartes Grad-CAM pour les cinq classes, vérification par masquage, analyse des erreurs S et F et perturbation du remplissage | Section 6.3, figures 27 à 30, tableaux 14 à 16 |
 
 Les modèles sauvegardés sont conservés dans `models/f1_macro/` et `models/f2_s_f/`. L’archive finale associe chaque configuration à son fichier et permet de reconstruire les matrices de la figure 26. [Organisation du dépôt](../README.md) · [Prédictions des finalistes][test-finalistes]
 
