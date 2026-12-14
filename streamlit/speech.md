@@ -25,7 +25,7 @@ Jean Bulté · DataScientest / Liora · Cohorte mars26
 
 Bonjour, je suis Jean Bulté. Pour mon projet de fin de formation, je me suis intéressé à la classification de pathologies cardiaques à partir d’enregistrements ECG. Ce tracé représente l’activité électrique du cœur au fil du temps. Sa forme et son rythme donnent des indices que l’on peut exploiter pour rechercher des anomalies.
 
-Dans ce projet, j’ai étudié les anomalies du rythme. Je me suis posé une question assez simple à formuler. Comment mieux repérer celles qui apparaissent peu souvent, tout en limitant les fausses alertes ?
+Ma question était de savoir comment mieux repérer les anomalies cardiaques les moins fréquentes tout en limitant les fausses alertes.
 
 Je partirai des données et du protocole d’évaluation. Je comparerai ensuite le machine learning classique et les CNN 1D et 2D. La troisième étape porte sur le choix du modèle et ses résultats au test. Je terminerai par l’analyse de ses erreurs et une démonstration.
 

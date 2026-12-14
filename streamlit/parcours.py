@@ -118,8 +118,7 @@ def introduction():
         st.markdown(
             '<div class="hero"><p class="eyebrow">Projet de fin de formation en data science</p>'
             '<h1>Anomalies cardiaques et ECG</h1>'
-            '<p class="hero-lead">Classer des pathologies cardiaques à partir d’enregistrements ECG, '
-            'en se concentrant sur les anomalies du rythme.</p>'
+            '<p class="hero-lead">Classer des pathologies cardiaques à partir d’enregistrements ECG.</p>'
             '<p class="hero-credit">Jean Bulté · DataScientest / Liora · Cohorte mars26</p></div>',
             unsafe_allow_html=True,
         )
@@ -133,7 +132,7 @@ def introduction():
         st.caption("Tracé ECG schématique de l’activité électrique du cœur au cours du temps.")
     st.subheader("Objectif du projet")
     st.markdown(
-        "Comparer les modèles sur leur capacité à **repérer les anomalies du rythme**, "
+        "Comparer les modèles sur leur capacité à **repérer les anomalies cardiaques**, "
         "y compris les moins fréquentes, tout en limitant les fausses alertes."
     )
     st.subheader("Plan de la soutenance")
