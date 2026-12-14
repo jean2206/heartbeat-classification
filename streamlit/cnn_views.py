@@ -1,11 +1,9 @@
-"""Architectures, apprentissage et résultats archivés des deux benchmarks CNN."""
+"""Architectures et résultats archivés des deux benchmarks CNN."""
 
-import pandas as pd
-import plotly.graph_objects as go
 import streamlit as st
 
-from donnees import RESULTS, ROOT, STRATEGIES, benchmark, count, model_label, name, ranked_table, validation_predictions
-from parcours import RUST, TEAL, chart, compare_confusion_charts, heading, sources
+from donnees import RESULTS, ROOT, benchmark, count, model_label, name, ranked_table, validation_predictions
+from parcours import compare_confusion_charts, heading, sources
 from scripts.selection import CONFIGURATION_COLUMNS, FALSE_ALERTS, MEAN_F2
 
 
@@ -94,12 +92,10 @@ def cnn_benchmark(family):
                 "Les deux réseaux reçoivent un scalogramme à **16 fréquences × 187 instants** dans un seul canal. "
                 "On les compare avec les mêmes trois stratégies de rééquilibrage.")
     view = st.segmented_control(
-        "Vue du benchmark CNN", ["Architectures", "Apprentissage", "Résultats"],
+        "Vue du benchmark CNN", ["Architectures", "Résultats"],
         default="Architectures", label_visibility="collapsed", key=f"vue-{family}",
     )
-    if view == "Apprentissage":
-        show_learning(family)
-    elif view == "Résultats":
+    if view == "Résultats":
         show_results(family)
     else:
         show_architecture(family)
@@ -128,93 +124,6 @@ def show_architecture(family):
     elif model == "ResNet-18 ECG":
         st.caption("ResNet-18 est adapté au scalogramme ECG et entraîné depuis une initialisation aléatoire. "
                    "[He et al. (2016)](https://arxiv.org/abs/1512.03385)")
-
-
-@st.cache_data(show_spinner=False)
-def learning_history(family, targeted):
-    directory = RESULTS / family
-    if targeted:
-        if family == "cnn_1d":
-            history = pd.read_csv(directory / "f2_cnn_1d_tuning.csv")
-            selected = pd.read_csv(directory / "f2_cnn_1d_folds.csv")
-        else:
-            history = pd.read_csv(directory / "resnet18_validation_losses.csv")
-            selected = pd.read_csv(directory / "resnet18_validation_folds.csv").query(
-                "`Réglage` == 'F2' and Model == 'ResNet-18 ECG'"
-            )
-        return history.loc[history["Stage"].eq("Validation interne")], selected
-    if family == "cnn_1d":
-        return pd.read_csv(directory / "cnn_1d_f1_learning_curves.csv"), None
-    compact, resnet = CNN_MODELS[family]
-    history = pd.concat([
-        pd.read_csv(directory / "cnn_2d_compact_f1_learning_curves.csv").assign(Model=compact),
-        pd.read_csv(directory / "resnet18_f1_learning_curves.csv").loc[lambda data: data["Fold"].eq(1) & data["Inner fold"].eq(1)]
-        .assign(Model=resnet),
-    ], ignore_index=True)
-    return history, None
-
-
-def show_learning(family):
-    criterion = st.segmented_control("Critère de réglage", [F1, F2], default=F1, key=f"courbes-critere-{family}")
-    targeted = criterion == F2
-    history, selected = learning_history(family, targeted)
-    left, right = st.columns(2, gap="large")
-    strategy = left.selectbox("Stratégie", ["Original", "uniform"] if targeted else list(STRATEGIES),
-                              format_func=name, key=f"courbes-strategie-{family}-{targeted}")
-    trace = history.loc[history["Strategy"].eq(strategy)]
-    if targeted:
-        fold = right.selectbox("Pli externe", sorted(trace["Fold"].unique()), key=f"courbes-pli-{family}")
-        trace = trace.loc[trace["Fold"].eq(fold)]
-        selected_epoch = selected.loc[selected["Strategy"].eq(strategy) & selected["Fold"].eq(fold), "Epochs"].item()
-        st.caption("Pertes agrégées sur les trois plis internes. Le F2(S,F) est calculé sur leurs prédictions réunies.")
-    else:
-        model = right.selectbox("Architecture", CNN_MODELS[family], format_func=name, key=f"courbes-modele-{family}")
-        trace = trace.loc[trace["Model"].eq(model)]
-        selected_epoch = trace.loc[trace["Selected"], "Epoch"].item()
-        st.caption("Premier pli interne du premier tour externe. Le réglage du benchmark retient la médiane des trois meilleures époques internes.")
-
-    trace = trace.sort_values("Epoch")
-    panels = [
-        ("Entropie croisée", "Validation loss", "Train loss"),
-        ("F2(S,F)" if targeted else "F1(all)", MEAN_F2 if targeted else "Validation F1", None if targeted else "Train F1"),
-    ]
-    for column, (title, validation, training) in zip(st.columns(2, gap="large"), panels, strict=True):
-        with column:
-            st.subheader(title)
-            figure = go.Figure()
-            if training:
-                figure.add_scatter(x=trace["Epoch"], y=trace[training], name="Entraînement",
-                                   line=dict(color=RUST, dash="dash"))
-            figure.add_scatter(x=trace["Epoch"], y=trace[validation], name="Validation interne", line=dict(color=TEAL))
-            figure.add_vline(x=selected_epoch, line_color="#a9bdc9", line_dash="dot")
-            figure.update_layout(showlegend=False)
-            figure.update_xaxes(title_text="Époque", tickmode="array", tickvals=[1, 5, 10, 15, 20, 25, 30])
-            if validation != "Validation loss":
-                figure.update_yaxes(range=[0, 1.02])
-            chart(figure, height=245, key=f"courbe-{family}-{validation}")
-    st.caption(
-        f"Le repère vertical indique l’époque retenue ({selected_epoch}). Les tirets montrent l’entraînement "
-        "et le trait plein la validation interne. L’optimiseur réduit la perte d’entraînement. "
-        "La perte de validation est calculée sur les battements réservés, sans poids de classe."
-    )
-    if targeted:
-        st.markdown(
-            "Le réglage ciblé retient l’époque au meilleur **F2(S,F)** interne. Le plafond passe de 20 à 30 époques "
-            "et la patience de 4 à 6. Les écarts de résultats reflètent l’ensemble de ces changements."
-        )
-    elif family == "cnn_1d":
-        st.markdown(
-            "Sur ce pli, les trajectoires sont plus régulières sur données d’origine qu’avec pondération, "
-            "qui donne plus d’influence aux battements rares dans chaque lot. "
-            "Le résiduel augmenté s’arrête après **7 époques**, contre **19** sur données d’origine. "
-            "Une époque augmentée parcourt environ quatre fois plus de battements."
-        )
-    else:
-        st.markdown(
-            "Sur ce pli, le ResNet-18 est plus fluctuant avec pondération, qui donne plus d’influence "
-            "aux battements rares dans chaque lot. Il s’arrête après **11 époques** "
-            "sur données d’origine comme avec augmentation. Le compact s’arrête après **17** époques avec augmentation, contre **20** sur données d’origine."
-        )
 
 
 @st.cache_data(show_spinner=False)
