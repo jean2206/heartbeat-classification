@@ -20,41 +20,41 @@ Jean Bulté · DataScientest / Liora · Cohorte mars26
 
 ## Enjeu · 00:00–01:15
 
-*À l’écran — Ouvrir **Enjeu**. Laisser quelques secondes au jury pour lire le tracé.*
+*À l’écran — Ouvrir **Enjeu** sur « Tracé ECG ». Montrer la zone surlignée et sélectionner « Battement isolé ». Terminer sur « Reconnaître les types de battements ».*
 
-Bonjour, je suis Jean Bulté. Pour mon projet de fin de formation, j’ai travaillé sur la classification de battements ECG. Le modèle reçoit le segment que vous voyez à droite et propose une classe parmi cinq.
+Bonjour, je suis Jean Bulté. Je voudrais partir du tracé que vous voyez à l’écran. C’est un schéma d’électrocardiogramme, ou ECG. Il représente l’activité électrique du cœur au fil du temps. On y voit se succéder plusieurs battements.
 
-La question qui m’a guidé était très concrète. Si je veux aider à repérer des battements atypiques, comment puis-je en manquer le moins possible tout en gardant un nombre d’alertes exploitable ? Ces deux objectifs ne conduisent pas toujours au même choix. Un modèle peut gagner des places sur un score global tout en reconnaissant mal certains battements rares.
+Si je zoome sur la zone surlignée, il ne reste qu’un battement. C’est à cette échelle que j’ai travaillé. Dans mes données, chaque battement est déjà isolé et associé à l’une des cinq classes. J’ai cherché à savoir si un modèle pouvait retrouver cette classe à partir de la forme du signal.
 
-J’ai comparé trois façons d’aborder le même problème. Des modèles classiques qui exploitent une représentation calculée du signal, des réseaux 1D qui apprennent directement sur le tracé, et des réseaux 2D qui voient une carte temps-fréquence. Je vous montrerai comment le choix du modèle évolue, puis je rejouerai une prédiction devant vous. Commençons par les données.
+Ce qui m’a surtout intéressé, c’est le compromis entre les battements atypiques que le modèle risque de manquer et les fausses alertes qu’il peut générer. Pour comprendre pourquoi ce compromis pèse autant dans le choix du modèle, voyons d’abord d’où viennent les données et quels battements elles contiennent.
 
 ## Données · 01:15–03:20
 
-*À l’écran — Ouvrir **Données**. Montrer les effectifs, activer l’échelle logarithmique et choisir F dans le sélecteur. Revenir aux chiffres avant de passer à l’augmentation.*
+*À l’écran — Ouvrir **Données** sur « ECG et base MIT-BIH ». Pointer P, QRS et T sur le schéma, puis distinguer « Base MIT-BIH d’origine » et « Export utilisé dans le projet ». Passer à « Effectifs et contrôles », activer l’échelle logarithmique et choisir F. Terminer sur « Trois stratégies ».*
 
-J’ai travaillé sur l’export MIT-BIH. Il contient environ 87 000 battements pour l’apprentissage et près de 22 000 pour le test. Chaque battement est décrit par 187 amplitudes normalisées, à 125 hertz. La partie grisée sur le tracé correspond aux zéros qui complètent le segment. Pour analyser la forme d’un battement, je tiens compte de cette frontière.
+Avant de parler des modèles, regardons ce que représente un ECG. Il suit l’activité électrique du cœur mesurée à la surface du corps. Sur ce schéma, l’onde P correspond à l’activation des oreillettes, le complexe QRS à celle des ventricules, et l’onde T à leur repolarisation. Le pic R donne un repère de position du battement.
 
-J’ai d’abord vérifié les dimensions, les valeurs manquantes, les étiquettes et les répétitions. La comparaison exacte des signaux ne révèle aucun battement identique entre l’apprentissage et le test. Les identifiants patient sont absents de l’export. Plusieurs segments différents peuvent donc provenir d’un même patient, ce qui borne ce que je peux conclure en fin de projet.
+La base MIT-BIH d’origine rassemble 48 enregistrements d’environ une demi-heure chez 47 sujets, avec deux canaux numérisés à 360 hertz. Les annotations des battements ont été relues par des cardiologues. Pour mon étude, j’utilise un export de battements déjà segmentés, à 125 hertz. Chaque ligne contient 187 amplitudes normalisées et une classe parmi cinq.
 
-Regardez maintenant les effectifs. N représente presque 83 % de l’apprentissage. F est en dessous de 1 %. Avec une règle qui répond toujours N, j’approche déjà 83 % d’exactitude, alors que je manque tous les S, V, F et Q. Je passe en logarithmique pour que les petites classes soient visibles. En sélectionnant F, on voit aussi que la partie utile peut occuper seulement une fraction du segment.
+Je passe aux effectifs : environ 87 000 battements en apprentissage et 22 000 en test. Mes contrôles n’ont trouvé aucun signal exactement identique entre les deux fichiers. Les identifiants patients sont absents de l’export, donc la séparation des sujets reste indéterminée.
 
-J’ai donc gardé trois stratégies comparables. Sur données d’origine, tous les battements contribuent de la même façon. Avec la pondération, les classes rares pèsent davantage dans l’apprentissage. Avec l’augmentation, on ajoute des variantes de battements minoritaires. Ce dernier levier vaut la peine d’être examiné de près, car modifier un signal revient à faire une hypothèse sur ce que le modèle peut apprendre.
+N représente près de 83 % de l’apprentissage et F moins de 1 %. Prédire toujours N donne déjà environ 83 % d’exactitude, avec un rappel nul pour les autres classes. En logarithmique, on distingue mieux les petits effectifs. Sur le tracé F, la zone grisée marque le remplissage par des zéros. J’ai comparé les données d’origine, la pondération des classes rares et l’ajout de variantes. C’est cette dernière stratégie que je présente maintenant.
 
 ## Augmentation · 03:20–05:05
 
-*À l’écran — Ouvrir **Augmentation**, garder F. Déplacer la longueur cible vers une valeur plus courte puis plus longue. Ouvrir le contrôle des distributions si le chronomètre le permet.*
+*À l’écran — Ouvrir **Augmentation** sur « Variabilité par classe ». Passer de F à S sur les tracés superposés et pointer les maxima et les fins de tracés. Descendre pour comparer F et S sur les deux graphiques de synthèse. Remonter à « Simulation », garder F et raccourcir puis allonger la longueur cible. Pointer l’histogramme, puis « Effet sur la forme ».*
 
-Pour fabriquer des variantes, je me suis demandé ce que je pouvais modifier tout en gardant une forme de battement pertinente. J’ai choisi de modifier la durée. Je pars d’un donneur de la même classe, je repère la partie précédant les zéros terminaux et je la comprime ou l’étire par interpolation. Je complète ensuite le segment jusqu’à 187 échantillons.
+Pourquoi modifier la durée d’un battement ? Je superpose d’abord plusieurs battements d’une même classe. Les points marquent les maxima et chaque courbe s’arrête à la fin de la partie utile. Les deux graphiques en dessous résument ces différences sur tout le jeu d’apprentissage. Chez F, le maximum arrive souvent près du début. Pour S, son instant et la longueur effective varient davantage. C’est cette variabilité temporelle que j’exploite.
 
-Quand je déplace ce curseur, vous voyez le motif se contracter puis s’étirer. À droite, je place la longueur cible dans l’histogramme observé de la classe. Dans l’expérience complète, je répartis les variantes entre les longueurs cibles au prorata de cet histogramme. À l’arrondi près, la distribution de longueurs par classe est conservée. On rééquilibre ainsi les effectifs sans fabriquer systématiquement des battements plus longs ou plus courts.
+Je pars ici d’un battement F. Avec ce curseur, je comprime ou j’étire sa partie utile par interpolation. Les motifs gardent leur ordre. Je complète ensuite le segment à 187 échantillons avec des zéros.
 
-J’ai vérifié aussi ce que cette opération change. Les variations entre deux échantillons voisins diminuent, notamment pour S. C’est une conséquence importante, car deux jeux de données peuvent avoir des histogrammes de longueur identiques et des formes légèrement différentes. Le gain de classification doit donc se mesurer sur des données conservées à part.
+À droite, l’histogramme montre les longueurs réellement observées dans la classe. Je répartis les variantes entre ces longueurs selon leurs proportions. Cela permet de rééquilibrer les effectifs tout en conservant, à l’arrondi près, la distribution des longueurs de chaque classe.
 
-Dans chaque pli, les donneurs et les quotas viennent exclusivement de sa partie apprentissage. C’est ce cadre que j’ai réutilisé pour tous les modèles.
+J’ai aussi vérifié l’effet sur la forme. Les différences d’amplitude entre échantillons voisins diminuent, notamment pour S. Pour évaluer le bénéfice, je mesure les performances sur des données gardées à part. Donneurs et quotas sont recalculés dans la partie apprentissage de chaque pli, avec le même protocole pour tous les modèles.
 
 ## Protocole · 05:05–06:50
 
-*À l’écran — Ouvrir **Protocole**. Pointer les trois niveaux, puis les trois usages des métriques. Ouvrir la formule uniquement si l’explication tient dans le créneau.*
+*À l’écran — Ouvrir **Protocole**. Pointer les trois niveaux et le déroulé d’un tour externe, puis les trois usages des métriques. Terminer sur « Ce que minimise le CNN ».*
 
 Pour attribuer les écarts aux modèles et aux stratégies, j’ai utilisé les mêmes plis pour toutes les familles. Dans chacun des cinq tours externes, je réserve un pli à l’évaluation. Je découpe les battements restants en trois plis internes. C’est là que je choisis les hyperparamètres des classifieurs ou le nombre d’époques des CNN. Je réentraîne ensuite la configuration retenue sur la partie apprentissage du tour et je la mesure sur son pli externe. Le test reste à part pendant cette démarche.
 
@@ -64,7 +64,7 @@ Enfin, je sélectionne le modèle au F3(S,F) sur les prédictions de validation 
 
 ## ML classique · 06:50–09:25
 
-*À l’écran — Ouvrir **ML classique**. Garder « Toutes », montrer le F1, puis « Reclassement F2(S,F) », puis « Réglage ciblé F2(S,F) ». Laisser le dernier tableau visible pour commenter les trois lignes.*
+*À l’écran — Ouvrir **ML classique**. Pointer « 36 configurations » et « MiniRocket en 336 variables ». Garder « Toutes », montrer le F1 et les rappels de S/F, puis « Reclassement F2(S,F) » et « Réglage ciblé F2(S,F) ». Terminer sur les « 15 concordances sur 15 ».*
 
 Pour établir une référence, j’ai construit un plan à trois axes. J’ai comparé une régression logistique, une forêt aléatoire, une approximation du SVM à noyau RBF et XGBoost. À chaque fois, le classifieur reçoit soit le signal brut, soit une projection par ACP, soit une représentation MiniRocket. Et pour chaque couple, j’essaie les données d’origine, la pondération et l’augmentation. Cela fait 36 configurations.
 
@@ -76,7 +76,7 @@ J’ai ensuite repris trois candidats au réglage interne : XGBoost d’origine,
 
 ## CNN 1D · 09:25–11:20
 
-*À l’écran — Ouvrir **CNN 1D**, présenter d’abord la référence au F1. Déplier le schéma résiduel, puis passer au réglage ciblé. Le premier reclassement F2 peut être montré d’un clic.*
+*À l’écran — Ouvrir **CNN 1D**. S’appuyer sur « Du compact au résiduel » et montrer le schéma dans « Du signal aux cinq scores ». Revenir aux trois étapes du benchmark. Terminer sur l’encadré « Moins d’époques, plus de battements par époque ». Les courbes de détail sont disponibles sous le schéma.*
 
 Je passe maintenant à des filtres appris. Le CNN 1D reçoit directement les 187 amplitudes. J’ai défini un réseau compact à partir des briques abordées en formation, puis pris comme deuxième référence une structure résiduelle inspirée de Kachuee et de ses collègues. Dans un bloc résiduel, les convolutions proposent un ajustement aux réponses déjà calculées et le raccourci transporte ces réponses jusqu’à l’addition. Cela permet d’empiler davantage de blocs.
 
@@ -88,7 +88,7 @@ On voit aussi sur les courbes qu’une configuration augmentée peut s’arrête
 
 ## CNN 2D · 11:20–13:15
 
-*À l’écran — Ouvrir **CNN 2D**. Déplier « Du battement au scalogramme et au réseau 2D ». Montrer un scalogramme, puis passer au tableau du réglage ciblé.*
+*À l’écran — Ouvrir **CNN 2D**. Pointer « 16 fréquences × 187 instants » et montrer un scalogramme dans « Du battement au scalogramme et au réseau 2D ». Revenir aux trois étapes du benchmark et finir sur les deux lignes du réglage ciblé.*
 
 Avec le CNN 2D, je transforme le signal en carte. Une ondelette glisse sur le battement et mesure la présence de variations à plusieurs échelles. Les colonnes correspondent au temps et les lignes aux fréquences étudiées. Cela permet au réseau d’apprendre des motifs locaux dans les deux directions. L’entrée du modèle représente toujours un seul battement.
 
@@ -100,7 +100,7 @@ J’ai donc maintenant des candidats qui présentent des compromis très différ
 
 ## Sélection · 13:15–15:40
 
-*À l’écran — Ouvrir **Sélection**. Faire glisser β de 3 à 1, passer par 2 et revenir à 3. Déplier le classement final. Le curseur explore la sensibilité et ne change pas le choix fixé.*
+*À l’écran — Ouvrir **Sélection**. Pointer « Deux erreurs, deux conséquences » et « Poids dans la métrique ». Faire glisser β de 3 à 1, passer par 2 et revenir à 3. Déplier le classement final et pointer « Le rang dépend aussi de la précision ».*
 
 Pour fixer la règle finale, je suis revenu à la situation d’usage. Si un battement atypique passe inaperçu, une relecture peut être retardée. Une fausse alerte a également un coût, car elle mobilise du temps, mais un examen du tracé permet souvent de la lever. Je donne donc davantage de poids au rappel de S et F, tout en conservant la précision et la charge d’alertes dans le tableau.
 
@@ -114,7 +114,7 @@ J’ai fixé les cinq candidats et le modèle retenu sur la validation. Le test 
 
 ## Test · 15:40–17:05
 
-*À l’écran — Ouvrir **Test**. Lire les deux premiers rangs et le déplacement du ResNet-18 d’origine. Déplier la matrice du ResNet augmenté quelques secondes.*
+*À l’écran — Ouvrir **Test**. Lire les trois repères sous le tableau. Déplier la matrice du ResNet augmenté et suivre la ligne F.*
 
 Les cinq mêmes finalistes sont évalués sur le test après réajustement sur l’apprentissage complet. Le ResNet-18 augmenté reste premier avec 0,851 au F3, devant le CNN 1D résiduel augmenté à 0,792. Le gain concerne surtout le rappel de F, de 73,5 à 86,4 %. Les deux modèles produisent autour de six à sept alertes pour mille battements N.
 
@@ -124,7 +124,7 @@ La diagonale de la matrice donne le rappel. Pour F, le ResNet augmenté en recon
 
 ## Démo · 17:05–18:50
 
-*À l’écran — Ouvrir **Démo**, garder le premier scénario et la ligne 20223. Cliquer sur « Relancer la prédiction » pour le modèle retenu. Laisser l’inférence répondre, puis passer à **Conclusion** au repère 18:50.*
+*À l’écran — Ouvrir **Démo**, garder le premier scénario et la ligne 20223. Pointer le tracé, la ligne F du modèle augmenté et le repère sur les erreurs V et N. Montrer la chaîne « Rejeu CPU », puis cliquer sur « Relancer la prédiction ». Passer à **Conclusion** au repère 18:50.*
 
 Passons à un battement, à la ligne 20 223 du test. Le tracé est à gauche et les décisions des cinq modèles à droite. L’étiquette est F. Le ResNet-18 augmenté propose F, la version d’origine V et le CNN 1D résiduel N. Classer F en V et le classer N ont des conséquences différentes si le premier objectif est de signaler le battement à la relecture.
 
@@ -134,7 +134,7 @@ Ce cas a été choisi pour rendre les décisions visibles. La mesure de performa
 
 ## Conclusion · 18:50–20:00
 
-*À l’écran — Ouvrir **Conclusion**. Rester sur cet onglet pour les questions.*
+*À l’écran — Ouvrir **Conclusion**. Pointer les scores de validation et de test, puis les rappels et les alertes. Finir sur « Suite de l’étude ».*
 
 Si je reviens à la question de départ, le meilleur compromis que j’obtiens dans cette étude est le ResNet-18 augmenté. Il arrive premier sur la validation avec le critère choisi, puis garde la tête au test. Il rappelle notamment davantage de battements F que le CNN 1D augmenté, avec une charge d’alertes proche.
 

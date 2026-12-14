@@ -9,7 +9,7 @@ from sklearn.metrics import confusion_matrix
 from donnees import (
     CLASSES, MEAN_F3, ROOT, decimal, model_label, ranked_table, test_finalists,
 )
-from parcours import chart, heading, signal_figure, sources
+from parcours import CHART_TEXT, chart, heading, reperes, signal_figure, sources
 from scripts.preprocessing import CLASS_CODES
 from scripts.selection import CONFIGURATION_COLUMNS, FALSE_ALERTS, MEAN_F2
 
@@ -63,7 +63,9 @@ def show_test_matrix(ranking, labels, predictions, names):
         annotations = [[f"{100 * value:.1f} %" if normalized else str(value) for value in line] for line in matrix]
         figure = go.Figure(go.Heatmap(
             z=matrix, x=list(CLASS_CODES.values()), y=list(CLASS_CODES.values()), text=annotations,
-            texttemplate="%{text}", colorscale="Blues", zmin=0, zmax=1 if normalized else None,
+            texttemplate="%{text}", textfont=dict(color=CHART_TEXT),
+            colorscale=[[0, "#192839"], [0.5, "#21485c"], [1, "#246e84"]],
+            zmin=0, zmax=1 if normalized else None,
             hovertemplate="Réelle %{y} · prédite %{x}<br>%{text}<extra></extra>",
             colorbar=dict(tickformat=".0%" if normalized else "d"),
         ))
@@ -71,6 +73,7 @@ def show_test_matrix(ranking, labels, predictions, names):
         figure.update_yaxes(title_text="Classe réelle", autorange="reversed")
         chart(figure, height=350, key="matrice-test")
         st.caption(f"Rang {index+1} au test · F3(S,F) = {decimal(ranking.iloc[index][MEAN_F3])}")
+        st.caption("Lignes : classes réelles. Colonnes : classes prédites. En mode pourcentage, la diagonale donne le rappel par classe.")
 
 
 def show_case(ranking, signals, labels, predictions, names):
@@ -101,11 +104,20 @@ def show_case(ranking, signals, labels, predictions, names):
             "Classe prédite": [CLASS_CODES[predicted[row]] for predicted in predictions],
         }), hide_index=True, width="stretch")
         st.caption("Décisions archivées lors de l’évaluation du test commun.")
+        if labels[row] == 3:
+            st.caption("Pour un vrai F, une prédiction V reste un signalement d’anomalie. Une prédiction N laisse passer le battement.")
     rerun, action = st.columns([1.1, 1], vertical_alignment="bottom")
     with rerun:
         index = st.selectbox("Modèle à rejouer sur CPU", list(range(len(names))), format_func=names.__getitem__, key="modele-rejeu")
     with action:
         clicked = st.button("Relancer la prédiction", type="primary", key="rejeu-cpu")
+    model = ranking.iloc[index]["Model"]
+    if model == "ResNet-18 ECG":
+        st.caption("Rejeu CPU : fichier sauvegardé → scalogramme du battement → cinq scores → classe prédite.")
+    elif model == "Residual CNN 1D":
+        st.caption("Rejeu CPU : fichier sauvegardé → signal d’origine → cinq scores → classe prédite.")
+    else:
+        st.caption("Rejeu CPU : pipeline sauvegardé → variables MiniRocket → classe prédite.")
     if clicked:
         try:
             with st.spinner("Calcul sur un battement…"):
@@ -130,8 +142,11 @@ def comparaison_test():
     st.dataframe(ranked_table(ranking, [*CONFIGURATION_COLUMNS, MEAN_F3, "F1 macro", MEAN_F2,
                                         "Recall S", "Recall F", FALSE_ALERTS, "Rang en validation"],
                                index_label="Rang au test"), hide_index=True, width="stretch")
-    st.markdown("Le **ResNet-18 augmenté** conserve la première place (**0,851**). "
-                "La version d’origine passe du rang 3 au rang 5, avec un rappel de F qui recule de **77,8 % à 51,2 %**.")
+    reperes(
+        ("ResNet-18 augmenté · 0,851", "Le CNN 1D augmenté atteint 0,792. Le rappel de F passe de 73,5 % à 86,4 % pour une charge comparable, de 6,5 à 6,7 alertes pour 1 000 N."),
+        ("ResNet-18 d’origine · du rang 3 au rang 5", "Son rappel de F passe de 77,8 % en validation à 51,2 % au test."),
+        ("Même rappel de F, davantage d’alertes", "XGBoost pondéré rappelle aussi 86,4 % des F. Il émet 34,3 fausses alertes pour 1 000 N, contre 6,7 pour le modèle retenu."),
+    )
     show_test_matrix(ranking, labels, predictions, names)
     sources(6)
 

@@ -1,5 +1,7 @@
 """Vues pédagogiques à partir des résultats du projet."""
 
+from html import escape
+
 import numpy as np
 import plotly.graph_objects as go
 import streamlit as st
@@ -10,13 +12,16 @@ from donnees import (
 )
 from scripts.fbeta_analysis import fbeta_curves, mean_fbeta
 from scripts.preprocessing import CLASS_CODES, SAMPLING_RATE_HZ, effective_signal_lengths
+from scripts.preprocessing_figures import sample_window
 from scripts.selection import CONFIGURATION_COLUMNS, FALSE_ALERTS, MEAN_F2
 
 
-TEAL = "#006c65"
-NAVY = "#172b39"
-RUST = "#b54a32"
-COLORS = (TEAL, "#3d55a1", RUST, "#854588", "#76611d")
+TEAL = "#6edbc3"
+RUST = "#ffa58b"
+CHART_TEXT = "#e8f0f3"
+CHART_BACKGROUND = "#17232e"
+CHART_GRID = "#344754"
+COLORS = (TEAL, "#9cb6ff", RUST, "#dcb1f3", "#f0ce7d")
 TIME_MS = 1000 * np.arange(187) / SAMPLING_RATE_HZ
 NOTEBOOKS = {
     1: "01_EDA", 2: "02_Preprocessing", 3: "03_Machine_Learning",
@@ -35,14 +40,24 @@ def heading(context, title, lead):
     st.markdown(lead)
 
 
+def reperes(*items):
+    cards = "".join(
+        f'<div class="oral-note"><strong>{escape(title)}</strong><p>{escape(body)}</p></div>'
+        for title, body in items
+    )
+    st.markdown(f'<div class="oral-notes">{cards}</div>', unsafe_allow_html=True)
+
+
 def chart(figure, *, height=320, key):
     figure.update_layout(
-        height=height, margin=dict(l=12, r=16, t=14, b=14), font=dict(color=NAVY, size=13),
-        paper_bgcolor="#ffffff", plot_bgcolor="#ffffff", colorway=COLORS,
+        template="plotly_dark", height=height, margin=dict(l=12, r=16, t=14, b=14),
+        font=dict(color=CHART_TEXT, size=13), paper_bgcolor=CHART_BACKGROUND,
+        plot_bgcolor=CHART_BACKGROUND, colorway=COLORS,
         legend=dict(orientation="h", y=-0.22, x=0),
-        xaxis=dict(gridcolor="#ebefec", zeroline=False), yaxis=dict(gridcolor="#ebefec"),
+        xaxis=dict(gridcolor=CHART_GRID, zeroline=False), yaxis=dict(gridcolor=CHART_GRID),
     )
-    st.plotly_chart(figure, key=key, width="stretch", config={"displaylogo": False, "scrollZoom": False})
+    st.plotly_chart(figure, key=key, width="stretch", theme=None,
+                    config={"displaylogo": False, "scrollZoom": False})
 
 
 def signal_figure(signal, *, variant=None, show_padding=True):
@@ -51,7 +66,7 @@ def signal_figure(signal, *, variant=None, show_padding=True):
         figure.add_scatter(x=TIME_MS, y=variant, name="Variante", line=dict(color=RUST, width=2, dash="dash"))
     length = int(effective_signal_lengths(signal[None])[0])
     if show_padding and 0 < length < len(signal):
-        figure.add_vrect(x0=TIME_MS[length-1], x1=TIME_MS[-1], fillcolor="#dde6e1", opacity=.55,
+        figure.add_vrect(x0=TIME_MS[length-1], x1=TIME_MS[-1], fillcolor="#7ca0bd", opacity=.17,
                         layer="below", line_width=0, annotation_text="Zéros terminaux", annotation_position="top right")
     figure.update_xaxes(title_text="Temps dans le segment (ms)")
     figure.update_yaxes(title_text="Amplitude normalisée")
@@ -59,30 +74,82 @@ def signal_figure(signal, *, variant=None, show_padding=True):
 
 
 def enjeu():
-    left, right = st.columns([1.3, 1], gap="large", vertical_alignment="center")
+    left, right = st.columns([1, 1.15], gap="large", vertical_alignment="center")
     with left:
         st.markdown(
             '<div class="hero"><p class="eyebrow">Soutenance · Projet fil rouge</p>'
-            '<h1>Classer les battements ECG</h1><p class="hero-lead">Repérer les battements atypiques '
-            'sans multiplier les fausses alertes.</p>'
+            '<h1>Classification des battements ECG</h1>'
+            '<p class="hero-lead">Un électrocardiogramme suit l’activité électrique du cœur au fil du temps. '
+            'Sur le tracé, on peut observer les battements un par un.</p>'
             '<p class="hero-credit">Jean Bulté · DataScientest / Liora · Cohorte mars26</p></div>',
             unsafe_allow_html=True,
         )
     with right:
-        signals, labels = beats("test")
-        row = int(np.flatnonzero(labels == 3)[12])
-        chart(signal_figure(signals[row]), height=265, key="ecg-ouverture")
-        st.caption("Exemple du jeu de test · battement annoté F")
-    st.subheader("La question qui guide le projet")
-    st.markdown("Quel compromis entre **anomalies manquées** et **fausses alertes** "
-                "obtient-on avec des modèles classiques, des CNN 1D et des CNN 2D ?")
-    st.info("Périmètre du prototype : une classe pour un battement déjà segmenté dans MIT-BIH.")
+        view = st.segmented_control(
+            "Échelle du tracé", ["Tracé ECG", "Battement isolé"], default="Tracé ECG",
+            label_visibility="collapsed", key="ecg-ouverture-vue",
+        )
+        time, signal = sample_window(360)
+        start, stop = 0.8, 1.6
+        isolated = view == "Battement isolé"
+        visible = (time >= start) & (time < stop) if isolated else time < 2.4
+        figure = go.Figure(go.Scatter(x=time[visible], y=signal[visible], line=dict(color=TEAL, width=2.6)))
+        if not isolated:
+            figure.add_vrect(x0=start, x1=stop, fillcolor=TEAL, opacity=.12, line_width=0, layer="below")
+        figure.update_xaxes(title_text="Temps (s)", range=[start, stop] if isolated else [0, 2.4])
+        figure.update_yaxes(title_text="Amplitude relative", range=[-.18, 1.6])
+        chart(figure, height=235, key="ecg-ouverture")
+        st.caption("Schéma d’un ECG. La zone surlignée dans le tracé correspond au battement isolé.")
+    st.subheader("Reconnaître les types de battements")
+    st.markdown(
+        "Dans ce projet, le modèle reçoit **un battement déjà isolé** et lui attribue "
+        "**l’une des cinq classes** de l’export MIT-BIH."
+    )
+    st.markdown(
+        "La question qui guide la comparaison des modèles est de savoir comment "
+        "**repérer les battements atypiques** tout en limitant les fausses alertes."
+    )
     sources(1, 6)
 
 
 def donnees_ecg():
-    heading("01 · Exploration", "Un export exploitable, des classes très inégales",
-            "Une ligne représente **187 amplitudes normalisées** à 125 Hz, puis une étiquette parmi N, S, V, F et Q.")
+    heading("01 · Exploration", "Du signal ECG aux battements annotés",
+            "La base d’origine fournit des enregistrements continus. Le projet utilise un export de battements déjà segmentés.")
+    view = st.segmented_control(
+        "Lecture des données", ["ECG et base MIT-BIH", "Effectifs et contrôles"],
+        default="ECG et base MIT-BIH", selection_mode="single", key="vue-donnees",
+    )
+    if view == "Effectifs et contrôles":
+        effectifs_et_controles()
+    else:
+        left, right = st.columns([1.2, 1], gap="large")
+        with left:
+            st.subheader("Lire un battement ECG")
+            st.markdown("Un ECG représente les variations du potentiel électrique mesurées à la surface du corps au cours du temps.")
+            st.image(str(ROOT / "visualizations/eda/composantes_ecg.png"), width="stretch")
+            st.caption("Schéma d’un battement type. Les lettres des ondes et celles des classes désignent des objets différents. "
+                       "[Repères ECG, Manuel MSD](https://www.msdmanuals.com/professional/multimedia/image/electrocardiography-ecg-waves)")
+        with right:
+            st.subheader("Base MIT-BIH d’origine")
+            st.markdown(
+                "- **47 sujets**, **48 enregistrements ambulatoires** d’environ 30 minutes.\n"
+                "- **Deux canaux ECG**, numérisés à **360 Hz**.\n"
+                "- **Annotations de référence** des battements, relues par des cardiologues."
+            )
+            st.caption("[MIT-BIH Arrhythmia Database, PhysioNet](https://physionet.org/content/mitdb/1.0.0/)")
+            st.subheader("Export utilisé dans le projet")
+            st.markdown("Les CSV contiennent des **battements segmentés à 125 Hz**. Chaque ligne associe "
+                        "**187 amplitudes normalisées**, avec éventuellement des zéros terminaux, à l’une des cinq classes **N, S, V, F, Q**.")
+            st.caption("[Export ECG Heartbeat Categorization Dataset](https://www.kaggle.com/datasets/shayanfazeli/heartbeat)")
+        reperes(
+            ("Onde P", "Dépolarisation des oreillettes."),
+            ("Complexe QRS", "Dépolarisation des ventricules. Le pic R est un repère de position du battement."),
+            ("Onde T", "Repolarisation des ventricules."),
+        )
+    sources(1)
+
+
+def effectifs_et_controles():
     train, labels = beats("train")
     _, test_labels = beats("test")
     frequencies = np.bincount(labels, minlength=5)
@@ -100,18 +167,124 @@ def donnees_ecg():
     with right:
         target = st.selectbox("Classe du battement affiché", list(CLASSES), format_func=CLASSES.get, key="classe-eda")
         candidates = np.flatnonzero(labels == target)
-        row = int(candidates[len(candidates) // 2])
+        if target == 0:
+            lengths = effective_signal_lengths(train[candidates])
+            median_length = int(np.quantile(lengths, .5, method="nearest"))
+            candidates = candidates[lengths == median_length]
+            signals = train[candidates, :median_length]
+            median_signal = np.median(signals, axis=0)
+            distances = np.mean(np.square(signals - median_signal), axis=1)
+            row = int(candidates[np.argmin(distances)])
+        else:
+            row = int(candidates[len(candidates) // 2])
         chart(signal_figure(train[row]), height=295, key="ecg-eda")
-    st.markdown("**Contrôles du notebook.** Aucune valeur manquante et aucun signal exactement commun aux "
-                "deux fichiers MIT-BIH. Sans identifiant patient, la séparation des sujets reste indéterminée.")
-    st.markdown("**Réponse au déséquilibre.** Comparer les données d’origine, la pondération de la perte et l’augmentation des classes minoritaires.")
-    sources(1, 2)
+        if target == 0:
+            st.caption(
+                f"Battement N du jeu d’apprentissage, de longueur effective médiane ({median_length} échantillons), "
+                "le plus proche du profil médian des battements N de cette longueur."
+            )
+    reperes(
+        ("Intégrité de l’export", "Dimensions, valeurs manquantes, étiquettes et répétitions contrôlées. Aucun signal exactement identique entre apprentissage et test."),
+        ("Le piège du score global", f"Prédire uniquement N donne {pct(frequencies[0] / len(labels))} d’exactitude en apprentissage et 0 % de rappel sur S, V, F et Q. F ne représente que {decimal(100 * frequencies[3] / len(labels), 2)} % des battements."),
+        ("Trois stratégies", "Origine : poids égaux. Pondération : les classes rares pèsent plus dans la perte. Augmentation : ajout de variantes minoritaires."),
+    )
+    st.caption("Limite de l’export MIT-BIH : les identifiants patients sont absents. La séparation des sujets reste indéterminée.")
+    with st.expander("Données et périmètre de l’étude"):
+        st.markdown("L’exploration porte aussi sur l’export **PTB**, aux étiquettes normal et anormal. "
+                    "Le benchmark présenté ici porte sur **MIT-BIH et ses cinq classes**. "
+                    "La longueur effective va jusqu’au dernier échantillon non nul.")
 
 
 def augmentation():
     heading("02 · Prétraitement", "Étirer ou comprimer la partie utile",
-            "L’histogramme de longueurs effectives de chaque classe fixe les quotas. Les donneurs viennent du pli d’apprentissage.")
+            "Au sein d’une même classe, **l’amplitude maximale n’est pas toujours atteinte au même instant** "
+            "et la **longueur effective** du segment varie aussi. Elle se mesure jusqu’au dernier échantillon non nul.")
+    st.markdown(
+        "Cette variabilité temporelle motive le choix d’étirer ou de comprimer les battements des classes minoritaires. "
+        "On transforme un battement à la fois, puis on répartit les variantes selon les longueurs observées dans sa classe."
+    )
+    view = st.segmented_control(
+        "Étape du prétraitement", ["Variabilité par classe", "Simulation"], default="Variabilité par classe",
+        label_visibility="collapsed", key="vue-augmentation",
+    )
     train, labels = beats("train")
+    if view == "Simulation":
+        augmentation_simulation(train, labels)
+    else:
+        augmentation_variability(train, labels)
+    sources(1, 2)
+
+
+def augmentation_variability(train, labels):
+    peak_indices = train.argmax(axis=1)
+    peak_times = TIME_MS[peak_indices]
+    lengths = effective_signal_lengths(train)
+
+    st.subheader("Battements superposés au sein d’une classe")
+    label = st.selectbox("Classe des battements affichés", list(CLASSES), index=3,
+                         format_func=CLASSES.get, key="classe-variabilite")
+    in_class = np.flatnonzero(labels == label)
+    early_peaks = peak_times[in_class] <= 40
+    rng = np.random.default_rng(42)
+    color = COLORS[label]
+    figure = go.Figure()
+    for rows, dash, timing in (
+        (in_class[early_peaks], "solid", "Précoce"),
+        (in_class[~early_peaks], "dash", "Tardif"),
+    ):
+        chosen = rng.choice(rows, size=min(3, len(rows)), replace=False)
+        for number, row in enumerate(chosen, start=1):
+            length = lengths[row]
+            peak = peak_indices[row]
+            figure.add_scatter(
+                x=TIME_MS[:length].tolist(), y=train[row, :length].tolist(),
+                name=f"{timing} {number}", mode="lines+markers", opacity=.8,
+                line=dict(color=color, width=2, dash=dash),
+                marker=dict(size=np.where(np.arange(length) == peak, 8, 0).tolist(), color=color),
+                hovertemplate=f"Temps : %{{x}} ms<br>Amplitude : %{{y:.2f}}"
+                              f"<br>Maximum à {peak_times[row]:g} ms · {length} échantillons utiles<extra>%{{fullData.name}}</extra>",
+            )
+    figure.update_xaxes(title_text="Temps depuis le début du segment (ms)", range=[-12, TIME_MS[-1] + 12])
+    figure.update_yaxes(title_text="Amplitude normalisée", range=[-.03, 1.05])
+    chart(figure, height=345, key="variabilite-battements")
+    st.caption(
+        "Trois exemples avec un maximum dans les 40 premières ms (trait plein) et trois avec un maximum "
+        "plus tardif (pointillés). Les points marquent les maxima et les courbes s’arrêtent au dernier échantillon non nul. "
+        f"Dans la classe {CLASS_CODES[label]}, {pct((~early_peaks).mean())} des battements ont un maximum après 40 ms."
+    )
+
+    left, right = st.columns(2, gap="large")
+    comparisons = (
+        (left, peak_times, "Instant du maximum d’amplitude", "Temps depuis le début du segment (ms)", "ms", "maximum"),
+        (right, lengths, "Longueur effective", "Nombre d’échantillons utiles", "échantillons", "longueur"),
+    )
+    for column, values, title, axis, unit, key in comparisons:
+        with column:
+            st.subheader(title)
+            figure = go.Figure()
+            for (label, code), color in zip(CLASS_CODES.items(), COLORS, strict=True):
+                low, median, high = np.quantile(values[labels == label], [.1, .5, .9], method="nearest")
+                figure.add_scatter(
+                    x=[median], y=[code], mode="markers", marker=dict(color=color, size=9),
+                    error_x=dict(
+                        symmetric=False, array=[high - median], arrayminus=[median - low],
+                        color=color, thickness=3, width=0,
+                    ),
+                    hovertemplate=f"Classe {code}<br>Médiane : {median:g} {unit}"
+                                  f"<br>P10–P90 : {low:g}–{high:g} {unit}<extra></extra>",
+                    showlegend=False,
+                )
+            figure.update_xaxes(title_text=axis)
+            figure.update_yaxes(autorange="reversed", categoryorder="array", categoryarray=list(CLASS_CODES.values()))
+            chart(figure, height=235, key=f"variabilite-{key}")
+    st.caption("Battements du jeu d’apprentissage. Le point marque la médiane et le trait relie les 10ᵉ et 90ᵉ percentiles.")
+    st.markdown(
+        "Pour **F**, le maximum survient généralement près du début du segment. "
+        "Pour **S**, son instant varie davantage, tout comme la longueur effective."
+    )
+
+
+def augmentation_simulation(train, labels):
     target = st.selectbox("Classe à augmenter", [1, 2, 3, 4], index=2, format_func=CLASSES.get, key="classe-augmentation")
     samples = train[labels == target]
     lengths = effective_signal_lengths(samples)
@@ -136,10 +309,14 @@ def augmentation():
         chart(figure, height=315, key="histogramme-augmentation")
     st.caption(f"Simulation d’un donneur de {length} échantillons vers {target_length}. "
                "La conservation de la distribution se mesure sur l’ensemble des variantes, à l’arrondi des quotas près.")
+    reperes(
+        ("Un donneur, une variante", "Sélection dans la même classe, interpolation de la partie utile, puis zéros jusqu’à 187 échantillons."),
+        ("Quotas par longueur", "Les longueurs cibles suivent les proportions observées. Sur l’apprentissage complet, on obtient 362 355 battements, à 20 % par classe."),
+        ("Effet sur la forme", "Les variations entre échantillons diminuent, notamment pour S. Donneurs et quotas sont recalculés dans l’apprentissage de chaque pli."),
+    )
     with st.expander("Contrôle des distributions avant et après augmentation"):
         st.image(str(ROOT / "reports/figures/augmentation_longueurs.png"), width="stretch")
         st.caption("Le notebook 02 observe aussi une baisse de la variation entre échantillons, notamment pour S.")
-    sources(2)
 
 
 def protocole():
@@ -152,11 +329,16 @@ def protocole():
     two.markdown("Choisir les hyperparamètres des modèles classiques ou le nombre d’époques des CNN.")
     three.metric("Test commun", "21 892")
     three.markdown("Évaluer les finalistes choisis en validation après réajustement sur tout l’apprentissage.")
+    st.caption("Par tour externe : réglage sur les trois plis internes, réajustement sur tout l’apprentissage du tour, puis prédiction sur le pli externe réservé.")
     st.subheader("Trois usages des métriques")
     st.markdown(
-        "1. **F1(all)** pour le réglage initial et le classement sur les cinq classes.\n"
-        "2. **F2(S,F)** pour relire les mêmes prédictions, puis régler de nouveau les candidats étudiés.\n"
-        "3. **F3(S,F)** pour choisir le modèle final en validation, sur les prédictions après réglage ciblé."
+        "1. **F1(all)** pour le réglage initial et le classement. Les cinq classes ont le même poids.\n"
+        "2. **F2(S,F)** pour reclasser les prédictions initiales, puis régler de nouveau les candidats étudiés.\n"
+        "3. **F3(S,F)** pour choisir le modèle final à partir des prédictions de validation des candidats réajustés."
+    )
+    reperes(
+        ("Ce que minimise le CNN", "L’entropie croisée guide l’apprentissage. Le F2(S,F) de validation interne sert à choisir le nombre d’époques."),
+        ("Ce que mesure la validation externe", "Les mêmes plis servent à comparer les modèles. Le jeu de test est consulté après la sélection des finalistes."),
     )
     with st.expander("Comment le score pondère-t-il le rappel ?"):
         st.latex(r"F_\beta = \frac{(1+\beta^2)VP}{(1+\beta^2)VP+\beta^2 FN+FP}")
@@ -182,12 +364,28 @@ def family_benchmark(family):
     context, title, description, notebook = BENCHMARKS[family]
     heading(context, title, description)
     first, targeted = benchmark(family)
+    if family == "classical":
+        reperes(
+            ("36 configurations", "4 classifieurs × 3 représentations × 3 stratégies."),
+            ("MiniRocket en 336 variables", "La proportion de réponses au-dessus d’un seuil résume chaque filtre court à une dilatation donnée."),
+        )
+    elif family == "cnn_1d":
+        reperes(
+            ("6 configurations", "Les deux architectures apprennent leurs filtres sur les 187 amplitudes du battement."),
+            ("Du compact au résiduel", "Le compact sert de référence. Dans l’architecture inspirée de Kachuee et al., le raccourci transporte les réponses jusqu’à leur addition."),
+        )
+    else:
+        reperes(
+            ("6 configurations", "Les deux architectures reçoivent des scalogrammes et suivent les trois stratégies de rééquilibrage."),
+            ("16 fréquences × 187 instants", "La carte issue de la transformée en ondelettes montre où les variations apparaissent entre 3 et 15 Hz. Le ResNet-18 reçoit un canal."),
+        )
     stage = st.segmented_control("Étape du benchmark", ["F1(all)", "Reclassement F2(S,F)", "Réglage ciblé F2(S,F)"],
                                  default="F1(all)", selection_mode="single", key=f"etape-{family}")
     if stage == "Réglage ciblé F2(S,F)":
         initial = first[[*CONFIGURATION_COLUMNS, MEAN_F2]].rename(columns={MEAN_F2: "F2 initial"})
         ranked = targeted.merge(initial, on=CONFIGURATION_COLUMNS, validate="one_to_one").sort_values(MEAN_F2, ascending=False)
         columns = [*CONFIGURATION_COLUMNS, MEAN_F2, "F2 initial", "Recall S", "Recall F", FALSE_ALERTS]
+        reading = f"{len(ranked)} candidats réglés à nouveau. Les deux colonnes F2 comparent la même configuration avant et après réglage."
     else:
         scores = first
         if family == "classical":
@@ -199,38 +397,58 @@ def family_benchmark(family):
         other = MEAN_F2 if by == "mean_f1" else "mean_f1"
         ranked = scores.sort_values(by, ascending=False).head(5)
         columns = [*CONFIGURATION_COLUMNS, by, other, "Recall S", "Recall F", FALSE_ALERTS]
+        reading = (
+            "Reclassement au F2(S,F) des prédictions initiales." if by == MEAN_F2
+            else "Classement au F1(all) des prédictions issues du réglage initial."
+        )
     st.dataframe(ranked_table(ranked, columns), hide_index=True, width="stretch")
-    st.caption("Validation externe. Fausses alertes = battements N prédits S ou F, pour 1 000 N.")
+    st.caption(f"{reading} Validation externe. Fausses alertes = battements N prédits S ou F, pour 1 000 N.")
 
     if family == "classical":
-        st.markdown("**À retenir.** XGBoost + MiniRocket sur données d’origine mène au F1(all) (**0,890**). "
-                    "La forêt MiniRocket augmentée mène au F2(S,F) (**0,759**). "
-                    "Le réglage ciblé des trois configurations retenues retrouve les mêmes hyperparamètres sur les cinq plis.")
-        with st.expander("MiniRocket, en une opération"):
-            st.markdown("Plusieurs filtres temporels et dilatations balaient le signal. Une variable mesure "
-                        "la proportion de positions où la réponse dépasse le seuil appris. Le classifieur reçoit ces proportions.")
+        reperes(
+            ("F1(all) · 0,890", "XGBoost + MiniRocket d’origine. Rappels : 66,2 % sur S et 67,9 % sur F."),
+            ("Reclassement F2(S,F) · 0,759", "La forêt MiniRocket augmentée mène. XGBoost pondéré gagne en rappel, avec plus de fausses alertes."),
+            ("Réglage ciblé · 15 concordances sur 15", "XGBoost d’origine, XGBoost pondéré et forêt augmentée retrouvent les mêmes hyperparamètres et scores sur les cinq plis. Grilles resserrées."),
+        )
+        with st.expander("Signal brut, ACP et MiniRocket"):
+            st.markdown("Le **signal brut** conserve les amplitudes à des positions fixes. L’**ACP** projette les signaux "
+                        "sur les directions de plus forte variance. **MiniRocket** résume les réponses de filtres à plusieurs "
+                        "échelles, ce qui aide à retrouver un motif légèrement décalé dans le battement.")
     elif family == "cnn_1d":
-        st.markdown("**À retenir.** Le résiduel sur données d’origine mène au F1(all) (**0,923**). "
-                    "Le réglage ciblé fait passer le résiduel augmenté de **0,829 à 0,841** au F2(S,F). "
-                    "Pour le résiduel d’origine, le score passe de **0,813 à 0,774**.")
+        reperes(
+            ("F1(all) · 0,923", "Le CNN résiduel sur données d’origine mène le benchmark."),
+            ("Reclassement F2(S,F) · 0,829", "Le résiduel augmenté arrive en tête. Après réglage ciblé des époques : 0,841 avec augmentation et 0,774 sur données d’origine, contre 0,813 initialement."),
+            ("Moins d’époques, plus de battements par époque", "Sur le pli illustré, le résiduel augmenté s’arrête à 7 époques contre 19 sur données d’origine. Une époque compte environ quatre fois plus de battements."),
+        )
         with st.expander("Du signal aux cinq scores"):
             model = st.radio("Architecture 1D", ["Compact", "Résiduel"], horizontal=True, key="architecture-1d")
             file = "cnn_1d_compact.png" if model == "Compact" else "cnn_1d_residuel.png"
             st.image(str(ROOT / "reports/figures" / file), width="stretch")
+        with st.expander("Courbes d’apprentissage du CNN 1D"):
+            st.image(str(ROOT / "results/cnn_1d/cnn_1d_learning_curves.png"), width="stretch")
     else:
-        st.markdown("**À retenir.** Le ResNet-18 sur données d’origine mène au F1(all) (**0,909**). "
-                    "Le réglage ciblé porte son F2(S,F) de **0,773 à 0,816** et celui du ResNet-18 augmenté de **0,781 à 0,865**.")
+        reperes(
+            ("F1(all) · 0,909", "Le ResNet-18 d’origine mène le benchmark."),
+            ("Reclassement F2(S,F) · 0,781", "Le ResNet-18 augmenté prend la tête."),
+            ("Réglage ciblé · deux ResNet-18", "Origine : de 0,773 à 0,816 au F2(S,F). Augmentation : de 0,781 à 0,865."),
+        )
         with st.expander("Du battement au scalogramme et au réseau 2D"):
             diagram = st.radio("Vue 2D", ["Scalogrammes", "Compact", "ResNet-18"], horizontal=True, key="architecture-2d")
             files = {"Scalogrammes": "scalogrammes_mit_bih.png", "Compact": "cnn_2d.png", "ResNet-18": "cnn_2d_resnet18.png"}
             st.image(str(ROOT / "reports/figures" / files[diagram]), width="stretch")
+        with st.expander("Courbes d’apprentissage des CNN 2D"):
+            st.image(str(ROOT / "reports/figures/cnn_2d_apprentissage.png"), width="stretch")
     sources(notebook)
 
 
 def selection_finale():
     heading("06 · Validation externe", "Donner davantage de poids aux anomalies manquées",
-            "Les huit candidats suivis sont comparés au F3(S,F). La figure montre les cinq premiers du classement final, "
-            "sur leurs prédictions après réglage au F2(S,F).")
+            "Huit candidats sont comparés au F3(S,F) : trois modèles classiques, deux CNN 1D résiduels, "
+            "un CNN 2D compact et deux ResNet-18. Les courbes montrent les cinq premiers après réglage au F2(S,F).")
+    reperes(
+        ("Deux erreurs, deux conséquences", "Une omission peut retarder la relecture. Une fausse alerte mobilise du temps et peut être écartée à la relecture du tracé."),
+        ("Poids dans la métrique", "β = 2 donne un poids de 4 aux faux négatifs, β = 3 un poids de 9, pour un faux positif de poids 1. Le coût clinique reste à mesurer."),
+    )
     initial, ranking = validation_finalists()
     finalists = ranking.head(5)
     ordered, fractions = fbeta_curves(finalists)
@@ -244,26 +462,31 @@ def selection_finale():
     for _, row in finalists.iterrows():
         figure.add_scatter(x=values, y=curves[tuple(row[CONFIGURATION_COLUMNS])], name=model_label(row), mode="lines",
                            line=dict(width=2.5), hovertemplate="β %{x:.1f} · %{y:.3f}<extra>%{fullData.name}</extra>")
-    figure.add_vline(x=beta, line_color=NAVY, line_dash="dot")
+    figure.add_vline(x=beta, line_color=CHART_TEXT, line_dash="dot")
     figure.update_xaxes(title_text="β", dtick=.5, range=[.98, 3.02])
     figure.update_yaxes(title_text="Fβ(S,F)")
     chart(figure, height=355, key="sensibilite")
     leader = current.iloc[0]
     st.markdown(f"À **β = {decimal(beta, 1)}**, le **{model_label(leader)}** est premier parmi ces cinq configurations, "
                 f"avec un Fβ(S,F) de **{decimal(leader['Fβ(S,F)'])}**.")
+    st.caption("À β = 1, le graphique donne le F1 moyen sur S et F après réglage ciblé. Le F1(all) initial portait sur les cinq classes.")
     with st.expander("Classement final en validation à β = 3"):
         benchmark_scores = initial[[*CONFIGURATION_COLUMNS, MEAN_F2]].rename(columns={MEAN_F2: "F2 initial"})
         recap = finalists.merge(benchmark_scores, on=CONFIGURATION_COLUMNS, validate="one_to_one")
         st.dataframe(ranked_table(recap, [*CONFIGURATION_COLUMNS, *SCORE_COLUMNS, "F2 initial"]),
                      hide_index=True, width="stretch")
         st.caption("Le F2 initial est mesuré sur les prédictions du benchmark réglé au F1(all).")
-    st.info("Le choix du projet est fixé à β = 3, sur la validation : ResNet-18 augmenté, F3(S,F) de 0,875.")
+        st.markdown("**Le rang dépend aussi de la précision.** XGBoost pondéré rappelle plus de S et de F que le "
+                    "ResNet-18 d’origine. Sa précision sur S est de **54,2 %**, contre **89,4 %** pour le ResNet-18 d’origine.")
+    st.info("Sur cette sélection, le ResNet-18 augmenté garde la tête entre β = 1 et β = 3. "
+            "Le choix est fixé en validation à β = 3, avec un F3(S,F) de 0,875.")
     sources(6)
 
 
 def conclusion():
     heading("06 · Bilan", "Un modèle retenu, des vérifications encore nécessaires",
-            "Le **ResNet-18 augmenté** conserve la première place au test commun, avec **0,851 au F3(S,F)**.")
+            "Le **ResNet-18 augmenté** arrive premier en validation (**0,875 au F3(S,F)**) et au test commun (**0,851**). "
+            "Par rapport au CNN 1D augmenté, il rappelle **12,9 points de F supplémentaires** au test, avec une charge d’alertes proche.")
     a, b, c = st.columns(3)
     a.metric("Rappel S", "85,6 %")
     b.metric("Rappel F", "86,4 %")

@@ -1,6 +1,6 @@
 # Soutenance Streamlit
 
-Parcours de 20 minutes fondé sur les notebooks 01 à 06, puis 10 minutes de questions. Les onze onglets suivent le [discours](speech.md).
+Parcours de 20 minutes fondé sur les notebooks 01 à 06, puis 10 minutes de questions. Les repères « À l’écran » du [discours](speech.md) indiquent quels encadrés, graphiques et tableaux montrer dans chacun des onze onglets. Les volets repliables donnent des précisions pour la répétition et les questions.
 
 ## Lancement local
 
