@@ -228,10 +228,9 @@ def effectifs_et_controles():
         ("Trois stratégies", "Origine : poids égaux. Pondération : les classes rares pèsent plus dans la perte. Augmentation : ajout de variantes minoritaires."),
     )
     st.caption("Limite de l’export MIT-BIH : les identifiants patients sont absents. La séparation des sujets reste indéterminée.")
-    with st.expander("Données et périmètre de l’étude"):
-        st.markdown("L’exploration porte aussi sur l’export **PTB**, aux étiquettes normal et anormal. "
-                    "Le benchmark présenté ici porte sur **MIT-BIH et ses cinq classes**. "
-                    "La longueur effective va jusqu’au dernier échantillon non nul.")
+    with st.expander("Longueur effective des battements"):
+        st.markdown("Chaque segment MIT-BIH contient 187 amplitudes. La longueur effective compte les échantillons "
+                    "jusqu’au dernier point non nul. Les zéros terminaux complètent les segments plus courts.")
 
 
 def augmentation():

@@ -178,7 +178,7 @@ local function normalise(document)
         if number then
           figures[number] = true
           item.src = repository_path(item.src)
-          local multi_panel = number == "6" or number == "20" or number == "21" or number:match("^A%.")
+          local multi_panel = number == "6" or number == "18" or number == "19" or number:match("^A%.")
           item.attributes.width = number == "C.2" and "78%" or (number == "C.3" and "54%" or "100%")
           item.attributes.height = multi_panel and "64%" or "54%"
           blocks:insert(pandoc.Figure({pandoc.Plain({item})}, caption(title, note), pandoc.Attr("fig:" .. number)))
