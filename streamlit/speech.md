@@ -31,11 +31,11 @@ Je partirai des données et du protocole d’évaluation. Je comparerai ensuite 
 
 ## Données · 01:15–03:20
 
-*À l’écran — Ouvrir **Données** sur « ECG et base MIT-BIH ». Pointer P, QRS et T sur le schéma, puis distinguer « Base MIT-BIH d’origine » et « Export utilisé dans le projet ». Passer à « Effectifs et contrôles », activer l’échelle logarithmique et choisir F. Terminer sur « Trois stratégies ».*
-
-Regardons le battement de plus près. Sur ce schéma, l’onde P correspond à l’activation des oreillettes, le complexe QRS à celle des ventricules, et l’onde T à leur repolarisation. Le pic R donne un repère de position du battement.
+*À l’écran — Ouvrir **Données** sur « ECG et base MIT-BIH ». Distinguer « Base MIT-BIH d’origine » et « Export utilisé dans le projet ». Descendre sur « Lire un battement ECG » et pointer P, QRS et T. Passer à « Effectifs et contrôles », activer l’échelle logarithmique et choisir F. Terminer sur « Trois stratégies ».*
 
 La base MIT-BIH d’origine rassemble 48 enregistrements d’environ une demi-heure chez 47 sujets, avec deux canaux numérisés à 360 hertz. Les annotations des battements ont été relues par des cardiologues. Pour mon étude, j’utilise un export de battements déjà segmentés, à 125 hertz. Chaque ligne contient 187 amplitudes normalisées et une classe parmi cinq.
+
+Regardons le battement de plus près. Sur ce schéma, l’onde P correspond à l’activation des oreillettes, le complexe QRS à celle des ventricules, et l’onde T à leur repolarisation. Le pic R donne un repère de position du battement.
 
 Je passe aux effectifs : environ 87 000 battements en apprentissage et 22 000 en test. Mes contrôles n’ont trouvé aucun signal exactement identique entre les deux fichiers. Les identifiants patients sont absents de l’export, donc la séparation des sujets reste indéterminée.
 

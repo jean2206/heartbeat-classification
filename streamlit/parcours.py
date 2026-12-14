@@ -160,14 +160,8 @@ def donnees_ecg():
     if view == "Effectifs et contrôles":
         effectifs_et_controles()
     else:
-        left, right = st.columns([1.2, 1], gap="large")
+        left, right = st.columns(2, gap="large")
         with left:
-            st.subheader("Lire un battement ECG")
-            st.markdown("Un ECG représente les variations du potentiel électrique mesurées à la surface du corps au cours du temps.")
-            st.image(str(ROOT / "visualizations/eda/composantes_ecg.png"), width="stretch")
-            st.caption("Schéma d’un battement type. Les lettres des ondes et celles des classes désignent des objets différents. "
-                       "[Repères ECG, Manuel MSD](https://www.msdmanuals.com/professional/multimedia/image/electrocardiography-ecg-waves)")
-        with right:
             st.subheader("Base MIT-BIH d’origine")
             st.markdown(
                 "- **47 sujets**, **48 enregistrements ambulatoires** d’environ 30 minutes.\n"
@@ -175,10 +169,16 @@ def donnees_ecg():
                 "- **Annotations de référence** des battements, relues par des cardiologues."
             )
             st.caption("[MIT-BIH Arrhythmia Database, PhysioNet](https://physionet.org/content/mitdb/1.0.0/)")
+        with right:
             st.subheader("Export utilisé dans le projet")
             st.markdown("Les CSV contiennent des **battements segmentés à 125 Hz**. Chaque ligne associe "
                         "**187 amplitudes normalisées**, avec éventuellement des zéros terminaux, à l’une des cinq classes **N, S, V, F, Q**.")
             st.caption("[Export ECG Heartbeat Categorization Dataset](https://www.kaggle.com/datasets/shayanfazeli/heartbeat)")
+        st.subheader("Lire un battement ECG")
+        st.markdown("Un ECG représente les variations du potentiel électrique mesurées à la surface du corps au cours du temps.")
+        st.image(str(ROOT / "visualizations/eda/composantes_ecg.png"), width=720)
+        st.caption("Schéma d’un battement type. Les lettres des ondes et celles des classes désignent des objets différents. "
+                   "[Repères ECG, Manuel MSD](https://www.msdmanuals.com/professional/multimedia/image/electrocardiography-ecg-waves)")
         reperes(
             ("Onde P", "Dépolarisation des oreillettes."),
             ("Complexe QRS", "Dépolarisation des ventricules. Le pic R est un repère de position du battement."),
