@@ -8,8 +8,9 @@ import streamlit as st
 from sklearn.metrics import confusion_matrix
 
 from donnees import (
-    CLASSES, MEAN_F3, REPO, ROOT, SCORE_COLUMNS, beats, benchmark, count, decimal, finalist_validation_predictions,
-    model_label, name, pct, ranked_table, test_finalists, validation_finalists, validation_predictions,
+    CLASSES, MEAN_F3, REPO, ROOT, SCORE_COLUMNS, beats, benchmark, conclusion_test_comparison,
+    count, decimal, finalist_validation_predictions, model_label, name, pct, ranked_table,
+    validation_finalists, validation_predictions,
 )
 from scripts.fbeta_analysis import fbeta_curves, mean_fbeta
 from scripts.preprocessing import CLASS_CODES, SAMPLING_RATE_HZ, effective_signal_lengths
@@ -589,40 +590,28 @@ def selection_finale():
 
 def conclusion():
     _, validation = validation_finalists()
-    ranking, _, labels, predictions = test_finalists()
-    selected_index = np.flatnonzero(ranking["Rang en validation"].eq(1)).item()
-    selected = ranking.iloc[selected_index]
-    cnn_1d_index = np.flatnonzero(ranking["Model"].eq("Residual CNN 1D") & ranking["Strategy"].eq("uniform")).item()
-    cnn_1d = ranking.iloc[cnn_1d_index]
-    missed_s = np.count_nonzero((labels == 1) & (predictions[selected_index] == 0))
-    missed_f = np.count_nonzero((labels == 3) & (predictions[selected_index] == 0))
-    missed_f_cnn_1d = np.count_nonzero((labels == 3) & (predictions[cnn_1d_index] == 0))
-    heading("Bilan du projet", "Mieux repérer les battements à relire",
-            f"Le **{model_label(selected)}**, retenu en validation à **β = 3**, offre le meilleur compromis "
-            "parmi les modèles évalués pour donner la priorité au rappel des classes S et F.")
-    validation_score, test_score, recall_s, recall_f, alerts = st.columns(5)
-    validation_score.metric("F3(S,F) en validation", decimal(validation.iloc[0][MEAN_F3]))
-    test_score.metric("F3(S,F) au test", decimal(selected[MEAN_F3]))
-    recall_s.metric("Rappel S au test", pct(selected["Recall S"]))
-    recall_f.metric("Rappel F au test", pct(selected["Recall F"]))
-    alerts.metric("Fausses alertes / 1 000 N", decimal(selected[FALSE_ALERTS], 1))
+    scores, labels, predictions = conclusion_test_comparison()
+    titles = (name(scores.iloc[0]["Model"]), model_label(scores.iloc[1]))
+    heading("Bilan du projet", "Conclusion",
+            f"Le **{titles[1]}** a été retenu avec un **F3(S,F) de {decimal(validation.iloc[0][MEAN_F3])} en validation**.")
+    st.subheader("Comparaison au test")
+    metrics = [MEAN_F3, "F1 macro", MEAN_F2, "Recall S", "Recall F", FALSE_ALERTS]
+    table = ranked_table(scores, metrics).drop(columns="Rang")
+    table.index = list(titles)
+    card_labels = ("F3(S,F)", "Rappel S", "Rappel F", "Fausses alertes / 1 000 N")
+    for title, row in table.iterrows():
+        st.markdown(f"**{title}**")
+        for column, label in zip(st.columns(4, gap="medium"), card_labels, strict=True):
+            column.metric(label, row[label])
+    st.dataframe(table.T.rename_axis("Métrique").reset_index(), hide_index=True, width="stretch")
+    st.caption("Les fausses alertes comptent les N prédits S ou F pour 1 000 N.")
 
-    left, right = st.columns([1.2, 1], gap="large")
-    with left:
-        st.subheader("Matrice de confusion au test")
-        st.caption(f"{count(len(labels))} battements. Pourcentages par classe réelle. La diagonale donne le rappel.")
-        confusion_chart(labels, predictions[selected_index], normalized=True, key="matrice-conclusion", height=285)
-    with right:
-        st.subheader("Ce que cela change pour la relecture")
-        st.markdown(
-            f"Face au CNN 1D augmenté, le ResNet-18 fait passer de **{missed_f_cnn_1d} à {missed_f}** les F classés N. "
-            "Dans un tri qui signale les battements prédits anormaux, ces battements passeraient sans alerte."
-        )
-        st.markdown(
-            f"Les fausses alertes S ou F restent proches (**{decimal(selected[FALSE_ALERTS], 1)}** contre "
-            f"**{decimal(cnn_1d[FALSE_ALERTS], 1)}** pour 1 000 N). Le modèle retenu classe encore "
-            f"**{missed_s} S et {missed_f} F** en N."
-        )
+    st.subheader("Matrices de confusion au test")
+    for column, title, predicted, key in zip(st.columns(2, gap="large"), titles, predictions,
+                                              ("référence", "modèle-retenu"), strict=True):
+        with column:
+            st.markdown(f"**{title}**")
+            confusion_chart(labels, predicted, normalized=True, key=f"matrice-conclusion-{key}", height=285)
     st.subheader("Limites et perspectives")
     reperes(
         ("Patients indépendants", "Les identifiants sont absents de l’export. Avec plus de temps, "

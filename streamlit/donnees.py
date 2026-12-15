@@ -104,6 +104,25 @@ def test_finalists():
     return ranking, test_signals, labels, predictions
 
 
+@st.cache_data(show_spinner=False)
+def conclusion_test_comparison():
+    from scripts.cnn_1d_test_comparison import load_test_predictions
+    from scripts.fbeta_analysis import fbeta_curves, mean_fbeta
+    from scripts.notebook_display import test_scores
+
+    ranking, _, labels, finalist_predictions = test_finalists()
+    selected_index = np.flatnonzero(ranking["Rang en validation"].eq(1)).item()
+    baseline, baseline_labels, baseline_predictions = load_test_predictions(
+        RESULTS / "comparison/logistic_baseline_test_predictions.npz"
+    )
+    np.testing.assert_array_equal(baseline_labels, labels)
+    baseline_scores, fractions = fbeta_curves(test_scores(baseline, labels, baseline_predictions))
+    baseline_scores[MEAN_F3] = mean_fbeta(9, fractions)
+    scores = pd.concat([baseline_scores, ranking.iloc[[selected_index]]], ignore_index=True)
+    predictions = np.stack([baseline_predictions[0], finalist_predictions[selected_index]])
+    return scores, labels, predictions
+
+
 def name(value):
     return NAMES.get(value, value)
 
