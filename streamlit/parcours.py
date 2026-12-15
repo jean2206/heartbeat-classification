@@ -488,27 +488,15 @@ def classical_rebalancing():
     )
 
 
-def classical_representation_effect(first, ranked, score, retuned):
+def classical_representation_effect(first, score):
     representations = ["Samples", "Samples + PCA", "MiniRocket"]
     st.subheader("Effet de la représentation")
-    if retuned:
-        candidates = ranked.set_index(["Model", "Strategy"])
-        comparison = first.pivot(index=["Model", "Strategy"], columns="Representation", values=score)
-        comparison = comparison.loc[candidates.index, representations].rename(columns=name).add_suffix(" · initial")
-        comparison["MiniRocket · après réglage ciblé"] = candidates[MEAN_F2]
-        st.caption("Le réglage ciblé porte uniquement sur MiniRocket. Les trois colonnes « initial » "
-                   "comparent les représentations au F2(S,F) avant ce réglage.")
-    else:
-        original = first.loc[first["Strategy"].eq("Original")]
-        comparison = original.pivot(index="Model", columns="Representation", values=score)
-        comparison = comparison[representations].rename(columns=name)
-        metric = "F1(all)" if score == "mean_f1" else "F2(S,F)"
-        st.caption(f"Comparaison au {metric} sur données d’origine, à classifieur fixé.")
-
+    original = first.loc[first["Strategy"].eq("Original")]
+    comparison = original.pivot(index="Model", columns="Representation", values=score)
+    comparison = comparison[representations].rename(index=name, columns=name).rename_axis("Classifieur")
+    metric = "F1(all)" if score == "mean_f1" else "F2(S,F)"
+    st.caption(f"Comparaison au {metric} sur données d’origine, à classifieur fixé.")
     table = comparison.reset_index()
-    for column in comparison.index.names:
-        table[column] = table[column].map(name)
-    table = table.rename(columns={"Model": "Classifieur", "Strategy": "Rééquilibrage"})
     st.dataframe(table.style.format(decimal, subset=comparison.columns.tolist()), hide_index=True, width="stretch")
 
 
@@ -537,6 +525,10 @@ def classical_benchmark():
     score = "mean_f1" if stage == initial_stage else MEAN_F2
     retuned = stage == targeted_stage
     if retuned:
+        st.markdown(
+            "Le réglage ciblé reprend **XGBoost sur données d’origine**, premier au F1(all), "
+            "**la forêt augmentée**, première au F2(S,F), et **XGBoost pondéré** pour son rappel plus élevé sur S et F."
+        )
         initial = first[[*CONFIGURATION_COLUMNS, MEAN_F2]].rename(columns={MEAN_F2: "F2 initial"})
         ranked = targeted.merge(initial, on=CONFIGURATION_COLUMNS, validate="one_to_one").sort_values(MEAN_F2, ascending=False)
         columns = [*CONFIGURATION_COLUMNS, MEAN_F2, "F2 initial", "Recall S", "Recall F", FALSE_ALERTS]
@@ -551,25 +543,8 @@ def classical_benchmark():
     names = [f"{rank}. " + " · ".join(map(name, key)) for rank, key in enumerate(keys, 1)]
     compare_confusion_charts(labels, [archive[key] for key in keys], names, family="classical", stage=stage)
 
-    classical_representation_effect(first, ranked, score, retuned)
-    st.subheader("Conclusion")
-    leader = ranked.iloc[0]
-    if retuned:
-        reperes(("Réglages identiques", "Les 15 évaluations retrouvent les mêmes hyperparamètres et scores externes. "
-                 "Ce constat vaut pour les grilles testées."))
-    elif stage == reclassified_stage:
-        reperes(
-            ("Meilleur F2(S,F)", f"{model_label(leader)} atteint {decimal(leader[MEAN_F2])}."),
-            ("Rappel et fausses alertes", "XGBoost pondéré reconnaît davantage de S et F que la forêt augmentée, "
-             "avec 30,8 contre 16,7 fausses alertes pour 1 000 N."),
-        )
-    else:
-        reperes(
-            ("Meilleur F1(all)", f"{model_label(leader)} atteint {decimal(leader['mean_f1'])}."),
-            ("Rappel des classes S et F", f"Le premier modèle reconnaît {pct(leader['Recall S'])} des S et "
-             f"{pct(leader['Recall F'])} des F."),
-            ("Effet de la représentation", "MiniRocket mène dans les douze comparaisons à classifieur et rééquilibrage fixés."),
-        )
+    if not retuned:
+        classical_representation_effect(first, score)
     sources(3)
 
 

@@ -3,7 +3,7 @@
 import streamlit as st
 
 from donnees import RESULTS, ROOT, benchmark, count, model_label, name, ranked_table, validation_predictions
-from parcours import compare_confusion_charts, heading, sources
+from parcours import compare_confusion_charts, heading, reperes, sources
 from scripts.selection import CONFIGURATION_COLUMNS, FALSE_ALERTS, MEAN_F2
 
 
@@ -14,29 +14,27 @@ CNN_MODELS = {
 ARCHITECTURES = {
     "Compact CNN 1D": (
         "cnn_1d_compact.png",
-        "Trois blocs convolutifs transforment le tracé en **16, 32 puis 64 canaux** avec des filtres de 7, 5 puis 3 points.",
-        "Les convolutions préservent la longueur par padding. Le max pooling retient le maximum de chaque paire aux "
-        "deux premiers blocs et ramène **187 positions à 93 puis 46**. La moyenne temporelle fournit 64 variables.",
+        "Référence simple sur le signal ECG, construite avec les briques vues en formation.",
+        "Trois blocs de **16, 32 et 64 canaux**. Le max pooling ramène **187 positions à 93 puis 46**. "
+        "La moyenne temporelle donne 64 variables.",
     ),
     "Residual CNN 1D": (
         "cnn_1d_residuel.png",
-        "Une convolution projette le signal sur **32 canaux**, puis **cinq blocs résiduels** appliquent chacun deux convolutions de 5 points.",
-        "Le raccourci transmet l’entrée du bloc jusqu’à l’addition avec les réponses convolutives. Le max pooling "
-        "intervient après l’addition. Il reste 5 positions par canal, moyennées en 32 variables.",
+        "Évaluer l’apport de blocs résiduels sur le même signal ECG.",
+        "**Cinq blocs résiduels à 32 canaux**. Le raccourci s’ajoute à la sortie convolutive avant le max pooling. "
+        "La moyenne finale donne 32 variables.",
     ),
     "CNN 2D compact": (
         "cnn_2d.png",
-        "Trois blocs apprennent des motifs de **3 × 5** puis de **3 × 3** positions dans le plan temps–fréquence. "
-        "Le nombre de canaux passe de 8 à 16 puis 32.",
-        "Le max pooling 2 × 2 des deux premiers blocs ramène la grille de **16 × 187 à 8 × 93 puis 4 × 46**. "
-        "La moyenne adaptative conserve deux bandes fréquentielles par canal, soit 64 variables.",
+        "Transposer le CNN compact au scalogramme pour disposer d’une référence 2D.",
+        "Trois blocs de **8, 16 et 32 canaux**. Le max pooling réduit la grille de **16 × 187 à 4 × 46**. "
+        "La moyenne adaptative conserve deux bandes par canal.",
     ),
     "ResNet-18 ECG": (
         "cnn_2d_resnet18.png",
-        "L’entrée à un canal est suivie de **quatre étages de deux blocs résiduels**, avec 64, 128, 256 puis 512 canaux.",
-        "La première convolution réduit seulement l’axe du temps. Entre les étages, une projection 1 × 1 du raccourci "
-        "adapte ses dimensions à celles de la branche principale avant l’addition. La moyenne adaptative conserve "
-        "deux positions fréquentielles par canal, soit 1 024 variables.",
+        "Évaluer un réseau résiduel plus profond, issu de la vision, sur les mêmes scalogrammes.",
+        "**Quatre étages résiduels**, de 64 à 512 canaux. Une projection **1 × 1** adapte le raccourci "
+        "quand les dimensions changent. La moyenne finale donne 1 024 variables.",
     ),
 }
 F1, RECLASSIFIED, F2, TEST = "F1(all)", "Reclassement F2(S,F)", "Réglage ciblé F2(S,F)", "Test"
@@ -83,47 +81,60 @@ CONCLUSIONS = {
 
 def cnn_benchmark(family):
     one_dimensional = family == "cnn_1d"
+    views = ["Architectures", "Résultats"]
     if one_dimensional:
-        heading("04 · Deep learning 1D", "Apprendre les filtres directement sur l’ECG",
+        heading("04 · Deep learning 1D", "Réseaux de neurones convolutifs 1D",
                 "Les deux réseaux reçoivent les **187 amplitudes** du battement. On les compare sur les mêmes plis "
                 "avec les données d’origine, la pondération et l’augmentation.")
     else:
-        heading("05 · Deep learning 2D", "Apprendre sur une carte temps–fréquence",
-                "Les deux réseaux reçoivent un scalogramme à **16 fréquences × 187 instants** dans un seul canal. "
-                "On les compare avec les mêmes trois stratégies de rééquilibrage.")
+        heading("05 · Deep learning 2D", "Réseaux de neurones convolutifs 2D",
+                "Les deux réseaux sont comparés sur les mêmes plis avec les mêmes stratégies de rééquilibrage.")
+        views.insert(0, "Scalogramme")
     view = st.segmented_control(
-        "Vue du benchmark CNN", ["Architectures", "Résultats"],
-        default="Architectures", label_visibility="collapsed", key=f"vue-{family}",
-    )
-    if view == "Résultats":
+        "Vue du benchmark CNN", views, default=views[0], label_visibility="collapsed", key=f"vue-{family}",
+    ) or views[0]
+    if view == "Scalogramme":
+        show_scalogram()
+    elif view == "Résultats":
         show_results(family)
     else:
         show_architecture(family)
     sources(4 if one_dimensional else 5)
 
 
+def show_scalogram():
+    reperes(
+        ("Une dimension supplémentaire", "L’axe des pseudo-fréquences fait ressortir les variations lentes et rapides "
+         "du signal et montre à quel moment elles apparaissent."),
+        ("Transformée en ondelettes", "L’ondelette chapeau mexicain balaie le tracé à plusieurs échelles. "
+         "La carte représente la puissance des réponses, compressée par logarithme."),
+        ("Entrée du CNN 2D", "Un canal de 16 pseudo-fréquences entre 3 et 15 Hz et 187 instants. "
+         "Le réseau peut combiner des motifs dans le temps et entre fréquences."),
+    )
+    st.image(str(ROOT / "reports/figures/scalogrammes_mit_bih.png"), width="stretch")
+
+
 def show_architecture(family):
-    if family == "cnn_2d":
-        with st.expander("Du battement au scalogramme"):
-            st.markdown(
-                "L’ondelette chapeau mexicain parcourt le battement à différentes échelles. "
-                "La carte représente la puissance des réponses, compressée par logarithme, de 3 à 15 Hz. "
-                "Chaque colonne correspond à un instant du tracé."
-            )
-            st.image(str(ROOT / "reports/figures/scalogrammes_mit_bih.png"), width="stretch")
     models = CNN_MODELS[family]
     model = st.radio("Architecture", models, format_func=name, horizontal=True, key=f"architecture-{family}")
-    diagram, lead, detail = ARCHITECTURES[model]
-    st.markdown(lead)
+    diagram, reason, layers = ARCHITECTURES[model]
+
+    choice, structure, classifier = st.columns([1, 1.65, 1], gap="medium")
+    with choice.container(border=True):
+        st.markdown("**Choix de l’architecture**")
+        st.markdown(reason)
+        if model == "Residual CNN 1D":
+            st.caption("[Kachuee et al. (2018), figure 2](https://arxiv.org/abs/1805.00794)")
+        elif model == "ResNet-18 ECG":
+            st.caption("[He et al. (2016)](https://arxiv.org/abs/1512.03385)")
+    with structure.container(border=True):
+        st.markdown("**Structure du réseau**")
+        st.markdown(layers)
+    with classifier.container(border=True):
+        st.markdown("**Classification**")
+        st.markdown("Dropout de 20 % à l’entraînement, puis une couche linéaire à **5 sorties**. "
+                    "L’`argmax` choisit la classe.")
     st.image(str(ROOT / "reports/figures" / diagram), width="stretch")
-    st.markdown(detail)
-    st.caption("Le compact sert de référence expérimentale. Le dropout de 20 % intervient à l’apprentissage. "
-               "La couche finale produit cinq scores et l’argmax choisit la classe.")
-    if model == "Residual CNN 1D":
-        st.caption("Le réseau reprend le principe des cinq blocs de [Kachuee et al. (2018), figure 2](https://arxiv.org/abs/1805.00794).")
-    elif model == "ResNet-18 ECG":
-        st.caption("ResNet-18 est adapté au scalogramme ECG et entraîné depuis une initialisation aléatoire. "
-                   "[He et al. (2016)](https://arxiv.org/abs/1512.03385)")
 
 
 @st.cache_data(show_spinner=False)

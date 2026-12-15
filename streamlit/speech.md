@@ -65,7 +65,7 @@ Pour cibler les deux classes minoritaires d’intérêt, que je note C1 et C2, j
 
 ## ML classique · 06:50–09:25
 
-*À l’écran — Ouvrir **ML classique** sur « Algorithmes » et pointer les raisons du choix. Dans « Représentation », montrer la ligne MiniRocket, puis passer à « Rééquilibrage ». Dans « Réglage initial F1(all) », suivre les cases S et F de la matrice du premier modèle. Passer au reclassement puis au réglage ciblé au F2(S,F), où « Effet de la représentation » distingue les scores initiaux et le réglage de MiniRocket. Terminer sur « Conclusion ».*
+*À l’écran — Ouvrir **ML classique** sur « Algorithmes » et pointer les raisons du choix. Dans « Représentation », montrer la ligne MiniRocket, puis passer à « Rééquilibrage ». Dans « Réglage initial F1(all) », suivre les cases S et F de la matrice du premier modèle, puis montrer « Effet de la représentation ». Passer au reclassement et au réglage ciblé au F2(S,F). Terminer sur les scores avant et après réglage.*
 
 J’ai croisé trois choix sur les mêmes plis. Du côté des algorithmes, la régression logistique me sert de référence linéaire. Le SVM à noyau gaussien approché permet des séparations plus souples. Avec la forêt aléatoire et XGBoost, je compare deux façons de combiner des arbres, en moyennant leurs prédictions ou en ajoutant des arbres successivement.
 
@@ -89,9 +89,9 @@ En validation externe, le résiduel d’origine mène au F1 macro à 0,923. Sur 
 
 ## CNN 2D · 11:20–13:15
 
-*À l’écran — Dans **CNN 2D**, ouvrir « Du battement au scalogramme », puis comparer les schémas du compact et du ResNet-18. Dans « Résultats », pointer le F2(S,F) après réglage ciblé puis les cases de la ligne F au test. Terminer sur « Conclusion du benchmark ».*
+*À l’écran — Ouvrir **CNN 2D** sur « Scalogramme » et pointer les deux axes de la carte. Passer à « Architectures » et comparer les schémas du compact et du ResNet-18. Dans « Résultats », pointer le F2(S,F) après réglage ciblé puis les cases de la ligne F au test. Terminer sur « Conclusion du benchmark ».*
 
-En 2D, je transforme chaque battement en une carte de 16 pseudo-fréquences par 187 instants. Une colonne correspond à un instant du tracé. Les filtres regardent maintenant un voisinage en temps et en fréquence. Le compact sert de référence. Sur son schéma, le max pooling réduit les deux dimensions de la carte.
+En 2D, je transforme chaque battement en une carte de 16 pseudo-fréquences par 187 instants. L’axe des fréquences fait ressortir les variations lentes et rapides et montre quand elles apparaissent. Les filtres peuvent alors combiner des motifs en temps et en fréquence. Le compact sert de référence. Sur son schéma, le max pooling réduit les deux dimensions de la carte.
 
 J’ai adapté ResNet-18 à l’entrée à un canal. Dans ses quatre étages, le raccourci joue le même rôle qu’en 1D. Quand les dimensions changent, la projection indiquée sur le schéma les adapte pour que l’addition reste possible.
 
