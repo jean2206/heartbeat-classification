@@ -40,8 +40,6 @@ ARCHITECTURES = {
 F1, RECLASSIFIED, F2 = BENCHMARK_STAGES
 READING = {
     "cnn_1d": {
-        F1: "Sur données d’origine, le résiduel améliore le F1(all) de **0,832 à 0,923**. "
-            "La diagonale des matrices montre le gain de rappel pour S (51,5 % → 83,5 %) et F (56,3 % → 76,3 %).",
         RECLASSIFIED: "Le résiduel augmenté mène au F2(S,F) (**0,829**). Le résiduel pondéré est **3ᵉ (0,680)**. "
                       "Il retrouve davantage de S et F, avec une précision plus faible et **56,0** fausses alertes "
                       "pour 1 000 N contre **12,0** avec augmentation.",
@@ -49,24 +47,12 @@ READING = {
             "le F2(S,F) baisse de **0,813 à 0,774**.",
     },
     "cnn_2d": {
-        F1: "Sur données d’origine, le ResNet-18 améliore le F1(all) de **0,773 à 0,909**. "
-            "La diagonale des matrices montre le gain de rappel pour S (51,3 % → 80,6 %) et F (30,7 % → 69,3 %).",
         RECLASSIFIED: "Le ResNet-18 augmenté mène au F2(S,F) (**0,781**). Le ResNet-18 pondéré est **3ᵉ (0,635)**. "
                       "Il retrouve davantage de S et F, avec une précision plus faible et **77,5** fausses alertes "
                       "pour 1 000 N contre **25,3** avec augmentation.",
         F2: "Le réglage ciblé améliore le ResNet-18 augmenté (**0,781 → 0,865**) et celui sur données d’origine "
             "(**0,773 → 0,816**). Les fausses alertes diminuent pour le modèle augmenté, de 25,3 à 7,3 pour 1 000 N.",
     },
-}
-CONCLUSIONS = {
-    "cnn_1d": (
-        "Le **résiduel d’origine** arrive en tête au F1(all). Avec augmentation, le **résiduel** mène au F2(S,F), "
-        "et le réglage ciblé porte son score de validation à **0,841**."
-    ),
-    "cnn_2d": (
-        "Le **ResNet-18 d’origine** mène au F1(all). Le réglage ciblé améliore le F2(S,F) des deux stratégies "
-        "et place le **ResNet-18 augmenté** en tête à **0,865** en validation."
-    ),
 }
 
 
@@ -149,7 +135,6 @@ def show_results(family):
     else:
         scores = initial.sort_values("mean_f1", ascending=False)
         columns = ["mean_f1", MEAN_F2]
-        st.caption("Top 5 au F1 macro moyen des cinq plis externes. Les matrices couvrent les six configurations.")
     scores = scores.reset_index(drop=True)
     shown = scores.head(5) if stage == F1 else scores
     table = ranked_table(shown, ["Model", "Strategy", *columns, *details])
@@ -157,10 +142,8 @@ def show_results(family):
     defaults = ([scores.index[scores["Model"].eq(model) & scores["Strategy"].eq("Original")].item()
                  for model in CNN_MODELS[family]] if stage == F1 else [0, 1])
     st.dataframe(table, hide_index=True, width="stretch")
-    st.caption("Les fausses alertes comptent les N prédits S ou F pour 1 000 N.")
-    st.markdown(READING[family][stage])
+    if stage != F1:
+        st.markdown(READING[family][stage])
 
     names = [model_label(row) for _, row in scores.iterrows()]
     compare_confusion_charts(labels, predictions, names, family=family, stage=stage, defaults=defaults)
-    st.subheader("Conclusion du benchmark")
-    st.markdown(CONCLUSIONS[family])
