@@ -610,6 +610,15 @@ def conclusion():
         with column:
             st.markdown(f"**{title}**")
             confusion_chart(labels, predicted, normalized=True, key=f"matrice-conclusion-{key}", height=285)
+    st.subheader("Apports du projet")
+    reperes(
+        ("Rééquilibrage des classes", "Avec augmentation, le ResNet-18 réglé au F2(S,F) reconnaît davantage de S "
+         "et de F en validation et passe de 0,816 à 0,865 sur ce score."),
+        ("Représentation des signaux", "MiniRocket améliore le F1 macro dans les douze comparaisons à classifieur "
+         "et stratégie fixés. Les scalogrammes permettent au CNN 2D d’exploiter des motifs temps-fréquence."),
+        ("Choix d’une métrique adaptée", "Le F3(S,F) a guidé le choix du modèle en privilégiant le rappel de S et F "
+         "tout en tenant compte de leur précision."),
+    )
     st.subheader("Limites et perspectives")
     reperes(
         ("Patients indépendants", "Les identifiants sont absents de l’export. Avec plus de temps, "
@@ -617,4 +626,4 @@ def conclusion():
         ("Réentraîner les modèles au F3", "Choisir les hyperparamètres ou le nombre d’époques au F3(S,F) en validation "
          "interne, puis comparer les modèles réentraînés à ceux réglés au F2(S,F)."),
     )
-    sources(1, 2, 6, 7)
+    sources(1, 2, 3, 5, 6)

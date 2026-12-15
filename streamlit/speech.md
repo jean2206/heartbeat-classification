@@ -131,11 +131,13 @@ Regardez cette fusion classée V. Les deux cartes se recouvrent au début du tra
 
 ## Conclusion · 18:00–19:10
 
-*À l’écran — Ouvrir **Conclusion**. Comparer les F3(S,F) et les taux de fausses alertes dans les encadrés. Dans les deux matrices, suivre la colonne N sur les lignes S et F, puis passer à « Limites et perspectives ».*
+*À l’écran — Ouvrir **Conclusion**. Comparer les scores et les fausses alertes. Suivre la colonne N sur les lignes S et F, puis parcourir « Apports du projet » et « Limites et perspectives ».*
 
-Sur le même test, je mets en regard la régression logistique sur le signal d’origine et le ResNet-18 augmenté. Le F3 moyen sur S et F passe de 0,414 à 0,851. Regardez la colonne N. Les battements S classés N passent de 299 à 66, et les fusions de 93 à 5. Les fausses alertes S ou F passent de 2,6 à 6,7 pour mille battements N. C’est le compromis que je retiens pour l’aide à la relecture.
+Sur le même test, le F3 passe de 0,414 avec la régression logistique à 0,851 avec le ResNet-18 augmenté. Regardez la colonne N. Les S classés N passent de 299 à 66, et les fusions de 93 à 5. Les fausses alertes S ou F passent de 2,6 à 6,7 pour mille battements N.
 
-Avec plus de temps, je vérifierais d’abord ce résultat sur des patients indépendants. Je réglerais ensuite les modèles directement au F3 en validation interne pour voir si ce choix améliore le compromis entre omissions et fausses alertes.
+Je retiens l’intérêt d’augmenter les classes rares, de représenter les motifs du signal à plusieurs échelles et de choisir une métrique centrée sur S et F.
+
+Avec plus de temps, je vérifierais ces résultats sur des patients indépendants. Je réglerais aussi les modèles au F3 en validation interne pour voir si cela améliore le compromis entre omissions et fausses alertes.
 
 ## Démo · 19:10–20:00
 
