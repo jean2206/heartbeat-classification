@@ -79,23 +79,23 @@ J’ai repris trois candidats, dont XGBoost pondéré pour son rappel plus élev
 
 ## CNN 1D · 09:25–11:20
 
-*À l’écran — Dans **CNN 1D**, montrer les dimensions dans le schéma du compact, puis passer au résiduel et suivre le raccourci. Dans « Résultats », comparer la diagonale des deux matrices au F1(all). Passer au réglage ciblé au F2(S,F), puis au test. Terminer sur « Conclusion du benchmark ».*
+*À l’écran — Dans **CNN 1D**, montrer les dimensions dans le schéma du compact, puis passer au résiduel et suivre le raccourci. Dans « Résultats », comparer les matrices au réglage initial, puis passer au reclassement et au réglage ciblé au F2(S,F).*
 
 Ici, le réseau apprend ses filtres directement sur les 187 amplitudes. Dans le compact, trois blocs extraient les motifs. Le max pooling retient le maximum de chaque paire sur l’axe du temps. Le schéma montre comment on passe de 187 positions à 93, puis à 46, avant de calculer une moyenne par canal.
 
 Avec le résiduel, inspiré de Kachuee et de ses collègues, on ajoute un raccourci à chaque bloc. Sur le schéma, suivez cette branche jusqu’à l’addition. Elle transmet les réponses déjà extraites, auxquelles le bloc ajoute l’ajustement qu’il apprend. Le max pooling intervient après cette addition.
 
-En validation externe, le résiduel d’origine mène au F1 macro à 0,923. Sur la diagonale, son rappel de S passe de 51,5 à 83,5 % par rapport au compact. Le reclassement au F2 place le résiduel augmenté en tête. Après réglage ciblé, il passe de 0,829 à 0,841, tandis que le résiduel d’origine recule. Au test, la référence augmentée reconnaît 84,5 % des S, contre 66,9 % sur données d’origine. Ce gain s’accompagne d’une hausse des fausses alertes sur les battements N.
+En validation externe, le résiduel d’origine mène au F1 macro à 0,923. Sur la diagonale, son rappel de S passe de 51,5 à 83,5 % par rapport au compact. Le reclassement au F2 place le résiduel augmenté en tête. Après réglage ciblé, son score passe de 0,829 à 0,841. Dans le même tableau, le résiduel d’origine passe de 0,813 à 0,774. Le changement de réglage a donc des effets différents selon la stratégie de rééquilibrage.
 
 ## CNN 2D · 11:20–13:15
 
-*À l’écran — Ouvrir **CNN 2D** sur « Scalogramme » et pointer les deux axes de la carte. Passer à « Architectures » et comparer les schémas du compact et du ResNet-18. Dans « Résultats », pointer le F2(S,F) après réglage ciblé puis les cases de la ligne F au test. Terminer sur « Conclusion du benchmark ».*
+*À l’écran — Ouvrir **CNN 2D** sur « Scalogramme » et pointer les deux axes de la carte. Passer à « Architectures » et comparer les schémas du compact et du ResNet-18. Dans « Résultats », parcourir les trois étapes et pointer le F2(S,F) ainsi que la charge de fausses alertes après réglage ciblé.*
 
 En 2D, je transforme chaque battement en une carte de 16 pseudo-fréquences par 187 instants. L’axe des fréquences fait ressortir les variations lentes et rapides et montre quand elles apparaissent. Les filtres peuvent alors combiner des motifs en temps et en fréquence. Le compact sert de référence. Sur son schéma, le max pooling réduit les deux dimensions de la carte.
 
 J’ai adapté ResNet-18 à l’entrée à un canal. Dans ses quatre étages, le raccourci joue le même rôle qu’en 1D. Quand les dimensions changent, la projection indiquée sur le schéma les adapte pour que l’addition reste possible.
 
-Le ResNet-18 d’origine mène au F1 macro à 0,909. Le réglage ciblé améliore les deux variantes, et l’augmentation passe de 0,781 à 0,865 au F2 en validation. Au test, comparons la ligne des vrais F dans les matrices. La référence augmentée en reconnaît 86,4 %, contre 75,9 % pour la référence d’origine. Le tableau montre aussi la hausse des fausses alertes. C’est le compromis que je vais maintenant comparer entre les familles.
+Le ResNet-18 d’origine mène au F1 macro à 0,909. Le reclassement au F2 fait passer la version augmentée en tête. Après réglage ciblé, elle passe de 0,781 à 0,865 au F2 en validation. Ses fausses alertes sur les battements N diminuent aussi, d’environ 25 à 7 pour mille. Voyons maintenant comment ces résultats se comparent à ceux des autres familles en validation.
 
 ## Sélection · 13:15–15:40
 

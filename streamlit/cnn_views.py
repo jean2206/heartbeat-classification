@@ -2,8 +2,8 @@
 
 import streamlit as st
 
-from donnees import RESULTS, ROOT, benchmark, count, model_label, name, ranked_table, validation_predictions
-from parcours import compare_confusion_charts, heading, reperes, sources
+from donnees import ROOT, benchmark, model_label, name, ranked_table, validation_predictions
+from parcours import BENCHMARK_STAGES, compare_confusion_charts, heading, reperes, sources
 from scripts.selection import CONFIGURATION_COLUMNS, FALSE_ALERTS, MEAN_F2
 
 
@@ -37,8 +37,7 @@ ARCHITECTURES = {
         "quand les dimensions changent. La moyenne finale donne 1 024 variables.",
     ),
 }
-F1, RECLASSIFIED, F2, TEST = "F1(all)", "Reclassement F2(S,F)", "Réglage ciblé F2(S,F)", "Test"
-SELECTION = "Critère de sélection"
+F1, RECLASSIFIED, F2 = BENCHMARK_STAGES
 READING = {
     "cnn_1d": {
         F1: "Sur données d’origine, le résiduel améliore le F1(all) de **0,832 à 0,923**. "
@@ -47,8 +46,6 @@ READING = {
                       "avec 12,0 fausses alertes pour 1 000 N contre 3,6 sur données d’origine.",
         F2: "Le réglage ciblé fait passer le résiduel augmenté de **0,829 à 0,841**. Sur données d’origine, "
             "le F2(S,F) baisse de **0,813 à 0,774**.",
-        TEST: "Le rappel de S passe de **66,9 % à 84,5 %** entre la référence d’origine et la référence augmentée. "
-              "Les fausses alertes passent de 0,6 à 6,5 pour 1 000 N.",
     },
     "cnn_2d": {
         F1: "Sur données d’origine, le ResNet-18 améliore le F1(all) de **0,773 à 0,909**. "
@@ -57,24 +54,16 @@ READING = {
                       "avec 25,3 fausses alertes pour 1 000 N contre 2,7 sur données d’origine.",
         F2: "Le réglage ciblé améliore le ResNet-18 augmenté (**0,781 → 0,865**) et celui sur données d’origine "
             "(**0,773 → 0,816**). Les fausses alertes diminuent pour le modèle augmenté, de 25,3 à 7,3 pour 1 000 N.",
-        TEST: "Le rappel de F passe de **75,9 % à 86,4 %** entre la référence d’origine et la référence augmentée. "
-              "Les fausses alertes passent de 3,0 à 6,7 pour 1 000 N.",
     },
 }
 CONCLUSIONS = {
     "cnn_1d": (
-        "- **Le résiduel est retenu dans les deux cas.** Sur données d’origine, il arrive en tête du benchmark initial "
-        "au F1(all). Avec augmentation, il mène au F2(S,F), et le réglage ciblé porte son score de validation à **0,841**.\n"
-        "- **Au test, la référence augmentée améliore surtout le rappel de S.** Entre les deux références, "
-        "le F2(S,F) passe de **0,726 à 0,794**. Le rappel gagne 17,6 points sur S et 2,5 sur F, "
-        "avec davantage de fausses alertes sur les battements N."
+        "Le **résiduel d’origine** arrive en tête au F1(all). Avec augmentation, le **résiduel** mène au F2(S,F), "
+        "et le réglage ciblé porte son score de validation à **0,841**."
     ),
     "cnn_2d": (
-        "- **Les deux références sont des ResNet-18.** Le modèle d’origine mène au F1(all) du benchmark initial. "
-        "Le réglage ciblé améliore le F2(S,F) des deux stratégies et place le modèle augmenté en tête à **0,865** en validation.\n"
-        "- **Au test, la référence augmentée reconnaît davantage de S et de F.** Entre les deux références, "
-        "le F2(S,F) passe de **0,786 à 0,843**. Le rappel gagne 8,1 points sur S et 10,5 sur F, "
-        "avec davantage de fausses alertes sur les battements N."
+        "Le **ResNet-18 d’origine** mène au F1(all). Le réglage ciblé améliore le F2(S,F) des deux stratégies "
+        "et place le **ResNet-18 augmenté** en tête à **0,865** en validation."
     ),
 }
 
@@ -137,54 +126,33 @@ def show_architecture(family):
     st.image(str(ROOT / "reports/figures" / diagram), width="stretch")
 
 
-@st.cache_data(show_spinner=False)
-def cnn_test_scores(family):
-    from scripts.cnn_1d_test_comparison import load_test_predictions
-    from scripts.notebook_display import test_scores
-
-    filename = ("cnn_1d_vs_classical_test_predictions.npz" if family == "cnn_1d"
-                else "resnet18_vs_1d_classical_test_predictions.npz")
-    candidates, labels, predictions = load_test_predictions(RESULTS / "comparison" / filename)
-    relevant = candidates["Model"].isin(CNN_MODELS[family])
-    predictions = predictions[relevant]
-    scores = test_scores(candidates.loc[relevant], labels, predictions)
-    return scores, labels, predictions
-
-
 def show_results(family):
-    stage = st.segmented_control("Étape du benchmark", [F1, RECLASSIFIED, F2, TEST],
-                                 default=F1, key=f"résultats-{family}")
+    stage = st.segmented_control("Étape du benchmark", BENCHMARK_STAGES,
+                                 default=F1, key=f"résultats-{family}") or F1
     details = ["Recall S", "Precision S", "Recall F", "Precision F", FALSE_ALERTS]
-    if stage == TEST:
-        scores, labels, predictions = cnn_test_scores(family)
-        scores[SELECTION] = scores[SELECTION].map({"F1 macro": F1, "F2": "F2(S,F)"})
-        table = ranked_table(scores, [SELECTION, "Model", "Strategy", "F1 macro", MEAN_F2, *details]).drop(columns="Rang")
-        st.caption(f"Deux références choisies en validation et évaluées sur les {count(len(labels))} battements du test.")
-        defaults = [0, 1]
+    initial, targeted = benchmark(family)
+    labels, archive = validation_predictions(family, stage == F2)
+    if stage == F2:
+        before = initial[[*CONFIGURATION_COLUMNS, MEAN_F2]].rename(columns={MEAN_F2: "F2 initial"})
+        scores = targeted.merge(before, on=CONFIGURATION_COLUMNS, validate="one_to_one").sort_values(MEAN_F2, ascending=False)
+        columns = [MEAN_F2, "F2 initial", "mean_f1"]
+        st.caption("Deux réseaux réglés à nouveau. Le tableau compare le F2(S,F) externe avant et après réglage ciblé.")
+    elif stage == RECLASSIFIED:
+        scores = initial.loc[initial["Strategy"].isin(("Original", "uniform"))].sort_values(MEAN_F2, ascending=False)
+        columns = [MEAN_F2, "mean_f1"]
+        st.caption("Les quatre configurations sur données d’origine ou augmentées sont reclassées au F2(S,F) avec leurs prédictions initiales.")
     else:
-        initial, targeted = benchmark(family)
-        labels, archive = validation_predictions(family, stage == F2)
-        if stage == F2:
-            before = initial[[*CONFIGURATION_COLUMNS, MEAN_F2]].rename(columns={MEAN_F2: "F2 initial"})
-            scores = targeted.merge(before, on=CONFIGURATION_COLUMNS, validate="one_to_one").sort_values(MEAN_F2, ascending=False)
-            columns = [MEAN_F2, "F2 initial", "mean_f1"]
-            st.caption("Deux réseaux réglés à nouveau. Le tableau compare le F2(S,F) externe avant et après réglage ciblé.")
-        elif stage == RECLASSIFIED:
-            scores = initial.loc[initial["Strategy"].isin(("Original", "uniform"))].sort_values(MEAN_F2, ascending=False)
-            columns = [MEAN_F2, "mean_f1"]
-            st.caption("Les quatre configurations sur données d’origine ou augmentées sont reclassées au F2(S,F) avec leurs prédictions initiales.")
-        else:
-            scores = initial.sort_values("mean_f1", ascending=False)
-            columns = ["mean_f1", MEAN_F2]
-            st.caption("Top 5 au F1 macro moyen des cinq plis externes. Les matrices couvrent les six configurations.")
-        scores = scores.reset_index(drop=True)
-        table = ranked_table(scores.head(5), ["Model", "Strategy", *columns, *details])
-        predictions = [archive[key] for key in scores[CONFIGURATION_COLUMNS].itertuples(index=False, name=None)]
-        defaults = ([scores.index[scores["Model"].eq(model) & scores["Strategy"].eq("Original")].item()
-                     for model in CNN_MODELS[family]] if stage == F1 else [0, 1])
+        scores = initial.sort_values("mean_f1", ascending=False)
+        columns = ["mean_f1", MEAN_F2]
+        st.caption("Top 5 au F1 macro moyen des cinq plis externes. Les matrices couvrent les six configurations.")
+    scores = scores.reset_index(drop=True)
+    table = ranked_table(scores.head(5), ["Model", "Strategy", *columns, *details])
+    predictions = [archive[key] for key in scores[CONFIGURATION_COLUMNS].itertuples(index=False, name=None)]
+    defaults = ([scores.index[scores["Model"].eq(model) & scores["Strategy"].eq("Original")].item()
+                 for model in CNN_MODELS[family]] if stage == F1 else [0, 1])
     st.dataframe(table, hide_index=True, width="stretch")
     st.caption("Les fausses alertes comptent les N prédits S ou F pour 1 000 N.")
-    st.markdown(READING[family][stage or F1])
+    st.markdown(READING[family][stage])
 
     names = [model_label(row) for _, row in scores.iterrows()]
     compare_confusion_charts(labels, predictions, names, family=family, stage=stage, defaults=defaults)

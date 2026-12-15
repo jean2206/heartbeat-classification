@@ -24,6 +24,7 @@ CHART_BACKGROUND = "#17232e"
 CHART_GRID = "#344754"
 COLORS = (TEAL, "#9cb6ff", RUST, "#dcb1f3", "#f0ce7d")
 TIME_MS = 1000 * np.arange(187) / SAMPLING_RATE_HZ
+BENCHMARK_STAGES = ("Réglage initial F1(all)", "Reclassement F2(S,F)", "Réglage ciblé F2(S,F)")
 NOTEBOOKS = {
     1: "01_EDA", 2: "02_Preprocessing", 3: "03_Machine_Learning",
     4: "04_CNN_1D", 5: "05_CNN_2D", 6: "06_Final_Comparison", 7: "07_Interpretability",
@@ -519,8 +520,8 @@ def classical_benchmark():
         sources(3)
         return
     first, targeted = benchmark("classical")
-    initial_stage, reclassified_stage, targeted_stage = "Réglage initial F1(all)", "Reclassement F2(S,F)", "Réglage ciblé F2(S,F)"
-    stage = st.segmented_control("Étape du benchmark", [initial_stage, reclassified_stage, targeted_stage],
+    initial_stage, _, targeted_stage = BENCHMARK_STAGES
+    stage = st.segmented_control("Étape du benchmark", BENCHMARK_STAGES,
                                  default=initial_stage, selection_mode="single", key="etape-classical") or initial_stage
     score = "mean_f1" if stage == initial_stage else MEAN_F2
     retuned = stage == targeted_stage
