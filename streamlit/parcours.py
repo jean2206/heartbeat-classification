@@ -92,13 +92,6 @@ def confusion_chart(labels, predictions, *, normalized, key, height=315):
 
 def compare_confusion_charts(labels, predictions, names, *, family, stage, defaults=(0, 1)):
     st.subheader("Matrices de confusion")
-    normalized = True
-    if family == "test":
-        st.caption(
-            "Battements du test. Les lignes donnent les classes réelles et les colonnes les classes prédites. "
-            "En pourcentage, la diagonale donne le rappel."
-        )
-        normalized = st.toggle("Pourcentage par classe réelle", value=True, key=f"matrice-normalisée-{family}")
     if family == "classical":
         sides = ["Matrice 1 · Classifieur, représentation et stratégie de rééquilibrage",
                  "Matrice 2 · Classifieur, représentation et stratégie de rééquilibrage"]
@@ -110,7 +103,7 @@ def compare_confusion_charts(labels, predictions, names, *, family, stage, defau
         with column:
             index = st.selectbox(side, list(range(len(names))), index=default,
                                  format_func=names.__getitem__, key=f"matrice-{family}-{stage}-{side}")
-            confusion_chart(labels, predictions[index], normalized=normalized, key=f"comparaison-{family}-{stage}-{side}")
+            confusion_chart(labels, predictions[index], normalized=True, key=f"comparaison-{family}-{stage}-{side}")
 
 
 def signal_figure(signal, *, variant=None, show_padding=True):

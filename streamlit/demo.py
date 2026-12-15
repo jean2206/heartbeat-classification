@@ -9,7 +9,7 @@ from donnees import (
 )
 from parcours import chart, compare_confusion_charts, heading, reperes, signal_figure, sources
 from scripts.preprocessing import CLASS_CODES
-from scripts.selection import CONFIGURATION_COLUMNS, FALSE_ALERTS, MEAN_F2
+from scripts.selection import CONFIGURATION_COLUMNS, FALSE_ALERTS
 
 
 @st.cache_resource(show_spinner=False)
@@ -113,13 +113,16 @@ def comparaison_test():
             "Les cinq finalistes choisis sur la validation sont évalués sur les **21 892 mêmes battements**, puis classés au F3(S,F).")
     ranking, _, labels, predictions = test_finalists()
     names = [f"{rank}. {model_label(row)}" for rank, row in ranking.iterrows()]
-    st.dataframe(ranked_table(ranking, [*CONFIGURATION_COLUMNS, MEAN_F3, "F1 macro", MEAN_F2,
+    st.dataframe(ranked_table(ranking, [*CONFIGURATION_COLUMNS, MEAN_F3,
                                         "Recall S", "Recall F", FALSE_ALERTS, "Rang en validation"],
                                index_label="Rang au test"), hide_index=True, width="stretch")
     reperes(
-        ("ResNet-18 augmenté · 0,851", "Le CNN 1D augmenté atteint 0,792. Le rappel de F passe de 73,5 % à 86,4 % pour une charge comparable, de 6,5 à 6,7 alertes pour 1 000 N."),
-        ("ResNet-18 d’origine · du rang 3 au rang 5", "Son rappel de F passe de 77,8 % en validation à 51,2 % au test."),
-        ("Même rappel de F, davantage d’alertes", "XGBoost pondéré rappelle aussi 86,4 % des F. Il émet 34,3 fausses alertes pour 1 000 N, contre 6,7 pour le modèle retenu."),
+        ("Le modèle retenu reste premier", "Le ResNet-18 augmenté obtient un F3(S,F) de 0,851 au test, après 0,875 en "
+         "validation. Le CNN 1D résiduel augmenté arrive deuxième à 0,792."),
+        ("Moins de fusions classées normales", "Face au CNN 1D résiduel augmenté, le ResNet-18 augmenté reconnaît "
+         "86,4 % des F contre 73,5 %. Le nombre de F classés N passe de 23 à 5."),
+        ("Même rappel de F, davantage de fausses alertes", "XGBoost pondéré reconnaît aussi 86,4 % des F. "
+         "Il génère 34,3 fausses alertes pour 1 000 N, contre 6,7 pour le modèle retenu."),
     )
     compare_confusion_charts(labels, predictions, names, family="test", stage="Test")
     sources(6)

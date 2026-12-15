@@ -115,11 +115,11 @@ J’ai fixé les cinq candidats et le modèle retenu sur la validation. Le test 
 
 *À l’écran — Ouvrir **Test**. Lire les trois repères sous le tableau. Sur les matrices côte à côte du ResNet-18 augmenté et du CNN 1D résiduel augmenté, suivre la ligne F.*
 
-Les cinq mêmes finalistes sont évalués sur le test après réajustement sur l’apprentissage complet. Le ResNet-18 augmenté reste premier avec 0,851 au F3, devant le CNN 1D résiduel augmenté à 0,792. Le gain concerne surtout le rappel de F, de 73,5 à 86,4 %. Les deux modèles produisent autour de six à sept alertes pour mille battements N.
+Les cinq mêmes finalistes sont évalués sur le test après réajustement sur l’apprentissage complet. Le ResNet-18 augmenté reste premier avec 0,851 au F3, après 0,875 en validation. Le CNN 1D résiduel augmenté arrive deuxième à 0,792.
 
-Le ResNet-18 d’origine passe de la troisième à la cinquième place. Son rappel de F recule de 77,8 à 51,2 %. XGBoost pondéré atteint le même rappel de F que le ResNet augmenté, avec 34 fausses alertes pour mille N, contre près de sept.
+Face au CNN 1D, le rappel de F passe de 73,5 à 86,4 %. XGBoost pondéré atteint le même rappel de F que le ResNet-18 augmenté, avec 34 fausses alertes pour mille N, contre près de sept.
 
-Suivons maintenant la ligne F. Les cases hors diagonale distinguent les fusions classées N et celles classées V. Que voit le réseau dans ces battements ?
+Suivons maintenant la ligne F et la colonne N. Le CNN 1D classe 23 fusions comme normales, contre 5 pour le ResNet-18 augmenté. Que voit le réseau dans ces battements ?
 
 ## Interprétabilité · 16:55–18:00
 
