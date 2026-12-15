@@ -211,7 +211,12 @@ local function normalise(document)
         else
           previous = nil
         end
-        blocks:insert(latex("\\Needspace{" .. math.min(15, rows + (previous and 5 or 3)) .. "\\baselineskip}"))
+        local lines_needed = math.min(15, rows + (previous and 5 or 3))
+        if number == "12" or number == "15" or number == "17" then
+          -- Reserve space for the wrapped cells in the selection and interpretation tables.
+          lines_needed = 15
+        end
+        blocks:insert(latex("\\Needspace{" .. lines_needed .. "\\baselineskip}"))
         if previous then
           blocks:insert(previous)
         end
