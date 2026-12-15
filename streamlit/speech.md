@@ -15,8 +15,8 @@ Jean Bulté · DataScientest / Liora · Cohorte mars26
 | CNN 2D | 10:15 | 12:05 | 1 min 50 |
 | Sélection | 12:05 | 14:35 | 2 min 30 |
 | Test | 14:35 | 16:10 | 1 min 35 |
-| Interprétabilité | 16:10 | 17:55 | 1 min 45 |
-| Conclusion | 17:55 | 19:10 | 1 min 15 |
+| Interprétabilité | 16:10 | 17:35 | 1 min 25 |
+| Conclusion | 17:35 | 19:10 | 1 min 35 |
 | Démo | 19:10 | 20:00 | 0 min 50 |
 
 ## Introduction · 00:00–00:55
@@ -127,25 +127,27 @@ Sur la ligne F, comparez la diagonale puis la colonne N. Par rapport au CNN 1D a
 
 XGBoost pondéré a le même rappel de F. Sur mille battements N, il en classe environ 34 en S ou F, contre près de 7 pour le modèle retenu. La comparaison porte sur les battements réservés de cet export. Pour savoir ce que cela donne chez de nouveaux patients, il faudra pouvoir les isoler dans les partitions. Regardons maintenant les décisions elles-mêmes.
 
-## Interprétabilité · 16:10–17:55
+## Interprétabilité · 16:10–17:35
 
-*À l’écran — Dans **Grad-CAM 2D**, suivre les trois encadrés. Passer à **Décisions du modèle**, montrer **Ligne 20 223**, puis **Ligne 7 691** et **Ligne 20 219**. Pointer **Observation** et **Cause** à droite du dernier cas.*
+*À l’écran — Dans **Grad-CAM 2D**, pointer les trois encadrés. Dans **Décisions du modèle**, comparer la fusion reconnue (**Ligne 20 223**) à celle classée N (**Ligne 20 219**).*
 
-Je choisis le score à expliquer, ici celui de F avant le softmax. Grad-CAM utilise son gradient pour pondérer les dernières cartes du réseau. Je superpose au scalogramme la partie positive obtenue. On voit ainsi quelles zones soutiennent le score de F.
+Grad-CAM utilise le gradient du score de F pour pondérer les dernières cartes du réseau. La carte superposée au scalogramme indique les zones qui soutiennent ce score.
 
-La carte souligne une zone précoce sur la fusion bien classée et sur la fausse alerte. Des motifs communs aux deux battements pourraient soutenir le score de F. Sur la fusion classée N, la carte se concentre sur le remplissage. J’ai testé une transition vers zéro et un prolongement de la dernière amplitude utile. Le battement reste classé N dans les deux cas. La cause reste ouverte.
+Sur la fusion reconnue, la carte souligne le début du signal utile. Sur la fusion classée N, elle se concentre sur le remplissage. J’ai testé une transition vers zéro et le prolongement de la dernière amplitude. La prédiction reste N dans les deux cas. La cause de l’omission reste ouverte.
 
-*À l’écran — Passer à **Classement des régions**. Montrer la bande haute sur les cartes moyennes et pointer le tiers central pour F.*
+*À l’écran — Passer à **Classement des régions** et pointer le tiers central pour F.*
 
-Je moyenne ensuite les cartes de 128 battements bien classés par classe. La bande haute domine, au milieu pour N, S et F, et au début pour V et Q. Pour F, le tiers central de cette bande concentre environ un quart de l’intensité sur moins de 7 % des pixels.
+Sur les cartes moyennes des battements bien classés, la bande haute domine. Pour F, son tiers central concentre environ un quart de l’intensité sur moins de 7 % des pixels.
 
-## Conclusion · 17:55–19:10
+## Conclusion · 17:35–19:10
 
-*À l’écran — Dans **Conclusion**, pointer les scores de la régression logistique et du ResNet-18 augmenté, puis la colonne N sur les lignes S et F. Finir sur **Apports du projet** et **Limites et perspectives**.*
+*À l’écran — Dans **Conclusion**, pointer les scores de la régression logistique et du ResNet-18 augmenté. Laisser le temps de comparer la colonne N sur les lignes S et F.*
 
-Sur le même test, je compare le point de départ, une régression logistique sur le signal d’origine, au ResNet-18 augmenté. Le F3 passe de 0,414 à 0,851. Les S classés N passent de 299 à 66, et les F de 93 à 5. Sur mille battements N, ceux classés S ou F passent de 2,6 à 6,7. Le gain de détection s’accompagne donc de contrôles ciblés supplémentaires.
+Sur le même test, je compare le point de départ, une régression logistique sur le signal d’origine, au ResNet-18 augmenté. Le F3 passe de 0,414 à 0,851. Les S classés N passent de 299 à 66, et les F de 93 à 5. Pour la relecture, c’est le gain que je retiens. Moins de battements atypiques échappent au signalement. Sur mille battements N, ceux classés S ou F passent de 2,6 à 6,7. Le gain s’accompagne de vérifications supplémentaires dont on devra mesurer la charge en conditions réelles.
 
-Je retiens trois apports. Rééquilibrer les classes, mieux représenter les motifs du signal et choisir une métrique qui reflète la priorité de relecture ont chacun influencé la démarche. Avec plus de temps, je vérifierais le classement chez des patients indépendants, je réglerais directement les modèles au F3 et j’approfondirais l’interprétabilité pour tester des améliorations du prétraitement.
+*À l’écran — Suivre les trois encadrés **Apports du projet**, puis pointer **Limites et perspectives**.*
+
+Trois choix ont orienté le projet. L’augmentation a amélioré le rappel des classes rares avec le ResNet-18. MiniRocket et les scalogrammes ont montré l’intérêt de représenter les motifs à plusieurs échelles. Enfin, la métrique a changé le classement en donnant plus de poids aux omissions. Ma priorité serait de vérifier ce résultat chez des patients indépendants. Je testerais aussi le réglage direct au F3 et j’approfondirais l’interprétabilité pour guider les améliorations du prétraitement.
 
 ## Démo · 19:10–20:00
 
