@@ -594,9 +594,8 @@ def conclusion():
     titles = (name(scores.iloc[0]["Model"]), model_label(scores.iloc[1]))
     heading("Bilan du projet", "Conclusion",
             f"Le **{titles[1]}** a été retenu avec un **F3(S,F) de {decimal(validation.iloc[0][MEAN_F3])} en validation**.")
-    st.subheader("Comparaison au test")
     for title, (_, row) in zip(titles, scores.iterrows(), strict=True):
-        st.markdown(f"**{title}**")
+        st.markdown(f"**{title}** au test")
         f3, recall_s, recall_f, alerts = st.columns(4, gap="medium")
         f3.metric("F3(S,F)", decimal(row[MEAN_F3]))
         recall_s.metric("Rappel S", pct(row["Recall S"]))
