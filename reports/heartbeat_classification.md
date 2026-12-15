@@ -22,7 +22,7 @@ Je remercie enfin **Thomas Boehler**, chef de cohorte, et **Camille Roux De Reil
 
 1. [Introduction](#1-introduction)
 2. [Données et exploration](#2-données-et-exploration)
-3. [Prétraitement et évaluation](#3-prétraitement-et-évaluation)
+3. [Prétraitement et évaluation des modèles](#3-prétraitement-et-évaluation-des-modèles)
 4. [Machine learning](#4-machine-learning)
 5. [Deep learning](#5-deep-learning)
 6. [Comparaison des modèles et interprétabilité](#6-comparaison-des-modèles-et-interprétabilité)
@@ -34,13 +34,13 @@ Je remercie enfin **Thomas Boehler**, chef de cohorte, et **Camille Roux De Reil
 
 ## 1. Introduction
 
-L’électrocardiogramme (ECG) représente l’activité électrique du cœur au cours du temps. L’étude porte sur une tâche supervisée à l’échelle du battement. L’entrée du modèle est un segment déjà extrait d’un ECG et la sortie est l’une des cinq classes d’annotations de MIT-BIH. L’enjeu est de distinguer des formes parfois proches malgré la variabilité au sein d’une classe, le décalage temporel de certains motifs et le fort écart d’effectif entre classes. [Kachuee et al.][kachuee] · [Analyse exploratoire][nb01]
+L’électrocardiogramme (ECG) représente l’activité électrique du cœur au cours du temps. L’étude porte sur une tâche supervisée à l’échelle du battement. Le modèle reçoit un segment extrait d’un enregistrement ECG et lui attribue une classe parmi cinq groupes d’annotations. L’enjeu est de distinguer des formes parfois proches malgré la variabilité au sein d’une classe, le décalage temporel de certains motifs et le fort écart d’effectif entre classes. [Kachuee et al.][kachuee] · [Analyse exploratoire][nb01]
 
-La question centrale est de déterminer quelle représentation du signal permet de distinguer ces classes et quelles erreurs subsistent pour les battements les plus difficiles à reconnaître. Les classifieurs classiques exploitent les amplitudes, une projection par analyse en composantes principales ou des variables MiniRocket. Les CNN 1D apprennent directement leurs filtres sur les amplitudes. Les CNN 2D reçoivent une carte temps-fréquence calculée pour chaque battement. L’évaluation globale au F1 macro est complétée par une étude du compromis entre rappel et précision pour S et F, jusqu’à la sélection finale au F3 moyen sur S et F. [Benchmark classique][nb03] · [CNN 1D][nb04] · [CNN 2D][nb05] · [Comparaison finale][nb06]
+L’objectif est de déterminer quelles représentations du signal et quelles stratégies d’apprentissage aident à repérer les anomalies cardiaques les moins fréquentes, tout en maîtrisant les fausses alertes dans un usage d’aide à la relecture. Le rapport présente d’abord les données, puis l’augmentation et le protocole d’évaluation. Il compare ensuite les classifieurs classiques, les CNN 1D et les CNN 2D. La sélection en validation, le test commun et l’interprétabilité précèdent le bilan des difficultés, des apports et des perspectives. [Benchmark classique][nb03] · [CNN 1D][nb04] · [CNN 2D][nb05] · [Comparaison finale][nb06] · [Interprétabilité][nb07]
 
 ## 2. Données et exploration
 
-### 2.1 Sources, partitions et unité d’observation
+### 2.1 ECG et base MIT-BIH
 
 L’étude utilise les battements de MIT-BIH Arrhythmia segmentés et prétraités dans l’export *ECG Heartbeat Categorization Dataset* publié par Shayan Fazeli. Le tableau 1 distingue les sujets et enregistrements de la base d’origine des effectifs de battements dans les CSV. Plusieurs segments peuvent provenir d’un même sujet. [Export Kaggle][kaggle] · [MIT-BIH, PhysioNet][mitdb] · [Kachuee et al., section II][kachuee-data]
 
@@ -57,6 +57,14 @@ L’étude utilise les battements de MIT-BIH Arrhythmia segmentés et prétrait�
 
 Kachuee et al. travaillent avec la dérivation II rééchantillonnée à 125 Hz. Dans MIT-BIH, la première voie est le plus souvent une dérivation II modifiée (MLII). Au niveau de l’export, une ligne comporte 187 amplitudes normalisées, dont les éventuels zéros terminaux, puis une étiquette entière. À 125 Hz, deux positions successives sont espacées de 8 ms. [Données d’origine MIT-BIH][mitdb] · [Kachuee et al., section II][kachuee-data]
 
+Le schéma de la figure 1 situe l’onde P, associée à la dépolarisation des oreillettes, le complexe QRS, associé à celle des ventricules, et l’onde T, associée à leur repolarisation. L’intervalle entre deux pics R successifs constitue un repère utile pour comprendre la longueur des segments extraits. Les lettres des ondes du schéma et les lettres des classes du tableau 2 désignent des objets différents. [Repères ECG du notebook 01][nb01]
+
+![Ondes P, Q, R, S et T sur un schéma de battement ECG](../visualizations/eda/composantes_ecg.png)
+
+*Figure 1. Schéma d’un battement ECG illustrant les repères utilisés pour décrire le signal.*
+
+### 2.2 Effectifs et contrôles
+
 Le regroupement utilisé dans l’article de référence suit la nomenclature AAMI. La classe N comprend notamment des battements normaux, des blocs de branche et des battements d’échappement supraventriculaires. La classe Q regroupe des annotations hétérogènes, parmi lesquelles des battements stimulés et des battements inclassables. Le problème étudié est donc la reconnaissance de groupes d’annotations à partir d’un battement segmenté. [Kachuee et al., tableau I][kachuee-data]
 
 | Code | Classe | Groupe d’annotations | Entraînement | Test |
@@ -70,14 +78,6 @@ Le regroupement utilisé dans l’article de référence suit la nomenclature AA
 
 *Tableau 2. Effectifs de MIT-BIH par classe.* [Décompte dans le notebook 01][nb01]
 
-### 2.2 Repères sur le signal et contrôles d’intégrité
-
-Le schéma de la figure 1 situe l’onde P, associée à la dépolarisation des oreillettes, le complexe QRS, associé à celle des ventricules, et l’onde T, associée à leur repolarisation. L’intervalle entre deux pics R successifs constitue un repère utile pour comprendre la longueur des segments extraits. Les lettres des ondes du schéma et les lettres des classes du tableau 2 désignent des objets différents. [Repères ECG du notebook 01][nb01]
-
-![Ondes P, Q, R, S et T sur un schéma de battement ECG](../visualizations/eda/composantes_ecg.png)
-
-*Figure 1. Schéma d’un battement ECG illustrant les repères utilisés pour décrire le signal.*
-
 Les deux fichiers MIT-BIH ont 188 colonnes. Les contrôles n’ont relevé ni amplitude manquante ou infinie, ni amplitude hors de l’intervalle [0, 1], ni signal entièrement nul ou constant. Toutes les étiquettes sont présentes et appartiennent à l’ensemble attendu. MIT-BIH contient les cinq classes dans les deux partitions. [Contrôles du notebook 01][nb01]
 
 | Fichier | Lignes répétées | Signaux répétés |
@@ -89,7 +89,7 @@ Les deux fichiers MIT-BIH ont 188 colonnes. Les contrôles n’ont relevé ni am
 
 Aucun signal identique n’a été trouvé entre l’entraînement et le test MIT-BIH. Ce contrôle compare les 187 amplitudes exactement. La séparation des sujets entre les partitions demeure indéterminée, car des segments différents peuvent venir du même enregistrement ou du même sujet et les CSV ne conservent pas ces identifiants. [Contrôle de recouvrement][nb01] · [Comparaison de protocoles à l’échelle des battements et des sujets][interpatient]
 
-### 2.3 MIT-BIH · Distribution des classes et diversité des signaux
+### 2.3 Distribution des classes et diversité des signaux
 
 ![Distribution des classes MIT-BIH dans l’entraînement et le test](../visualizations/eda/01_distribution_classes.png)
 
@@ -111,7 +111,7 @@ Aucun signal identique n’a été trouvé entre l’entraînement et le test MI
 
 **Figure 6. Profils individuels et moyennes par classe.** Les moyennes et écarts-types sont calculés position par position, remplissage compris. Dans les exemples N, S et V, des pics étroits se décalent d’un battement à l’autre. La moyenne peut donc les atténuer. Les bandes d’écart-type se recouvrent, tandis que Q présente deux bosses moyennes autour de 330 et 800 ms. L’observation motive l’étude de motifs locaux à différentes positions. Un recalage supplémentaire demanderait de vérifier que le repère ECG choisi correspond à la même composante d’un tracé à l’autre. [Profils et discussion du recalage][nb01]
 
-### 2.4 MIT-BIH · Descripteurs, recouvrement et tracés atypiques
+### 2.4 Descripteurs, recouvrement et tracés atypiques
 
 Trois descripteurs sont calculés sur la portion utile estimée. L’amplitude moyenne décrit le niveau du signal. La variation absolue moyenne mesure l’ampleur des différences entre échantillons successifs. Le troisième descripteur soustrait la variation moyenne entre 120 et 240 ms à celle observée entre 0 et 120 ms. Chaque plage couvre 15 intervalles de 8 ms. Seuls les segments assez longs pour couvrir les deux plages contribuent au troisième descripteur. [Définition et calcul des descripteurs][nb01]
 
@@ -137,9 +137,11 @@ Trois descripteurs sont calculés sur la portion utile estimée. L’amplitude m
 
 **Figure 9. Lecture conjointe de l’amplitude et de la variation.** À amplitude comparable, les exemples de S se situent souvent au-dessus de ceux de V en variation, avec une zone de recouvrement. La corrélation de rang entre variation absolue moyenne et écart entre les deux plages est de 0,16. Ces analyses indiquent que les mesures décrivent des aspects différents du signal. Leur apport prédictif propre reste à mesurer. [Lecture conjointe des mesures][nb01]
 
-## 3. Prétraitement et évaluation
+## 3. Prétraitement et évaluation des modèles
 
-### 3.1 Construction des segments avant le projet
+### 3.1 Augmentation des données
+
+#### Construction des segments de l’export
 
 Kachuee et al. décrivent un rééchantillonnage à 125 Hz, suivi d’un découpage en fenêtres de 10 secondes. Les amplitudes sont ramenées à l’intervalle [0, 1] dans chaque fenêtre. Des maxima locaux sont recherchés sur le signal normalisé et le seuil 0,9 sert à sélectionner les pics R candidats. La médiane des intervalles successifs entre ces pics définit une période de référence pour la fenêtre. Chaque segment extrait dure 1,2 fois cette période, puis est étendu par des zéros jusqu’à la longueur fixée. Les vérifications du projet portent sur le format des CSV et les caractéristiques observables des segments. Reconstituer le découpage d’une ligne particulière demanderait de la relier à l’enregistrement d’origine. [Méthode d’extraction, Kachuee et al.][kachuee-prep] · [Vérifications de l’export][nb01]
 
@@ -155,13 +157,15 @@ Kachuee et al. décrivent un rééchantillonnage à 125 Hz, suivi d’un découp
 
 *Figure 12. Remplissage du segment jusqu’aux 187 amplitudes attendues. La frontière droite dépend de la durée du segment extrait.*
 
-### 3.2 Choix des stratégies de rééquilibrage
+#### Variabilité par classe et choix de stratégie
+
+Pour une même classe, l’amplitude maximale peut être atteinte à des instants différents et la durée utile varie d’un battement à l’autre. Les figures 4 à 6 illustrent cette variabilité. Elle motive l’étirement et la compression des battements minoritaires, avec des longueurs cibles tirées selon la distribution observée dans leur classe. [Variabilité des battements][nb01] · [Choix de la stratégie][nb02]
 
 Le plan expérimental compare trois conditions. Dans la condition d’origine, chaque battement a le même poids. La pondération conserve les mêmes battements et attribue à chaque observation un poids inversement proportionnel à l’effectif de sa classe dans l’apprentissage du pli. L’augmentation conserve les observations d’origine et produit des variantes jusqu’à l’effectif de la classe majoritaire. Le sous-échantillonnage jusqu’à l’effectif de F aurait ramené N de 72 471 à 641 battements sur l’entraînement complet, réduisant fortement la diversité observée. La répétition simple constitue une référence conceptuelle pour distinguer l’effet d’un accroissement des effectifs de celui de la transformation elle-même. [Comparaison des stratégies][nb02] · [Conditions expérimentales][nb03]
 
 Un décalage temporel risquait de tronquer les motifs aux extrémités d’un segment. Une interpolation entre deux voisins de même classe, comme dans SMOTE, risquait de mélanger des pics décalés ou une portion utile avec le remplissage de l’autre signal. L’augmentation retenue rééchantillonne la portion utile d’un donneur à la fois, ce qui conserve l’ordre temporel de ses motifs. L’interpolation modifie néanmoins leur durée et peut changer l’ampleur de certaines variations. [Chawla et al.][smote] · [Justification de l’augmentation retenue][nb02]
 
-### 3.3 Génération et contrôle des variantes
+#### Génération et contrôle des variantes
 
 Pour chaque classe minoritaire, la différence entre son effectif et celui de N détermine le nombre de variantes. Les longueurs cibles sont réparties proportionnellement à l’histogramme observé dans cette classe. L’arrondi à l’unité est compensé en attribuant les variantes restantes aux plus grandes parties décimales. Pour une longueur cible, les donneurs admissibles appartiennent à la même classe et ont une longueur différente. Ils sont parcourus dans un ordre aléatoire uniforme, sans remise à l’intérieur d’un passage. Un nouveau passage commence lorsque tous ont été utilisés et que le quota n’est pas atteint. La portion utile est étirée ou comprimée jusqu’à la longueur cible, puis complétée par des zéros. Si la classe ne présente qu’une longueur, la procédure prévoit la copie des donneurs. [Détail de l’algorithme][nb02] · [Implémentation][preprocessing-code]
 
@@ -189,13 +193,15 @@ L’augmentation porte l’effectif à 362 355 battements au total, avec 20 % pa
 
 **Figure 15. Effet de l’augmentation sur l’amplitude et la variation.** L’amplitude moyenne médiane évolue peu dans les quatre classes augmentées. Les médianes de variation diminuent dans chaque classe, de 0,0422 à 0,0338 pour S, de 0,0271 à 0,0250 pour V, de 0,0405 à 0,0381 pour F et de 0,0341 à 0,0313 pour Q. Cette observation motive l’évaluation de l’augmentation sur la tâche de classification, en complément des contrôles de génération. [Descripteurs des variantes][nb02]
 
-### 3.4 Validation croisée imbriquée
+### 3.2 Protocole d’évaluation
+
+#### Données et validation
 
 La validation est effectuée sur `mitbih_train.csv`. Les cinq plis externes et trois plis internes sont stratifiés par classe, avec une graine commune de 42. À chaque tour, un pli externe est réservé à l’évaluation et la partie d’apprentissage externe est redécoupée en trois plis internes. Pour visualiser le protocole sur 100 battements, 20 sont réservés au pli externe et les 80 autres sont redistribués dans les trois plis internes. Les modèles classiques comparent trois réglages sur ces plis et les CNN y choisissent le nombre d’époques. Le modèle est ensuite réajusté sur les 80 battements disponibles et évalué sur les 20 réservés. Au terme des cinq tours, chaque battement reçoit une prédiction hors pli. [Validation imbriquée, scikit-learn][nested] · [Protocole des notebooks 03 et 04][nb03] · [Entraînement des CNN][nb04]
 
 À chaque étape, les donneurs, les quotas, les poids et les paramètres des transformations apprises sont calculés sur la partition d’apprentissage correspondante. Pendant le réglage interne, ils sont donc recalculés à partir des deux plis internes d’apprentissage. Pendant le réajustement externe, ils le sont sur l’ensemble de la partie d’apprentissage externe. Les plis de validation et le jeu de test conservent les observations d’origine. Les hyperparamètres des configurations finales sont réglés à nouveau sur trois plis de l’entraînement complet, puis le modèle final est ajusté et évalué sur les battements de `mitbih_test.csv`. [Protocole de validation et sélection][nb03] · [Rééchantillonnage et fuites de données][leakage]
 
-### 3.5 Métriques et lecture des matrices
+#### Choix des métriques
 
 L’exactitude mesure la proportion totale de bonnes prédictions. Le rappel d’une classe est la fraction de ses battements réels correctement reconnus. La précision est la fraction de prédictions correctes parmi les battements attribués à cette classe. Le F1 d’une classe est la moyenne harmonique de son rappel et de sa précision. Le F1 macro est la moyenne des cinq F1. Chaque classe y reçoit le même poids, même si les effectifs associés sont très différents. [Référence majoritaire et indicateurs du benchmark][nb03]
 
@@ -214,7 +220,7 @@ $$
 
 On réserve $F_2(S)$ et $F_2(F)$ aux scores de chaque classe. On utilise de même $F_3(S)$ et $F_3(F)$ pour les scores par classe à $\beta=3$.
 
-Le benchmark initial règle les configurations au F1 macro sur les cinq classes. Le F2 moyen sur S et F sert ensuite au réglage des candidats ciblés. Le F3 moyen sur S et F départage ces candidats à partir de leurs prédictions de validation. [Définition et sensibilité au choix de $\beta$][nb03] · [Justification du choix final][nb06]
+Le benchmark commence par régler et classer les configurations au F1 macro sur les cinq classes. Les mêmes prédictions de validation sont ensuite reclassées au F2(S,F). Un second réglage au F2(S,F) est effectué pour une sélection de candidats. La règle de choix finale est justifiée en section 6.1. [Définition et sensibilité au choix de $\beta$][nb03] · [Progression de la sélection][nb06]
 
 Dans les tableaux et figures, **F1(all)** désigne le F1 macro, c’est-à-dire la moyenne des F1 des cinq classes N, S, V, F et Q. **F2(S,F)** et **F3(S,F)** désignent les moyennes des deux scores calculés séparément pour S et F.
 
@@ -226,21 +232,9 @@ L’exactitude de 93,4 % rapportée par Kachuee et al. porte sur 4 079 battement
 
 ## 4. Machine learning
 
-### 4.1 Plan expérimental et représentations
-
 Le benchmark croise quatre classifieurs, trois représentations du signal et trois conditions de rééquilibrage, soit 36 configurations. Les mêmes partitions et les mêmes grilles sont utilisées à classifieur fixé. Ce croisement permet d’examiner l’effet d’une représentation à classifieur et stratégie identiques, puis l’effet d’une stratégie à représentation et classifieur identiques. Une référence majoritaire complète les 36 configurations. [Plan détaillé du benchmark][nb03]
 
-| Représentation | Entrée du classifieur | Hypothèse examinée |
-| --- | --- | --- |
-| Signal ECG | 187 amplitudes ordonnées, remplissage compris | Les valeurs aux positions fixes conservent le détail du tracé. |
-| ACP | 30 composantes des amplitudes standardisées | Une représentation compacte peut conserver des informations utiles à la classification. |
-| MiniRocket | 336 proportions calculées à partir de réponses de filtres | Des motifs locaux à différentes échelles peuvent rester reconnaissables malgré des décalages. |
-
-*Tableau 6. Représentations comparées dans le benchmark classique.* [Implémentation des représentations][features-code] · [Description du plan d’étude][nb03]
-
-L’ACP conserve les directions de plus forte variance dans les données d’apprentissage. Les directions les plus variables ne sont pas nécessairement les plus discriminantes. MiniRocket applique des filtres courts prédéfinis à différentes dilatations temporelles. Une variable mesure, pour un filtre et une dilatation, la proportion des réponses qui dépassent un seuil ajusté sur la partition d’apprentissage. Une telle proportion peut rester proche si un motif se décale de quelques échantillons. La variante du projet utilise 336 variables pour limiter le coût des ajustements répétés. [Dempster et al.][minirocket] · [Choix de représentation][nb03]
-
-### 4.2 Classifieurs, grilles et référence majoritaire
+### 4.1 Algorithmes
 
 La régression logistique multiclasse fournit une référence linéaire. La forêt aléatoire agrège les probabilités de 60 arbres entraînés sur des tirages avec remise, avec une sélection aléatoire des variables examinées lors des séparations. Le SVM à noyau gaussien approché utilise des caractéristiques de Fourier aléatoires avant une séparation linéaire. XGBoost construit successivement des arbres qui améliorent la prédiction du modèle additif. Les classifieurs utilisent des pipelines qui regroupent la représentation, la standardisation lorsque nécessaire et l’estimateur. [Modèles du projet][models-code] · [Benchmark classique][nb03] · [Chen et Guestrin][xgboost]
 
@@ -251,11 +245,29 @@ La régression logistique multiclasse fournit une référence linéaire. La for�
 | SVM RBF approché | Régularisation C, dimension de l’approximation | (0,1 / 128) · (1,0 / 128) · (1,0 / 256) |
 | XGBoost | Profondeur maximale, taux d’apprentissage, nombre d’arbres | (3 / 0,15 / 60) · (5 / 0,15 / 60) · (5 / 0,10 / 100) |
 
-*Tableau 7. Grilles restreintes utilisées dans les plis internes.* [Valeurs et paramètres fixes][models-code]
+*Tableau 6. Grilles restreintes utilisées dans les plis internes.* [Valeurs et paramètres fixes][models-code]
 
 Les trois réglages sont examinés chacun sur trois plis internes, soit neuf ajustements par configuration et par pli externe avant le réajustement correspondant. La référence majoritaire, calculée sur les mêmes plis externes, atteint **82,77 % d’exactitude** et un **F1 macro de 0,1811**. Le second score traduit l’absence de bonnes prédictions dans les quatre classes minoritaires. [Modèles, protocole et référence majoritaire][nb03]
 
-### 4.3 Résultats en validation externe
+### 4.2 Représentation
+
+| Représentation | Entrée du classifieur | Hypothèse examinée |
+| --- | --- | --- |
+| Signal ECG | 187 amplitudes ordonnées, remplissage compris | Les valeurs aux positions fixes conservent le détail du tracé. |
+| ACP | 30 composantes des amplitudes standardisées | Une représentation compacte peut conserver des informations utiles à la classification. |
+| MiniRocket | 336 proportions calculées à partir de réponses de filtres | Des motifs locaux à différentes échelles peuvent rester reconnaissables malgré des décalages. |
+
+*Tableau 7. Représentations comparées dans le benchmark classique.* [Implémentation des représentations][features-code] · [Description du plan d’étude][nb03]
+
+L’ACP conserve les directions de plus forte variance dans les données d’apprentissage. Les directions les plus variables ne sont pas nécessairement les plus discriminantes. MiniRocket applique des filtres courts prédéfinis à différentes dilatations temporelles. Une variable mesure, pour un filtre et une dilatation, la proportion des réponses qui dépassent un seuil ajusté sur la partition d’apprentissage. Une telle proportion peut rester proche si un motif se décale de quelques échantillons. La variante du projet utilise 336 variables pour limiter le coût des ajustements répétés. [Dempster et al.][minirocket] · [Choix de représentation][nb03]
+
+### 4.3 Rééquilibrage
+
+Les trois stratégies décrites en section 3 sont évaluées pour chaque couple algorithme–représentation. Les données d’origine servent de référence. La pondération augmente la contribution des classes rares dans l’ajustement, et l’augmentation ajoute des variantes temporelles à l’apprentissage. Les partitions de validation conservent leurs effectifs d’origine. [Stratégies comparées][nb03]
+
+### 4.4 Résultats
+
+#### Réglage initial au F1(all)
 
 **XGBoost avec MiniRocket sur données d’origine** obtient le meilleur F1 macro moyen, **0,8904**, avec un écart-type de 0,0096 et 97,79 % d’exactitude moyenne. À représentation fixée, XGBoost arrive en tête sur les données d’origine pour chacune des trois représentations. Avec pondération ou augmentation, la forêt aléatoire arrive en tête pour chacune des représentations. Le classement du classifieur dépend donc de la condition d’apprentissage. [Résultats des 36 configurations][ml-cv]
 
@@ -273,19 +285,21 @@ Les données d’origine donnent le meilleur F1 macro dans neuf des douze couple
 
 L’augmentation porte le rappel F à 82,5 %, mais la précision de 54,8 % signifie qu’environ 45 % des prédictions F dans cette configuration sont attribuées à des battements d’une autre classe. La pondération obtient ici le meilleur F1 macro. Le résultat illustre que le modèle à retenir dépend à la fois de la proportion de battements manqués et de la charge induite par les prédictions erronées. Les 36 configurations et les trois planches de confusion sont détaillées en annexe A. [Scores par classe en validation][ml-cv-class]
 
-### 4.4 Sensibilité au poids du rappel et sélection des hyperparamètres
+#### Reclassement au F2(S,F)
 
 Le meilleur modèle au F1 macro, XGBoost avec MiniRocket sur données d’origine, reconnaît 66,2 % des S et 67,9 % des F en validation. Pour examiner le compromis induit par le F1 macro, le notebook 03 recalcule le $F_\beta$ moyen sur S et F à partir des mêmes prédictions. La configuration de tête change vers $\beta^2=1{,}72$, $3{,}66$ et $6{,}43$. Les quatre premières configurations de ces zones utilisent MiniRocket. La forêt aléatoire avec augmentation arrive en tête au F2 moyen sur S et F (0,759). À $\beta=3$, XGBoost avec pondération arrive en tête (0,796). Il reconnaît 85,9 % des S et 86,0 % des F et déclenche 30,8 fausses alertes S ou F pour 1 000 N, contre 16,7 pour la forêt augmentée. Le F2 moyen sur S et F fournit ainsi un premier critère de réglage ciblé, avec un poids des omissions intermédiaire entre l’équilibre du F1 et le choix final au F3 moyen sur S et F. Les matrices par zone rendent visible le déplacement des erreurs. [Analyse de sensibilité et matrices][nb03] · [Résultats au F2 moyen sur S et F des modèles classiques][ml-f2]
+
+#### Réglage ciblé au F2(S,F)
 
 Un second réglage au F2 moyen sur S et F a été réalisé sur trois configurations classiques présélectionnées. Sur les cinq plis externes, il retrouve les mêmes hyperparamètres et les mêmes scores que le réglage au F1 macro, soit 15 concordances sur 15. La grille de trois valeurs candidates par classifieur borne cette observation. Elle permet de réutiliser les prédictions obtenues dans le benchmark de l’étude. [Vérification du réglage au F2 moyen sur S et F][nb03] · [Résultats par pli][ml-f2-folds]
 
 Les 36 pipelines ont été réglés à nouveau sur trois plis du fichier d’entraînement complet, ajustés sur tout l’entraînement puis enregistrés. Pour la configuration évaluée au test, le réglage de XGBoost retient une profondeur de 5, un taux d’apprentissage de 0,10 et 100 arbres. **35 configurations sur 36** retiennent au moins une valeur sur une borne des grilles. Pour XGBoost, la forêt aléatoire et le SVM, un même réglage est retrouvé dans les 45 recherches internes de chaque classifieur. Comme les grilles sont peu étendues et font parfois varier plusieurs paramètres conjointement, ces résultats décrivent les meilleurs réglages parmi les combinaisons essayées. L’annexe A détaille le contrôle des bornes. [Rapport de sélection des pipelines][ml-selection]
 
-Au test, XGBoost avec MiniRocket entraîné sur données d’origine atteint **0,8759 de F1 macro** et **97,69 % d’exactitude**. Parmi les 556 battements S, 209 sont prédits N. Parmi les 162 F, 42 sont prédits N et 14 sont prédits V. Le rappel atteint 60,4 % pour S et 65,4 % pour F, avec des précisions de 93,9 % et 85,5 %. Le test confirme que ces deux classes restent les plus difficiles pour la référence classique. [Scores globaux et détaillés au test][test1] · [Rapport par classe][class-ml] · [Matrice classique au test](../results/classical/ml_test_confusion.png)
-
 ## 5. Deep learning
 
-### 5.1 CNN 1D compact et résiduel
+### 5.1 CNN 1D
+
+#### Architectures
 
 Le CNN 1D traite chaque battement comme un signal à un canal et 187 positions temporelles. Le réseau compact constitue une référence fondée sur les briques classiques étudiées en formation. Il utilise trois blocs de convolution, normalisation par lot et activation ReLU. Le remplissage des convolutions conserve la longueur du signal dans chaque bloc. Dans les deux premiers blocs, le *max pooling* retient le maximum dans chaque fenêtre de deux positions et ramène la longueur de 187 à 93, puis à 46 positions. [Architecture compacte][nb04]
 
@@ -312,7 +326,9 @@ Les schémas des architectures 1D et 2D indiquent les dimensions des tenseurs pa
 
 La moyenne globale résume chaque canal indépendamment de la position exacte d’une réponse. Dans le compact, elle moyenne les 46 positions de chacun des 64 canaux. Pendant l’apprentissage, le dropout met aléatoirement à zéro chaque variable avec une probabilité de 20 %. La couche linéaire calcule cinq scores bruts. L’*argmax* donne la classe au score le plus élevé, qui est aussi celle de probabilité maximale après *softmax*. L’apprentissage optimise l’entropie croisée avec Adam, des lots de 256 et un taux d’apprentissage de 0,001. La pondération modifie la contribution des classes à la perte d’apprentissage. [Réglages et environnement][nb04]
 
-### 5.2 Sélection des époques et résultats du CNN 1D
+#### Résultats
+
+##### Réglage initial au F1(all)
 
 Sur chaque pli interne, le F1 macro de validation est suivi jusqu’à 20 époques, avec un arrêt après quatre époques consécutives sans amélioration. La médiane des trois meilleures époques fixe le nombre d’époques de réentraînement de la configuration sur la partie d’apprentissage externe. Le protocole est identique pour les deux architectures et les trois stratégies. Il produit 30 évaluations externes, avec des battements et des variantes identiques à stratégie égale. [Protocole des CNN 1D][nb04]
 
@@ -339,17 +355,21 @@ Pour le résiduel, l’augmentation porte le rappel S à 87,6 % et le rappel F �
 
 Les six configurations réglées au F1 macro disposent d’un fichier ajusté sur l’ensemble des données d’apprentissage. Le notebook recharge le résiduel sur données d’origine, dont l’encodeur fournit 32 variables par battement. Le fichier évalué au test a été entraîné pendant 14 époques, médiane des trois valeurs 8, 16 et 14. La reproduction du réglage sur trois plis retient 13 époques pour cette configuration. Le CSV distingue la durée du fichier conservé et celle issue du réglage reproduit. [Rapport des six modèles][cnn1-selection] · [Configuration et résultats au test][cnn1-test]
 
+##### Reclassement au F2(S,F)
+
 Le reclassement au F2(S,F) reprend les prédictions archivées des six configurations réglées au F1(all). Le résiduel augmenté mène avec **0,829**, devant le résiduel d’origine (**0,813**). Le résiduel pondéré est troisième (**0,680**). Ses rappels de S et F sont plus élevés, avec une précision plus faible et **56,0 fausses alertes S ou F pour 1 000 N**, contre **12,0** avec augmentation. Le compact pondéré est sixième (**0,384**). [Scores hors pli du benchmark 1D][cnn1-selection-scores]
 
 L’analyse de sensibilité à $\beta$ du notebook 04 compare, pour chaque architecture, la référence d’origine et sa version augmentée. Parmi ces quatre configurations, le résiduel augmenté prend la première place vers $\beta=1{,}625$. Pour le compact, l’augmentation dépasse les données d’origine vers $\beta=2{,}228$. La figure 23 présente ces quatre courbes 1D aux côtés des quatre courbes 2D. [Analyse de sensibilité][nb04]
+
+##### Réglage ciblé au F2(S,F)
 
 Le réglage ciblé porte sur le CNN résiduel d’origine et le CNN résiduel augmenté. Il choisit l’époque au meilleur F2(S,F) sur les prédictions des trois plis internes réunies, avec 30 époques au maximum et une patience de six. Le score de sélection, l’agrégation des plis et le budget diffèrent de l’expérience au F1 macro. À gauche de la figure du notebook, les tirets indiquent l’entropie croisée sur l’apprentissage et les traits pleins la même perte en validation interne, évaluée avec les poids fixés. À droite, les points marquent l’époque retenue sur la courbe du F2(S,F) interne. [Réglage ciblé][nb04] · [Pertes et scores par époque][cnn1-f2-tuning]
 
 Avec augmentation, le réglage ciblé améliore le F2 moyen sur S et F externe de 0,829 à **0,841**. Sur les données d’origine, il passe de 0,813 à **0,774**. La configuration augmentée atteint 87,8 % de rappel S et 86,0 % de rappel F, avec des précisions de 76,8 % et 72,8 %. Le modèle exporté est réajusté sur l’entraînement complet pendant les 19 époques retenues par le réglage interne au F2 moyen sur S et F. La section 6 compare ce modèle aux références des autres familles. [Résultats au F2 moyen sur S et F du CNN 1D][cnn1-f2] · [Sélection et entraînement final][f2-final]
 
-Au test, le CNN 1D résiduel d’origine, retenu au F1(all), obtient **0,901 au F1(all)** et **0,726 au F2(S,F)**. Le résiduel augmenté, retenu au F2(S,F), atteint respectivement **0,908** et **0,794**. Son rappel de S passe de 66,9 à 84,5 % et celui de F de 71,0 à 73,5 %. Les fausses alertes S ou F passent de 0,6 à 6,5 pour 1 000 N. [Évaluation au test des CNN 1D][nb04] · [Prédictions des deux références][test1-predictions]
+### 5.2 CNN 2D
 
-### 5.3 Représentation temps-fréquence et CNN 2D
+#### Scalogramme
 
 La transformée en ondelettes continue (CWT) calcule la réponse du signal à une ondelette centrée aux différentes positions du battement, pour plusieurs échelles. Une ondelette resserrée répond à des variations plus rapides qu’une ondelette étirée. Le chapeau mexicain est retenu comme point de départ à la suite de Wang et al., dont le modèle combine les scalogrammes et des descripteurs des intervalles R-R. Dans l’expérience du projet, le CNN 2D reçoit exclusivement la carte du battement, calculée avec 16 pseudo-fréquences de 3 à 15 Hz espacées logarithmiquement. Chaque carte contient donc 16 lignes de fréquences et 187 positions temporelles. La valeur transmise est `log(1 + |C|²)`, où `C` est le coefficient d’ondelette. La transformation comprime la dynamique des réponses et conserve leur intensité locale, tandis que le signe des coefficients disparaît. [Wang et al.][wang] · [PyWavelets, transformée continue][cwt] · [Choix de la bande et des échelles][nb05]
 
@@ -358,6 +378,8 @@ La transformée en ondelettes continue (CWT) calcule la réponse du signal à un
 **Figure 19. Signal d’origine et scalogramme par classe.** Une couleur claire indique une réponse forte sur l’échelle commune. Le trait pointillé marque le début des zéros terminaux. Pour les exemples V et F, une zone claire sur plusieurs fréquences apparaît autour de cette frontière. L’ondelette peut réagir à la fois à la fin du battement et à sa transition vers les zéros. [Lecture des scalogrammes][nb05]
 
 La transformation est fixée avant l’entraînement et calculée séparément pour chaque battement. Les scalogrammes sont calculés sur CPU et les lots sont transférés au GPU. Les cartes du test sont calculées séparément avec les paramètres enregistrés du modèle. Le benchmark initial 2D reprend les mêmes partitions que les CNN 1D et compare les données d’origine, la pondération et l’augmentation. Les scalogrammes des variantes sont construits au sein de la partition d’apprentissage correspondante. [Construction des scalogrammes et protocole][nb05] · [Implémentation de la chaîne 2D][cnn2-code]
+
+#### Architectures
 
 Le CNN 2D compact sert de référence pour comparer l’apport du ResNet-18. Il transpose au scalogramme les briques du compact 1D et utilise trois blocs de 8, 16 et 32 canaux. Les filtres du premier bloc couvrent 3 lignes de fréquence et 5 positions temporelles. Ceux des deux blocs suivants couvrent des voisinages de 3 × 3. Dans les deux premiers blocs, le *max pooling* retient le maximum de chaque fenêtre de 2 × 2 sur chaque carte et réduit sa taille de 16 × 187 à 4 × 46. La moyenne adaptative résume l’axe temporel et conserve deux bandes fréquentielles par canal. Le classifieur exploite les 64 variables obtenues et le réseau compte 6 317 paramètres entraînables. [Architecture du CNN 2D compact][nb05]
 
@@ -371,7 +393,9 @@ L’expérience suivante adopte **ResNet-18**, l’architecture à 18 couches po
 
 *Figure 21. ResNet-18 adapté aux scalogrammes ECG.* Les quatre étages contiennent chacun deux blocs. Dans le premier bloc des étages 2 à 4, la première convolution et le raccourci projeté utilisent un pas de 2 sur les deux axes. Les autres blocs utilisent un raccourci identitaire.
 
-### 5.4 Évaluation du CNN 2D
+#### Résultats
+
+##### Réglage initial au F1(all)
 
 ![Courbes d’entraînement et de validation du CNN 2D compact et du ResNet-18 sur un pli interne](figures/cnn_2d_apprentissage.png)
 
@@ -393,6 +417,8 @@ Sur le pli illustré, le ResNet-18 atteint un F1(all) de **0,922 à la 7e époqu
 
 *Tableau 11. Résultats 2D sur les cinq plis externes. F1(all) est moyenné par pli. Les autres mesures sont calculées sur les prédictions hors pli regroupées.* [Synthèse 2D][resnet18-summary] · [Scores par pli][resnet18-folds]
 
+##### Reclassement au F2(S,F)
+
 Le reclassement au F2(S,F) des six configurations réglées au F1(all) place le ResNet-18 augmenté en tête (**0,781**), devant la configuration d’origine (**0,773**). Le ResNet-18 pondéré est troisième (**0,635**). Il reconnaît **91,8 % des S** et **89,5 % des F**, avec des précisions de **33,0 %** et **25,2 %** et **77,5 fausses alertes S ou F pour 1 000 N**, contre **25,3** avec augmentation. Le compact pondéré est sixième (**0,398**). Ces deux scores pondérés proviennent du réglage initial au F1(all). [Synthèse 2D][resnet18-summary]
 
 La sensibilité à $\beta$ du notebook 05 compare les données d’origine et augmentées pour les deux architectures. Le ResNet-18 sur données d’origine est en tête parmi ces quatre configurations jusqu’à $\beta\approx1{,}870$. Le compact d’origine devance sa variante augmentée jusqu’à $\beta\approx1{,}957$. À $\beta=2$, l’augmentation fait passer le score du compact de 0,452 à 0,460 et sa charge d’alertes de 4,3 à 117,8 pour 1 000 N. [Analyse de sensibilité][nb05] · [Synthèse 2D][resnet18-summary]
@@ -401,7 +427,9 @@ La sensibilité à $\beta$ du notebook 05 compare les données d’origine et au
 
 **Figure 23. Sensibilité du classement des CNN au poids du rappel.** Chaque panneau compare les deux architectures sur données d’origine et augmentées à partir des prédictions hors pli du réglage au F1(all). Le trait vertical indique la valeur de $\beta$ à laquelle le résiduel augmenté prend la première place. [CNN 1D][nb04] · [CNN 2D][nb05]
 
-Sur les mêmes plis, le compact 1D obtient un meilleur F1(all) et un meilleur F2(S,F) que le compact 2D pour chacune des deux stratégies. Un réglage complémentaire du compact 2D sur données d’origine porte son F2(S,F) externe à 0,511. Le fichier du compact évalué au test dans le protocole initial a été réajusté pendant 30 époques, avec un F2(S,F) de réglage interne de 0,513. [Comparaison des compacts][cnn-paired] · [Compact évalué au test][cnn2-f2-selection]
+##### Réglage ciblé au F2(S,F)
+
+Un réglage complémentaire du compact 2D sur données d’origine porte son F2(S,F) externe à 0,511. [Scores de validation][resnet18-summary]
 
 Le premier pli externe a servi à vérifier le protocole du ResNet-18. Pour chaque pli et chaque stratégie, les deux règles partagent les mêmes trajectoires internes. Le réseau est ensuite réajusté sur la partition d’apprentissage externe jusqu’aux époques retenues. Sur données d’origine, le passage au réglage F2(S,F) améliore les rappels de S et F, tandis que leurs précisions baissent de 90,9 à 89,4 % et de 86,5 à 83,9 %. À réglage F2(S,F) commun, le ResNet-18 dépasse le compact de 0,305 sur ce score et déclenche 3,5 alertes pour 1 000 N contre 6,4. [Protocole du ResNet-18][nb05] · [Scores par pli][resnet18-folds]
 
@@ -411,15 +439,15 @@ Le réglage ciblé a un effet plus marqué avec augmentation. La précision de S
 
 **Figure 24. Courbes du réglage interne du ResNet-18.** À gauche, l’entropie croisée est tracée en tirets sur l’apprentissage et en traits pleins sur la validation interne. À droite, les points indiquent les époques retenues au F2(S,F). Chaque couleur correspond à un pli externe. [Rejeu des réglages][resnet18-loss-replay] · [Pertes et F2(S,F) par époque][resnet18-losses]
 
-Le notebook 05 compare deux références sur le test. Le ResNet-18 d’origine réglé au F1(all), réajusté pendant **7 époques**, atteint **0,912 au F1(all)** et **0,786 au F2(S,F)**. Le ResNet-18 augmenté réglé au F2(S,F), réajusté pendant **16 époques**, atteint respectivement **0,915** et **0,843**. Son rappel de F atteint 86,4 %, contre 75,9 % pour cette référence sur données d’origine. La comparaison finale emploie, pour les données d’origine, le fichier issu du réglage au F2(S,F). [Évaluation au test des CNN 2D][nb05] · [Réajustements du notebook 05][resnet18-model-selection]
-
 ## 6. Comparaison des modèles et interprétabilité
 
-### 6.1 Sélection en validation au F3 moyen sur S et F
-
-Dans l’usage envisagé d’aide à la lecture de l’ECG, une anomalie non repérée peut retarder sa prise en charge. Une fausse alerte peut être écartée par relecture du tracé ou par un examen de confirmation, avec un coût pour le patient et l’équipe soignante. Ce compromis motive une priorité accrue au rappel de S et F. Le passage de $\beta=2$ à $\beta=3$ porte de quatre à neuf le poids des faux négatifs relativement aux faux positifs dans le dénominateur de chaque score par classe. Cette valeur traduit la priorité retenue dans l’étude à l’échelle du battement. Son application clinique demanderait de quantifier les conséquences des omissions et la charge d’alertes acceptable à l’échelle du patient. [Justification du choix de $\beta$][nb06]
+### 6.1 Sélection en validation
 
 Le notebook 06 commence par le classement au F1(all) de 45 configurations, dont 36 classiques, trois CNN 1D résiduels et six CNN 2D. Le CNN 1D résiduel d’origine arrive en tête à **0,923**. Le ResNet-18 augmenté est cinquième avec **0,883**. Les rappels plus faibles de S et F motivent un reclassement au F2(S,F) des prédictions initiales des huit candidats suivis jusqu’à la sélection finale. Après réglage ciblé, le ResNet-18 augmenté passe de **0,781 à 0,865** au F2(S,F), devant le résiduel 1D augmenté, qui passe de **0,829 à 0,841**. Les trois candidats classiques retrouvent les mêmes hyperparamètres et scores externes. Le F3(S,F) est ensuite calculé sur les prédictions hors pli issues du réglage ciblé. [Progression du classement][nb06] · [Métriques des références initiales][f2-comparaison]
+
+Sur les mêmes plis, le compact 1D obtient un meilleur F1(all) et un meilleur F2(S,F) que le compact 2D pour chacune des deux stratégies. [Comparaison des compacts][cnn-paired]
+
+Dans l’usage envisagé d’aide à la lecture de l’ECG, une anomalie non repérée peut retarder sa prise en charge. Une fausse alerte peut être écartée par relecture du tracé ou par un examen de confirmation, avec un coût pour le patient et l’équipe soignante. Ce compromis motive une priorité accrue au rappel de S et F. Le passage de $\beta=2$ à $\beta=3$ porte de quatre à neuf le poids des faux négatifs relativement aux faux positifs dans le dénominateur de chaque score par classe. Cette valeur traduit la priorité retenue dans l’étude à l’échelle du battement. Son application clinique demanderait de quantifier les conséquences des omissions et la charge d’alertes acceptable à l’échelle du patient. [Justification du choix de $\beta$][nb06]
 
 ![Sensibilité au poids du rappel pour les cinq finalistes après réglage ciblé](figures/sensibilite_beta_finalistes.png)
 
@@ -439,17 +467,17 @@ Le ResNet-18 augmenté arrive en tête au F2(S,F) et au F3(S,F). Il classe en N 
 
 Le ResNet-18 d’origine devance XGBoost pondéré au F3(S,F) de validation. XGBoost rappelle davantage de S et de F. La précision du ResNet-18 atteint 89,4 % pour S et 83,9 % pour F, contre 54,2 % et 42,9 % pour XGBoost. Le F3 conserve une contribution de la précision, ce qui explique cet ordre. [Matrices des finalistes en validation][nb06]
 
-### 6.2 Comparaison au test et lecture des erreurs
+### 6.2 Test commun
 
 Les cinq finalistes du tableau 12 sont réajustés sur l’ensemble de `mitbih_train.csv` avec les hyperparamètres ou la durée choisis au F2(S,F) en validation interne. Les ResNet-18 sur données d’origine et avec augmentation sont réajustés pendant **8** et **16 époques**, et le CNN 1D résiduel augmenté pendant **19 époques**. Les cinq modèles prédisent les mêmes **21 892 battements** de `mitbih_test.csv`, dont 556 S et 162 F. Le rang au test compare leurs performances sur cette partition tenue à l’écart du réglage. Le choix du modèle reste fixé par la validation. [Protocole du test commun][nb06] · [Prédictions et fichiers des finalistes][test-finalistes]
 
-| Configuration | F3(S,F) | F1(all) | F2(S,F) | Rappel S | Rappel F | Alertes pour 1 000 N | Rang en validation |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| ResNet-18 augmenté | **0,851** | 0,915 | 0,843 | 85,6 % | 86,4 % | 6,7 | 1 |
-| CNN 1D résiduel augmenté | 0,792 | 0,908 | 0,794 | 84,5 % | 73,5 % | 6,5 | 2 |
-| XGBoost MiniRocket pondéré | 0,778 | 0,806 | 0,721 | 82,7 % | 86,4 % | 34,3 | 4 |
-| Forêt MiniRocket augmentée | 0,768 | 0,845 | 0,745 | 75,5 % | 83,3 % | 15,3 | 5 |
-| ResNet-18 d’origine | 0,641 | 0,881 | 0,663 | 72,8 % | 51,2 % | 1,3 | 3 |
+| Configuration | F3(S,F) | Rappel S | Rappel F | Alertes pour 1 000 N | Rang en validation |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| ResNet-18 augmenté | **0,851** | 85,6 % | 86,4 % | 6,7 | 1 |
+| CNN 1D résiduel augmenté | 0,792 | 84,5 % | 73,5 % | 6,5 | 2 |
+| XGBoost MiniRocket pondéré | 0,778 | 82,7 % | 86,4 % | 34,3 | 4 |
+| Forêt MiniRocket augmentée | 0,768 | 75,5 % | 83,3 % | 15,3 | 5 |
+| ResNet-18 d’origine | 0,641 | 72,8 % | 51,2 % | 1,3 | 3 |
 
 *Tableau 13. Classement des cinq finalistes au F3(S,F) sur le test commun.*
 
@@ -457,49 +485,41 @@ Les cinq finalistes du tableau 12 sont réajustés sur l’ensemble de `mitbih_t
 
 **Figure 26. Matrices de confusion des cinq finalistes au test.** Chaque ligne d’une matrice est normalisée par l’effectif de sa classe réelle. Les panneaux suivent le classement du tableau 13. [Prédictions archivées du test][test-finalistes]
 
-Le ResNet-18 augmenté conserve la première place, avec un F3(S,F) de **0,851 contre 0,875 en validation**. Par rapport au CNN 1D résiduel augmenté, son rappel de F gagne **12,9 points** et sa précision sur F passe de **85,6 % à 74,5 %**. Le nombre de fausses alertes sur N reste proche. XGBoost pondéré atteint le même rappel de F que le ResNet-18 augmenté, avec **34,3 fausses alertes pour 1 000 N** contre **6,7**. Le ResNet-18 sur données d’origine passe de la troisième à la cinquième place. Son rappel de F recule de **77,8 % à 51,2 %**. Les scores de validation regroupent cinq ajustements distincts, tandis que le test repose sur un réajustement sur l’apprentissage complet. [Matrices des finalistes et portée du test][nb06] · [Métriques par classe](#c4-jeu-de-test-des-cinq-finalistes-au-f3sf)
+Trois résultats structurent la lecture du test commun.
 
-### 6.3 Interprétabilité du ResNet-18 augmenté par Grad-CAM 2D
+1. **Le modèle retenu reste premier.** Le ResNet-18 augmenté atteint **0,851 au F3(S,F)** après **0,875 en validation**. Le CNN 1D résiduel augmenté arrive deuxième à **0,792**.
+2. **Moins de fusions sont classées normales.** Face au CNN 1D résiduel augmenté, le ResNet-18 augmenté porte le rappel de F de **73,5 % à 86,4 %**. Le nombre de F classés N passe de **23 à 5**. La précision sur F passe de 85,6 % à 74,5 %, avec une charge de fausses alertes sur N proche, à 6,5 et 6,7 pour 1 000 N.
+3. **Un même rappel peut s’accompagner de charges d’alerte différentes.** XGBoost pondéré atteint lui aussi **86,4 %** de rappel sur F, avec **34,3 fausses alertes pour 1 000 N**, contre **6,7** pour le modèle retenu.
+
+Le ResNet-18 sur données d’origine passe de la troisième à la cinquième place. Son rappel de F recule de **77,8 % à 51,2 %**. Les scores de validation regroupent cinq ajustements distincts, tandis que le test repose sur un réajustement sur l’apprentissage complet. Les scores F1(all) et F2(S,F) au test et le détail par classe figurent en annexe C.4. [Matrices des finalistes et portée du test][nb06] · [Métriques complémentaires](#c4-jeu-de-test-des-cinq-finalistes-au-f3sf)
+
+### 6.3 Interprétabilité du ResNet-18 augmenté
 
 L’analyse répond à deux questions. Quelles régions du scalogramme soutiennent les prédictions pour chacune des cinq classes ? Dans quelle mesure ces régions permettent-elles de comprendre les erreurs sur S et F ? Le ResNet-18 augmenté a été retenu au F3(S,F) sur la validation. L’analyse reprend sur CPU les poids sauvegardés et les paramètres de la transformée en ondelettes. Les expériences de masquage et de modification du remplissage gardent ces poids fixes. [Protocole et cas étudiés][nb07] · [Prédictions archivées][test-finalistes]
 
+#### Grad-CAM 2D
+
 Grad-CAM utilise le gradient du logit de la classe cible par rapport aux activations du dernier étage résiduel. Le gradient moyen sur les positions en temps et en fréquence pondère chaque canal. La carte résulte de la somme pondérée et d’une rectification qui conserve la partie positive. Sa grille native de **2 bandes par 12 positions** est interpolée sur les **16 pseudo-fréquences et 187 positions** du scalogramme pour l’affichage. La localisation reste limitée par la résolution native. Chaque carte est normalisée par son propre maximum positif. [Article de référence][gradcam] · [Calcul des cartes][nb07]
 
-#### Régions importantes pour chaque classe
-
-L’analyse compare **128 battements correctement classés par classe**, tirés avec une graine fixe. Pour ramener des segments de longueurs différentes à des régions comparables, la partie utile, qui s’arrête au dernier échantillon non nul, est divisée en trois tiers. Le remplissage terminal forme une région à part. Les 16 pseudo-fréquences sont regroupées en deux bandes, de **3,0 à 7,1 Hz** et de **7,9 à 15,0 Hz**. L’intensité positive de chaque carte est redistribuée sur ces huit régions avec un total de 100 %. La carte moyenne donne le même poids à chacun des 128 battements. [Cartes moyennes par classe][nb07]
-
-![Cartes Grad-CAM moyennes des cinq classes par tiers du signal utile, remplissage et bande de pseudo-fréquences](figures/gradcam_resnet18_cartes_par_classe.png)
-
-**Figure 27. Répartition moyenne de l’intensité Grad-CAM par classe.** La même échelle de couleur s’applique aux cinq panneaux. La position temporelle est exprimée relativement à la durée utile du segment. [Cartes moyennes par classe][nb07]
-
-La région dominante se situe entre **7,9 et 15,0 Hz** pour les cinq classes, au milieu pour **N, S et F** et au début pour **V et Q**. Pour S, les deux premiers tiers ont des poids voisins dans cette bande. Pour F, le tiers médian concentre **25,7 %** de l’intensité sur **6,8 %** des pixels de la carte. La classe Q présente la part moyenne la plus élevée dans le remplissage (**12,8 %**), une région qui occupe aussi une part importante de la fenêtre. Un recalage sur des repères annotés serait nécessaire pour associer les tiers à des ondes ECG précises. [Profil des régions dominantes][nb07]
-
-Une seconde analyse mesure combien le logit de la classe diminue quand on masque une région. On remplace les coefficients d’une fenêtre de **8 pseudo-fréquences par 16 échantillons** par la médiane de chaque pseudo-fréquence sur la partie utile. Le premier essai compare, pour un même battement, une fenêtre saillante selon Grad-CAM et une fenêtre disjointe de faible intensité dans la même bande. Deux battements ne permettent pas cette comparaison. Le second essai masque séparément le centre de chaque tiers dans chaque bande, avec une largeur réduite pour les segments courts. [Protocole de masquage et résultats complets][nb07]
-
-| Classe | Région dominante selon Grad-CAM | Masque saillant plus influent | Région fixe la plus influente | Baisse médiane du logit |
-| :---: | --- | ---: | --- | ---: |
-| N | Milieu · bande haute | 58,6 % | Fin utile · bande haute | 4,95 |
-| S | Milieu · bande haute | 76,4 % | Milieu · bande haute | 3,17 |
-| V | Début · bande haute | 58,6 % | Début · bande basse | 3,48 |
-| F | Milieu · bande haute | 34,6 % | Début · bande haute | 7,36 |
-| Q | Début · bande haute | 85,9 % | Fin utile · bande basse | 11,08 |
-
-*Tableau 14. Région dominante de Grad-CAM et sensibilité au masquage parmi les battements correctement classés.* La troisième colonne donne la proportion de battements pour lesquels masquer la fenêtre saillante réduit davantage le logit que masquer la fenêtre témoin. Les deux dernières colonnes comparent six régions fixes. [Comparaison des deux essais de masquage][nb07]
-
-Les deux lectures convergent sur la région principale de **S**. Pour **F**, le masquage du début de la bande haute entraîne une baisse médiane de **7,36**, contre **2,33** lorsque le masque est au milieu, où Grad-CAM est le plus intense. Chez **Q**, les fenêtres saillantes individualisées diminuent davantage le score dans une grande majorité de cas, tandis que le masque fixe le plus pénalisant est en fin de signal utile. Les résultats décrivent à la fois la sensibilité locale captée par les gradients et la réaction à une substitution de coefficients qui peut produire un scalogramme atypique. [Analyse des logits et des cartes][nb07]
-
-#### Pourquoi le modèle se trompe sur S et F
+#### Décisions du modèle
 
 Sur le test, le ResNet-18 augmenté classe **66 S en N** et **14 S en V**. Il classe **17 F en V** et **5 F en N**. Dans l’autre sens, **95 N sont classés S** et **27 N sont classés F**. Les exemples locaux éclairent ces deux sens de l’erreur. Le F correctement reconnu à la ligne 20 223 est aussi celui repris dans la démonstration. [Matrice de confusion et exemples][nb07] · [Support de soutenance](../streamlit/README.md)
 
 ![Cartes Grad-CAM 2D pour une détection correcte de F, une omission et une fausse alerte du ResNet-18 augmenté](figures/gradcam_resnet18_cas_f.png)
 
-**Figure 28. Trois décisions du ResNet-18 augmenté pour la classe cible F.** Le tracé se lit au-dessus du scalogramme et la zone grisée marque le remplissage terminal. Les cartes des lignes 20 223 et 7 691 illustrent deux battements de classes réelles différentes pour lesquels une région précoce soutient le score de F. [Cartes locales][nb07]
+**Figure 27. Trois décisions du ResNet-18 augmenté pour la classe cible F.** Le tracé se lit au-dessus du scalogramme et la zone grisée marque le remplissage terminal. Les cartes des lignes 20 223 et 7 691 illustrent deux battements de classes réelles différentes pour lesquels une région précoce soutient le score de F. [Cartes locales][nb07]
+
+| Ligne du test | Observation | Explication de la décision |
+| ---: | --- | --- |
+| 20 223 | Le battement de fusion est correctement classé F. | La carte cible F met en évidence une région du signal utile avant le pic vers 540 ms. |
+| 20 219 | Le battement de fusion est classé N. La carte cible F se concentre surtout sur le remplissage. | La cause reste indéterminée. Le battement reste classé N après la transition vers zéro et après le prolongement constant de la dernière amplitude utile. |
+| 7 691 | Un battement normal est classé F. La carte cible F souligne le début du tracé. | Cette localisation, également observée dans la détection correcte, suggère que certains motifs précoces pourraient contribuer à la fausse alerte. |
+
+##### Comparaisons des cibles et tests du remplissage
 
 ![Cartes Grad-CAM 2D pour les cibles F et V sur le F classé V de la ligne 20 125](figures/gradcam_resnet18_f_classe_v.png)
 
-**Figure 29. Deux cibles pour le même battement F classé V.** Sur la ligne 20 125, les cartes F et V se recouvrent au début du battement. La zone mise en évidence est plus étendue pour V avant le pic vers 470 ms. Le réseau attribue **41,4 % à F** et **58,6 % à V** sur ce tracé. [Comparaison des cibles F et V][nb07]
+**Figure 28. Deux cibles pour le même battement F classé V.** Sur la ligne 20 125, les cartes F et V se recouvrent au début du battement. La zone mise en évidence est plus étendue pour V avant le pic vers 470 ms. Le réseau attribue **41,4 % à F** et **58,6 % à V** sur ce tracé. [Comparaison des cibles F et V][nb07]
 
 Pour quantifier le rôle du remplissage dans les cartes, l’analyse reprend les **556 vrais S et 162 vrais F du test**. Pour chaque classe réelle et chaque type de décision, elle mesure la part de l’intensité positive qui tombe dans les zéros terminaux après agrégation sur les fréquences. Les médianes de cette part sont calculées sur les cartes positives. [Synthèse des 718 battements][nb07]
 
@@ -512,11 +532,11 @@ Pour quantifier le rôle du remplissage dans les cartes, l’analyse reprend les
 | F | Classé N | 5 | 5 | 83,9 % | 58,8 % |
 | F | Classé V | 17 | 17 | 16,0 % | 53,5 % |
 
-*Tableau 15. Localisation des cartes ciblant la classe réelle et proportion de remplissage, en médiane par groupe de décision.* [Descripteurs des cartes et effectifs][nb07]
+*Tableau 14. Localisation des cartes ciblant la classe réelle et proportion de remplissage, en médiane par groupe de décision.* [Descripteurs des cartes et effectifs][nb07]
 
 ![Grad-CAM 2D du F classé N de la ligne 20 219, pour les cibles F et N](figures/gradcam_resnet18_f_classe_n.png)
 
-**Figure 30. Deux cibles pour le même battement F classé N.** Sur la ligne 20 219, les régions les plus marquées de la carte cible F recouvrent le remplissage terminal. La carte cible N se concentre au début de la partie utile. [Comparaison des cibles F et N][nb07]
+**Figure 29. Deux cibles pour le même battement F classé N.** Sur la ligne 20 219, les régions les plus marquées de la carte cible F recouvrent le remplissage terminal. La carte cible N se concentre au début de la partie utile. [Comparaison des cibles F et N][nb07]
 
 Dans le cas S classé N de la ligne 18 552, la carte ciblant S est surtout positive au début du segment et dans la bande basse. La carte ciblant N couvre davantage le milieu de la partie utile. La comparaison des cibles montre ici deux régions actives sur un même battement. [Comparaison des cibles S et N][nb07]
 
@@ -533,9 +553,35 @@ Chez les cinq F classés N, la part médiane de la carte ciblant F située dans 
 | N | S | 87 | 22 | 11 |
 | N | F | 26 | 10 | 8 |
 
-*Tableau 16. Décisions correctes après deux modifications indépendantes du remplissage.* Les lignes initialement correctes donnent le nombre de décisions conservées. Les autres donnent le nombre de décisions corrigées. Les battements sans remplissage sont exclus, dont deux des 66 S classés N. [Résultats de l’expérience][nb07]
+*Tableau 15. Décisions correctes après deux modifications indépendantes du remplissage.* Les lignes initialement correctes donnent le nombre de décisions conservées. Les autres donnent le nombre de décisions corrigées. Les battements sans remplissage sont exclus, dont deux des 66 S classés N. [Résultats de l’expérience][nb07]
 
-Le remplissage influe donc sur certaines décisions. Le prolongement constant rétablit **17 des 64 S classés N**, et la transition vers zéro corrige **7 des 17 F classés V**, dont l’exemple de la figure 29. Cette transition ramène aussi des fausses alertes à N, au prix de nouvelles erreurs sur des S et F correctement reconnus au départ. Le protocole ne couvre pas les N bien classés au départ et son effet global sur la charge d’alertes reste à mesurer. La cause des **cinq F classés N** reste ouverte malgré la présence marquée du remplissage sur leurs cartes et l’essai des deux variantes. [Bilan de l’interprétabilité][nb07]
+Le remplissage influe donc sur certaines décisions. Le prolongement constant rétablit **17 des 64 S classés N**, et la transition vers zéro corrige **7 des 17 F classés V**, dont l’exemple de la figure 28. Cette transition ramène aussi des fausses alertes à N, au prix de nouvelles erreurs sur des S et F correctement reconnus au départ. Le protocole ne couvre pas les N bien classés au départ et son effet global sur la charge d’alertes reste à mesurer. La cause des **cinq F classés N** reste ouverte malgré la présence marquée du remplissage sur leurs cartes et l’essai des deux variantes. [Bilan de l’interprétabilité][nb07]
+
+#### Classement des régions
+
+L’analyse compare **128 battements correctement classés par classe**, tirés avec une graine fixe. Pour ramener des segments de longueurs différentes à des régions comparables, la partie utile, qui s’arrête au dernier échantillon non nul, est divisée en trois tiers. Le remplissage terminal forme une région à part. Les 16 pseudo-fréquences sont regroupées en deux bandes, de **3,0 à 7,1 Hz** et de **7,9 à 15,0 Hz**. L’intensité positive de chaque carte est redistribuée sur ces huit régions avec un total de 100 %. La carte moyenne donne le même poids à chacun des 128 battements. [Cartes moyennes par classe][nb07]
+
+![Cartes Grad-CAM moyennes des cinq classes par tiers du signal utile, remplissage et bande de pseudo-fréquences](figures/gradcam_resnet18_cartes_par_classe.png)
+
+**Figure 30. Répartition moyenne de l’intensité Grad-CAM par classe.** La même échelle de couleur s’applique aux cinq panneaux. La position temporelle est exprimée relativement à la durée utile du segment. [Cartes moyennes par classe][nb07]
+
+La région dominante se situe entre **7,9 et 15,0 Hz** pour les cinq classes, au milieu pour **N, S et F** et au début pour **V et Q**. Pour S, les deux premiers tiers ont des poids voisins dans cette bande. Pour F, le tiers médian concentre **25,7 %** de l’intensité sur **6,8 %** des pixels de la carte. La classe Q présente la part moyenne la plus élevée dans le remplissage (**12,8 %**), une région qui occupe aussi une part importante de la fenêtre. Un recalage sur des repères annotés serait nécessaire pour associer les tiers à des ondes ECG précises. [Profil des régions dominantes][nb07]
+
+##### Vérification complémentaire par masquage
+
+Une seconde analyse mesure combien le logit de la classe diminue quand on masque une région. On remplace les coefficients d’une fenêtre de **8 pseudo-fréquences par 16 échantillons** par la médiane de chaque pseudo-fréquence sur la partie utile. Le premier essai compare, pour un même battement, une fenêtre saillante selon Grad-CAM et une fenêtre disjointe de faible intensité dans la même bande. Deux battements ne permettent pas cette comparaison. Le second essai masque séparément le centre de chaque tiers dans chaque bande, avec une largeur réduite pour les segments courts. [Protocole de masquage et résultats complets][nb07]
+
+| Classe | Région dominante selon Grad-CAM | Masque saillant plus influent | Région fixe la plus influente | Baisse médiane du logit |
+| :---: | --- | ---: | --- | ---: |
+| N | Milieu · bande haute | 58,6 % | Fin utile · bande haute | 4,95 |
+| S | Milieu · bande haute | 76,4 % | Milieu · bande haute | 3,17 |
+| V | Début · bande haute | 58,6 % | Début · bande basse | 3,48 |
+| F | Milieu · bande haute | 34,6 % | Début · bande haute | 7,36 |
+| Q | Début · bande haute | 85,9 % | Fin utile · bande basse | 11,08 |
+
+*Tableau 16. Région dominante de Grad-CAM et sensibilité au masquage parmi les battements correctement classés.* La troisième colonne donne la proportion de battements pour lesquels masquer la fenêtre saillante réduit davantage le logit que masquer la fenêtre témoin. Les deux dernières colonnes comparent six régions fixes. [Comparaison des deux essais de masquage][nb07]
+
+Les deux lectures convergent sur la région principale de **S**. Pour **F**, le masquage du début de la bande haute entraîne une baisse médiane de **7,36**, contre **2,33** lorsque le masque est au milieu, où Grad-CAM est le plus intense. Chez **Q**, les fenêtres saillantes individualisées diminuent davantage le score dans une grande majorité de cas, tandis que le masque fixe le plus pénalisant est en fin de signal utile. Les résultats décrivent à la fois la sensibilité locale captée par les gradients et la réaction à une substitution de coefficients qui peut produire un scalogramme atypique. [Analyse des logits et des cartes][nb07]
 
 ## 7. Difficultés rencontrées
 
@@ -557,22 +603,44 @@ La validation stratifiée conserve approximativement les proportions des classes
 
 ## 8. Conclusion, limites et perspectives
 
-### 8.1 Ce que les résultats apportent à la relecture d’ECG
+### 8.1 Comparaison à la référence pour l’aide à la relecture
 
-L’objectif du projet est de repérer des battements atypiques à soumettre à une relecture. Dans cet usage, un battement atypique classé N peut rester inaperçu. Une fausse alerte entraîne une vérification supplémentaire. Le F1(all) a servi à comparer les familles de modèles sur les cinq classes. MiniRocket améliore ainsi le F1 macro dans les douze comparaisons du benchmark classique réalisées à classifieur et stratégie identiques. Le CNN 1D résiduel d’origine arrive en tête du benchmark initial avec **0,923** en validation, mais ses résultats sur S et F motivent un réglage ciblé au F2(S,F), puis une sélection au F3(S,F) pour donner la priorité à la réduction des omissions. [Benchmark classique][nb03] · [Comparaison initiale et sélection finale][nb06]
+Le **ResNet-18 augmenté** a été retenu avec **0,875 au F3(S,F) en validation**. Pour mesurer l’écart entre le point de départ du projet et le modèle retenu, le tableau 17 les compare sur les mêmes **21 892 battements** du test. La référence est une régression logistique sur le signal ECG d’origine, sans rééquilibrage, réglée au F1(all). Le ResNet-18 utilise des scalogrammes et l’augmentation, avec un réglage au F2(S,F). [Prédictions de la référence][test-baseline] · [Prédictions du modèle retenu][test-finalistes]
 
-Le **ResNet-18 augmenté** est retenu avec **0,875 au F3(S,F) en validation** et reste premier parmi les cinq finalistes avec **0,851 au test commun**. Il reconnaît **85,6 % des S** et **86,4 % des F**. Face au CNN 1D résiduel augmenté, le rappel de F gagne **12,9 points** et le nombre de F classés N passe de **23 à 5**. Dans un tri qui signale toute classe prédite autre que N, un F classé V reste à relire, alors qu’un F classé N échappe au signalement. Cette distinction permet de relier le gain de rappel à l’objectif de relecture. Le ResNet-18 augmenté laisse cependant **66 S** et **5 F** classés N. [Matrices du test commun][nb06] · [Prédictions des finalistes][test-finalistes]
+| Modèle | F3(S,F) | Rappel S | Rappel F | Fausses alertes S ou F pour 1 000 N |
+| --- | ---: | ---: | ---: | ---: |
+| Régression logistique sur signal d’origine | 0,414 | 41,5 % | 37,7 % | 2,6 |
+| ResNet-18 augmenté | **0,851** | **85,6 %** | **86,4 %** | 6,7 |
 
-Le gain sur F se paie par une précision F de **74,5 %**, contre **85,6 %** avec le CNN 1D augmenté. La charge de fausses alertes S ou F parmi les battements N reste proche, à **6,7 contre 6,5 pour 1 000 N**. XGBoost pondéré atteint le même rappel de F que le ResNet-18 augmenté avec **34,3 fausses alertes S ou F pour 1 000 N**. Ces comparaisons motivent le choix du ResNet-18 augmenté pour l’aide à la relecture dans le périmètre de l’étude. La charge d’alertes en situation réelle reste à établir sur des enregistrements complets. [Résultats au test et compromis entre modèles][nb06] · [Métriques par classe](#c4-jeu-de-test-des-cinq-finalistes-au-f3sf)
+*Tableau 17. Comparaison de la référence et du modèle retenu sur le test commun.* [Prédictions de la référence][test-baseline] · [Prédictions du modèle retenu][test-finalistes]
 
-### 8.2 Limites et perspectives
+![Matrices de confusion de la régression logistique et du ResNet-18 augmenté sur le test commun](figures/conclusion_test_confusions.png)
 
-Avec plus de temps, quatre prolongements permettraient d’éprouver ce choix.
+**Figure 31. Matrices de confusion de la référence et du modèle retenu.** Les lignes sont normalisées par classe réelle et les pourcentages sont arrondis à l’unité. Les cases S → N et F → N indiquent les battements atypiques classés comme normaux. [Prédictions de la référence][test-baseline] · [Prédictions du modèle retenu][test-finalistes]
+
+Le nombre de S classés N passe de **299 à 66**, et celui des F classés N de **93 à 5**. Dans un tri où toute classe prédite autre que N déclenche une relecture, une fusion classée V demeure visible pour la personne qui relit le tracé. Une fusion classée N échappe au signalement. Le recul de ces omissions répond donc à l’objectif du projet. Il s’accompagne d’une hausse de **2,6 à 6,7 fausses alertes S ou F pour 1 000 N**, qui représente un supplément de tracés à vérifier sur le test segmenté. [Comparaison au test][nb06] · [Prédictions de la référence][test-baseline]
+
+### 8.2 Apports du projet
+
+- **Rééquilibrage des classes.** Pour le ResNet-18 réglé au F2(S,F), l’augmentation porte ce score de **0,816 à 0,865** en validation et améliore le rappel de S et de F. Les contrôles par classe montrent pourquoi le nombre de variantes et leur diversité doivent être examinés ensemble. [Contrôles des variantes][nb02] · [Résultats du ResNet-18][nb05]
+- **Représentation des signaux.** MiniRocket améliore le F1 macro dans les douze comparaisons à classifieur et stratégie identiques. Les scalogrammes donnent au CNN 2D une représentation des motifs en temps et en fréquence, que Grad-CAM permet d’examiner sur des battements individuels. [Benchmark classique][nb03] · [Scalogrammes][nb05] · [Interprétabilité][nb07]
+- **Choix d’une métrique adaptée.** Le CNN 1D résiduel d’origine mène le benchmark initial au F1(all) avec **0,923** en validation. Le reclassement puis le réglage ciblé au F2(S,F) rendent visibles d’autres compromis. Le F3(S,F) donne davantage de poids aux omissions tout en conservant la précision dans le choix final. [Comparaison initiale et sélection finale][nb06]
+
+### 8.3 Limites et perspectives
+
+Trois prolongements permettraient d’éprouver ce choix.
 
 1. **Vérifier la généralisation à de nouveaux patients.** Les exportations utilisées ne contiennent pas d’identifiants de sujets. Repartir des enregistrements sources et reconstruire des partitions disjointes par patient permettrait d’évaluer le risque de recouvrement entre jeux. Une validation sur une cohorte externe et des intervalles d’incertitude calculés par patient compléteraient l’évaluation, en particulier pour la classe F, représentée par 162 battements au test. [Limites du découpage][nb01] · [Validation interpatients][interpatient]
-2. **Mesurer la charge de relecture sur ECG continus.** Les modèles ont été comparés sur des battements déjà segmentés. Une évaluation de la chaîne complète, de la segmentation au signalement, permettrait de mesurer les omissions et de rapporter les fausses alertes par heure d’enregistrement ou par patient. Un seuil d’alerte pourrait ensuite être fixé en validation selon la charge de relecture acceptable pour les utilisateurs et évalué sur un jeu indépendant. [Portée de la comparaison][nb06]
-3. **Vérifier la sensibilité au prétraitement.** Le masquage et les perturbations montrent que le début du signal utile et le remplissage peuvent peser sur le score de F. Certaines substitutions corrigent des erreurs et en introduisent d’autres. Comparer les traitements de fin de fenêtre sur tous les battements, y compris les N initialement bien classés, permettrait d’estimer leur effet sur les omissions et les fausses alertes. Un recalage sur des repères ECG annotés aiderait à examiner les cinq F classés N, dont la cause reste ouverte. [Interprétabilité][nb07]
-4. **Approfondir la comparaison expérimentale.** Des grilles d’hyperparamètres plus larges, un budget de réglage comparable entre familles et des variantes d’augmentation limitées à des déformations temporelles contrôlées permettraient de vérifier la stabilité du classement et d’isoler la contribution de l’augmentation. [Contrôles des variantes][nb02] · [Bornes des grilles](#annexe-a-résultats-détaillés-du-benchmark-classique)
+2. **Réentraîner les modèles au F3(S,F).** Choisir les hyperparamètres des classifieurs et le nombre d’époques des CNN au F3(S,F) dans les plis internes, puis comparer ces modèles à ceux réglés au F2(S,F) sur les mêmes plis externes. Des grilles plus larges et des budgets de recherche comparables entre familles permettraient de vérifier la stabilité du classement. Des déformations temporelles bornées permettraient aussi d’isoler l’effet de l’augmentation. [Sélection finale][nb06] · [Contrôles des variantes][nb02] · [Bornes des grilles](#annexe-a-résultats-détaillés-du-benchmark-classique)
+3. **Approfondir l’interprétabilité.** Croiser Grad-CAM, masquage et perturbations sur davantage de battements pour distinguer l’influence des motifs ECG de celle du remplissage. Comparer ensuite les traitements de fin de fenêtre sur tous les battements, y compris les N initialement bien classés, pour mesurer leur effet sur les omissions et les fausses alertes. Un recalage sur des repères ECG annotés aiderait à examiner les F classés N. [Interprétabilité][nb07]
+
+L’évaluation porte sur des battements déjà segmentés. Une évaluation de la chaîne complète, de la segmentation au signalement, permettrait ensuite de rapporter les fausses alertes par heure d’enregistrement ou par patient. Ce cadre permettrait d’ajuster un seuil d’alerte selon la charge de relecture acceptable, puis de l’évaluer sur un jeu indépendant. [Portée de la comparaison][nb06]
+
+### 8.4 Démonstration du prototype
+
+Dans l’onglet **Démo** du Streamlit, sélectionner la première situation, puis la ligne **20 223** du test. Le tracé et l’annotation F apparaissent à gauche. À droite, les prédictions archivées montrent que le ResNet-18 augmenté, XGBoost pondéré et la forêt augmentée choisissent F, que le CNN 1D résiduel augmenté choisit N et que le ResNet-18 d’origine choisit V. Un même battement illustre ainsi une détection correcte, une omission et une attribution à une autre classe. [Guide de lancement du Streamlit][streamlit-demo] · [Prédictions des finalistes][test-finalistes]
+
+Sélectionner ensuite le **ResNet-18 augmenté** et cliquer sur **Relancer la prédiction**. Le prototype recharge le modèle sur CPU, calcule le scalogramme du battement avec les paramètres sauvegardés, puis affiche la classe dont le score est maximal. L’interface compare le résultat du rejeu à la prédiction archivée. La figure 27 aide à interpréter le score de F pour ce même tracé. Ce cas illustre le fonctionnement du prototype sur un battement. Les performances comparatives portent sur l’ensemble du test commun. [Code de la démonstration](../streamlit/demo.py) · [Analyse du battement][nb07]
 
 ## 9. Bibliographie
 
@@ -843,7 +911,15 @@ Les cellules indiquent **précision / rappel / F1**. La précision et le rappel 
 
 *Figure C.2. Confusions hors pli du benchmark réglé au F1(all).* Le compact est sur la première ligne et le ResNet-18 sur la seconde. La colonne de gauche présente les données d’origine et celle de droite l’augmentation. [Matrices de validation du notebook 05][nb05]
 
-### C.3 Jeu de test des références sélectionnées au F1 macro
+### C.3 Tests des références de chaque famille
+
+Au test, XGBoost avec MiniRocket entraîné sur données d’origine atteint **0,8759 de F1 macro** et **97,69 % d’exactitude**. Parmi les 556 battements S, 209 sont prédits N. Parmi les 162 F, 42 sont prédits N et 14 sont prédits V. Le rappel atteint 60,4 % pour S et 65,4 % pour F, avec des précisions de 93,9 % et 85,5 %. Le test confirme que ces deux classes restent les plus difficiles pour la référence classique. [Scores globaux et détaillés au test][test1] · [Rapport par classe][class-ml] · [Matrice classique au test](../results/classical/ml_test_confusion.png)
+
+Au test, le CNN 1D résiduel d’origine, retenu au F1(all), obtient **0,901 au F1(all)** et **0,726 au F2(S,F)**. Le résiduel augmenté, retenu au F2(S,F), atteint respectivement **0,908** et **0,794**. Son rappel de S passe de 66,9 à 84,5 % et celui de F de 71,0 à 73,5 %. Les fausses alertes S ou F passent de 0,6 à 6,5 pour 1 000 N. [Évaluation au test des CNN 1D][nb04] · [Prédictions des deux références][test1-predictions]
+
+Le notebook 05 compare deux références sur le test. Le ResNet-18 d’origine réglé au F1(all), réajusté pendant **7 époques**, atteint **0,912 au F1(all)** et **0,786 au F2(S,F)**. Le ResNet-18 augmenté réglé au F2(S,F), réajusté pendant **16 époques**, atteint respectivement **0,915** et **0,843**. Son rappel de F atteint 86,4 %, contre 75,9 % pour cette référence sur données d’origine. La comparaison finale emploie, pour les données d’origine, le fichier issu du réglage au F2(S,F). [Évaluation au test des CNN 2D][nb05] · [Réajustements du notebook 05][resnet18-model-selection]
+
+Le fichier du compact 2D évalué au test dans le protocole initial a été réajusté pendant 30 époques, avec un F2(S,F) de réglage interne de 0,513. [Compact évalué au test][cnn2-f2-selection]
 
 | Classe | Effectif | XGBoost avec MiniRocket | CNN 1D résiduel | ResNet-18 d’origine |
 | --- | --- | --- | --- | --- |
@@ -860,6 +936,16 @@ Les cellules indiquent **précision / rappel / F1**. La précision et le rappel 
 *Figure C.3. Confusions de la référence classique au test. La comparaison commune figure en section 6.*
 
 ### C.4 Jeu de test des cinq finalistes au F3(S,F)
+
+| Configuration | F1(all) | F2(S,F) |
+| --- | ---: | ---: |
+| ResNet-18 augmenté | 0,915 | 0,843 |
+| CNN 1D résiduel augmenté | 0,908 | 0,794 |
+| XGBoost MiniRocket pondéré | 0,806 | 0,721 |
+| Forêt MiniRocket augmentée | 0,845 | 0,745 |
+| ResNet-18 d’origine | 0,881 | 0,663 |
+
+*Tableau C.1. Scores complémentaires sur le test commun, dans l’ordre du classement au F3(S,F).* [Prédictions des finalistes][test-finalistes]
 
 | Classe | Effectif | ResNet-18 augmenté | CNN 1D résiduel augmenté | XGBoost pondéré | Forêt augmentée | ResNet-18 d’origine |
 | --- | ---: | --- | --- | --- | --- | --- |
@@ -965,6 +1051,8 @@ Les modèles sauvegardés sont conservés dans `models/f1_macro/` et `models/f2_
 [test1-predictions]: ../results/comparison/cnn_1d_vs_classical_test_predictions.npz
 [test2-predictions]: ../results/comparison/resnet18_vs_1d_classical_test_predictions.npz
 [test-finalistes]: ../results/comparison/f3_finalists_test_predictions.npz
+[test-baseline]: ../results/comparison/logistic_baseline_test_predictions.npz
+[streamlit-demo]: ../streamlit/README.md#lancement-local
 [test-compact-predictions]: ../results/comparison/cnn_2d_vs_1d_classical_test_predictions.npz
 [f2-comparaison]: ../results/comparison/f2_comparison.csv
 [f2-final]: ../results/comparison/f2_final_selection.csv
