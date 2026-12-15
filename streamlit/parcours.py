@@ -91,20 +91,21 @@ def confusion_chart(labels, predictions, *, normalized, key, height=315):
 
 def compare_confusion_charts(labels, predictions, names, *, family, stage, defaults=(0, 1)):
     st.subheader("Matrices de confusion")
-    if family == "classical":
+    if family in ("classical", "selection"):
         normalized = True
-        sides = ["Matrice 1 · Classifieur, représentation et stratégie de rééquilibrage",
-                 "Matrice 2 · Classifieur, représentation et stratégie de rééquilibrage"]
     else:
         st.caption(
             ("Battements du test." if stage == "Test" else "Prédictions hors pli regroupées en validation externe.")
             + " Les lignes donnent les classes réelles et les colonnes les classes prédites. En pourcentage, la diagonale donne le rappel."
         )
         normalized = st.toggle("Pourcentage par classe réelle", value=True, key=f"matrice-normalisée-{family}")
-        if family in ("selection", "test"):
-            sides = ["Matrice 1 · Finaliste", "Matrice 2 · Finaliste"]
-        else:
-            sides = ["Configuration à gauche", "Configuration à droite"]
+    if family == "classical":
+        sides = ["Matrice 1 · Classifieur, représentation et stratégie de rééquilibrage",
+                 "Matrice 2 · Classifieur, représentation et stratégie de rééquilibrage"]
+    elif family in ("selection", "test"):
+        sides = ["Matrice 1 · Finaliste", "Matrice 2 · Finaliste"]
+    else:
+        sides = ["Configuration à gauche", "Configuration à droite"]
     for column, default, side in zip(st.columns(2, gap="large"), defaults, sides, strict=True):
         with column:
             index = st.selectbox(side, list(range(len(names))), index=default,
@@ -550,12 +551,15 @@ def classical_benchmark():
 
 
 def selection_finale():
-    heading("06 · Validation externe", "Donner davantage de poids aux anomalies manquées",
+    heading("06 · Validation externe", "Choix du modèle",
             "Huit candidats sont comparés au F3(S,F) : trois modèles classiques, deux CNN 1D résiduels, "
             "un CNN 2D compact et deux ResNet-18. Les courbes montrent les cinq premiers après réglage au F2(S,F).")
     reperes(
-        ("Deux erreurs, deux conséquences", "Une omission peut retarder la relecture. Une fausse alerte mobilise du temps et peut être écartée à la relecture du tracé."),
-        ("Poids dans la métrique", "β = 2 donne un poids de 4 aux faux négatifs, β = 3 un poids de 9, pour un faux positif de poids 1. Le coût clinique reste à mesurer."),
+        ("Deux erreurs, deux conséquences", "Manquer une anomalie peut retarder la prise en charge du patient. "
+         "Un rappel élevé réduit les omissions. Une fausse alerte entraîne un contrôle supplémentaire. "
+         "La précision indique la part des alertes qui se confirment."),
+        ("Poids dans la métrique", "Le F3(S,F) privilégie le rappel tout en tenant compte de la précision. "
+         "Dans le score, un faux négatif pèse neuf fois un faux positif, contre quatre fois au F2(S,F)."),
     )
     initial, ranking = validation_finalists()
     finalists = ranking.head(5)
@@ -564,8 +568,6 @@ def selection_finale():
     values = np.linspace(1, 3, 101)
     curves = dict(zip(ordered[CONFIGURATION_COLUMNS].itertuples(index=False, name=None),
                       mean_fbeta(values**2, fractions).T, strict=True))
-    current = ordered.assign(**{"Fβ(S,F)": mean_fbeta(beta**2, fractions)})
-    current = current.sort_values(["Fβ(S,F)", FALSE_ALERTS], ascending=[False, True])
     figure = go.Figure()
     for _, row in finalists.iterrows():
         figure.add_scatter(x=values, y=curves[tuple(row[CONFIGURATION_COLUMNS])], name=model_label(row), mode="lines",
@@ -574,25 +576,14 @@ def selection_finale():
     figure.update_xaxes(title_text="β", dtick=.5, range=[.98, 3.02])
     figure.update_yaxes(title_text="Fβ(S,F)")
     chart(figure, height=355, key="sensibilite")
-    leader = current.iloc[0]
-    st.markdown(f"À **β = {decimal(beta, 1)}**, le **{model_label(leader)}** est premier parmi ces cinq configurations, "
-                f"avec un Fβ(S,F) de **{decimal(leader['Fβ(S,F)'])}**.")
-    st.caption("À β = 1, le graphique donne le F1 moyen sur S et F après réglage ciblé. Le F1(all) initial portait sur les cinq classes.")
     with st.expander("Classement final en validation à β = 3", expanded=True):
         benchmark_scores = initial[[*CONFIGURATION_COLUMNS, MEAN_F2]].rename(columns={MEAN_F2: "F2 initial"})
         recap = finalists.merge(benchmark_scores, on=CONFIGURATION_COLUMNS, validate="one_to_one")
         st.dataframe(ranked_table(recap, [*CONFIGURATION_COLUMNS, *SCORE_COLUMNS, "F2 initial"]),
                      hide_index=True, width="stretch")
-        st.caption("Le F2 initial est mesuré sur les prédictions du benchmark réglé au F1(all).")
-        st.markdown("**Le rang dépend aussi de la précision.** XGBoost pondéré rappelle plus de S et de F que le "
-                    "ResNet-18 d’origine. Sa précision sur S est de **54,2 %**, contre **89,4 %** pour le ResNet-18 d’origine.")
-        st.caption("Matrices des cinq finalistes du tableau, à partir des prédictions obtenues après réglage au F2(S,F). "
-                   "Le curseur β modifie le score calculé sur ces mêmes prédictions.")
         labels, predictions = finalist_validation_predictions()
         names = [f"{rank}. {model_label(row)}" for rank, (_, row) in enumerate(finalists.iterrows(), 1)]
         compare_confusion_charts(labels, predictions, names, family="selection", stage="F3(S,F)")
-    st.info("Sur cette sélection, le ResNet-18 augmenté garde la tête entre β = 1 et β = 3. "
-            "Le choix est fixé en validation à β = 3, avec un F3(S,F) de 0,875.")
     sources(6)
 
 

@@ -101,13 +101,13 @@ Le ResNet-18 d’origine mène au F1 macro à 0,909. Au F2, la version augmenté
 
 *À l’écran — Ouvrir **Sélection**. Pointer « Deux erreurs, deux conséquences » et « Poids dans la métrique ». Faire glisser β de 3 à 1, passer par 2 et revenir à 3. Sous le classement final, choisir ResNet-18 d’origine et XGBoost pondéré dans les matrices. Comparer les lignes S et F.*
 
-Pour fixer la règle finale, je suis revenu à la situation d’usage. Si un battement atypique passe inaperçu, une relecture peut être retardée. Une fausse alerte a également un coût, car elle mobilise du temps, mais un examen du tracé permet souvent de la lever. Je donne donc davantage de poids au rappel de S et F, tout en conservant la précision et la charge d’alertes dans le tableau.
+Pour fixer la règle finale, je suis revenu à la situation d’usage. Une anomalie qui passe inaperçue peut retarder la prise en charge du patient. C’est pourquoi je privilégie le rappel de S et F. Les fausses alertes entraînent des contrôles supplémentaires, et la précision me dit quelle part des alertes se confirme.
 
 Dans le calcul du F-beta, un faux négatif pèse quatre fois un faux positif à bêta égal à deux, et neuf fois à bêta égal à trois. Ce sont des poids dans une métrique. Un ratio de coût clinique demanderait des données sur les décisions et les patients. Pour cette étude, j’ai retenu bêta égal à trois pour refléter la priorité donnée au rappel.
 
 Le graphique suit les cinq finalistes réglés au F2. À bêta égal à un, le score est la moyenne du F1 de S et F. Le classement initial, lui, utilisait le F1 sur cinq classes et les prédictions du premier réglage. Dans la plage de un à trois, le ResNet-18 augmenté reste premier. À bêta égal à trois, il atteint 0,875 en validation.
 
-Le tableau illustre le compromis. En validation, XGBoost pondéré reconnaît davantage de S et de F que le ResNet-18 sur données d’origine. Pourtant, il arrive derrière lui. La précision sur S passe d’environ 89 à 54 % entre les deux. Même un F3, qui privilégie le rappel, prend cette différence en compte.
+Le tableau illustre le compromis. En validation, XGBoost pondéré reconnaît davantage de S et de F que le ResNet-18 d’origine. Il génère aussi 30,8 fausses alertes S ou F pour mille battements N, contre 3,5. Même au F3, ce gain de rappel ne suffit pas à le placer devant.
 
 J’ai fixé les cinq candidats et le modèle retenu sur la validation. Le test va maintenant servir à mesurer ce que ce choix donne sur les battements réservés.
 
