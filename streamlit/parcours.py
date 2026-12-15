@@ -50,6 +50,15 @@ def reperes(*items):
     st.markdown(f'<div class="oral-notes">{cards}</div>', unsafe_allow_html=True)
 
 
+def etapes(*items):
+    cards = "".join(
+        f'<li class="oral-note"><strong><span class="plan-index" aria-hidden="true">{number}</span>'
+        f'{escape(title)}</strong><p>{escape(body)}</p></li>'
+        for number, (title, body) in enumerate(items, start=1)
+    )
+    st.markdown(f'<ol class="presentation-plan" role="list">{cards}</ol>', unsafe_allow_html=True)
+
+
 def chart(figure, *, height=320, key):
     figure.update_layout(
         template="plotly_dark", height=height, margin=dict(l=12, r=16, t=14, b=14),
@@ -137,18 +146,12 @@ def introduction():
         "y compris les moins fréquentes, tout en limitant les fausses alertes."
     )
     st.subheader("Plan de la soutenance")
-    steps = (
+    etapes(
         ("Données et protocole", "Explorer les données, rééquilibrer les classes et définir l’évaluation."),
         ("Modèles", "Comparer le machine learning classique et les CNN 1D et 2D."),
         ("Sélection et test", "Choisir un modèle en validation, puis mesurer ses performances sur le test commun."),
         ("Interprétabilité et démo", "Examiner les erreurs, rejouer une prédiction et conclure sur les limites."),
     )
-    items = "".join(
-        f'<li class="oral-note"><strong><span class="plan-index" aria-hidden="true">{number}</span>'
-        f'{escape(title)}</strong><p>{escape(body)}</p></li>'
-        for number, (title, body) in enumerate(steps, start=1)
-    )
-    st.markdown(f'<ol class="presentation-plan" role="list">{items}</ol>', unsafe_allow_html=True)
 
 
 def donnees_ecg():
@@ -359,31 +362,95 @@ def augmentation_strategy(train, labels):
 
 
 def protocole():
-    heading("03–06 · Méthode commune", "Comparer sur les mêmes plis",
-            "Les transformations, le rééquilibrage et le réglage sont appris à l’intérieur des partitions d’apprentissage.")
-    one, two, three = st.columns(3, gap="large")
-    one.metric("Plis externes", "5")
-    one.markdown("Mesurer les performances sur des battements tenus à l’écart à chaque tour.")
-    two.metric("Plis internes", "3")
-    two.markdown("Choisir les hyperparamètres des modèles classiques ou le nombre d’époques des CNN.")
-    three.metric("Test commun", "21 892")
-    three.markdown("Évaluer les finalistes choisis en validation après réajustement sur tout l’apprentissage.")
-    st.caption("Par tour externe : réglage sur les trois plis internes, réajustement sur tout l’apprentissage du tour, puis prédiction sur le pli externe réservé.")
-    st.subheader("Trois usages des métriques")
-    st.markdown(
-        "1. **F1(all)** pour le réglage initial et le classement. Les cinq classes ont le même poids.\n"
-        "2. **F2(S,F)** pour reclasser les prédictions initiales, puis régler de nouveau les candidats étudiés.\n"
-        "3. **F3(S,F)** pour choisir le modèle final à partir des prédictions de validation des candidats réajustés."
+    heading("03–06 · Méthode commune", "Protocole d’évaluation")
+    view = st.segmented_control(
+        "Volet du protocole", ["Données et validation", "Choix des métriques"],
+        default="Données et validation", label_visibility="collapsed", key="vue-protocole",
     )
-    reperes(
-        ("Ce que minimise le CNN", "L’entropie croisée guide l’apprentissage. Le F2(S,F) de validation interne sert à choisir le nombre d’époques."),
-        ("Ce que mesure la validation externe", "Les mêmes plis servent à comparer les modèles. Le jeu de test est consulté après la sélection des finalistes."),
-    )
-    with st.expander("Comment le score pondère-t-il le rappel ?"):
-        st.latex(r"F_\beta = \frac{(1+\beta^2)VP}{(1+\beta^2)VP+\beta^2 FN+FP}")
-        st.markdown("On calcule le score pour S et pour F, puis on en fait la moyenne. Les faux négatifs pèsent "
-                    "quatre fois un faux positif à β = 2, et neuf fois à β = 3. À β = 1, ce score reste un **F1 sur S et F**.")
+    if view == "Choix des métriques":
+        protocol_metrics()
+    else:
+        protocol_data()
     sources(3, 4, 5, 6)
+
+
+def protocol_data():
+    train, test, outer, inner = st.columns(4, gap="medium")
+    train.metric("Battements d’apprentissage", count(87_554))
+    test.metric("Battements de test", count(21_892))
+    outer.metric("Plis externes", 5)
+    inner.metric("Plis internes", 3)
+
+    st.subheader("Validation imbriquée sur l’apprentissage")
+    st.markdown("Les plis sont stratifiés par classe et identiques pour toutes les familles.")
+    reperes(
+        ("1. Réserver un pli externe", "Ce pli est mis de côté pour mesurer les performances du tour."),
+        ("2. Régler le modèle sur les plis internes", "Les quatre autres plis sont redécoupés en trois plis internes "
+         "pour choisir les hyperparamètres ou le nombre d’époques."),
+        ("3. Réajuster et évaluer", "La configuration retenue est réajustée sur les quatre plis d’apprentissage, "
+         "puis évaluée sur le pli externe réservé."),
+    )
+    st.subheader("Évaluation finale sur le test commun")
+    st.markdown("Les battements de test reflètent le déséquilibre des classes de l’export MIT-BIH.")
+    reperes(
+        ("1. Fixer les finalistes", "Les configurations finalistes et le choix du modèle sont fixés en validation."),
+        ("2. Réajuster les finalistes", "Chaque finaliste est réajusté sur l’ensemble du jeu d’apprentissage."),
+        ("3. Évaluer sur le test commun", "Les finalistes sont évalués sur les mêmes battements de test, réservés jusque-là."),
+    )
+
+
+def protocol_metrics():
+    recall_card, imbalance_card, priority_card = st.columns(3, gap="medium")
+    with recall_card.container(border=True):
+        st.markdown("**1. Repérer les anomalies et limiter les fausses alertes**")
+        st.markdown(
+            "Le **rappel** mesure la part des battements retrouvés dans une classe. "
+            "La **précision** mesure la part des prédictions correctes pour cette classe."
+        )
+        st.latex(
+            r"\begin{gathered}"
+            r"R_c=\frac{\mathrm{VP}_c}{\mathrm{VP}_c+\mathrm{FN}_c} \\ "
+            r"P_c=\frac{\mathrm{VP}_c}{\mathrm{VP}_c+\mathrm{FP}_c}"
+            r"\end{gathered}"
+        )
+    with imbalance_card.container(border=True):
+        st.markdown("**2. Comparer les classes malgré le déséquilibre**")
+        st.markdown(
+            "Le **F1** combine rappel et précision à poids égal. "
+            "Le **F1 macro**, premier critère, moyenne les cinq F1 avec le même poids pour chaque classe."
+        )
+        st.latex(
+            r"\begin{gathered}"
+            r"F_{1,c}=\frac{2P_cR_c}{P_c+R_c} \\ "
+            r"F_1(\mathrm{all})=\frac{1}{5}\sum_c F_{1,c}"
+            r"\end{gathered}"
+        )
+    with priority_card.container(border=True):
+        st.markdown("**3. Privilégier le rappel des classes minoritaires d’intérêt**")
+        st.markdown(
+            "On moyenne le **F bêta** sur **C₁** et **C₂**, les classes minoritaires d’intérêt. "
+            "Avec **β > 1**, le rappel pèse davantage que la précision."
+        )
+        st.latex(
+            r"\begin{gathered}"
+            r"F_{\beta,c}=\frac{(1+\beta^2)P_c R_c}{\beta^2P_c+R_c} \\ "
+            r"F_\beta(C_1,C_2)=\frac{F_{\beta,C_1}+F_{\beta,C_2}}{2}"
+            r"\end{gathered}"
+        )
+
+    st.subheader("Stratégie d’entraînement et de sélection")
+    etapes(
+        ("Entraînement avec réglage au F1(all)",
+         "Choisir les réglages sur les plis internes, puis entraîner les modèles."),
+        ("Classement au F1(all)",
+         "Comparer les configurations sur les prédictions des plis externes."),
+        ("Reclassement au F2(S,F)",
+         "Reclasser les mêmes prédictions pour privilégier le rappel de S et F."),
+        ("Réentraînement avec réglage au F2(S,F)",
+         "Régler de nouveau les candidats retenus et comparer leurs résultats au F2(S,F)."),
+        ("Reclassement final au F3(S,F)",
+         "Choisir le modèle final sur les prédictions de validation des candidats réajustés."),
+    )
 
 
 def classical_design():

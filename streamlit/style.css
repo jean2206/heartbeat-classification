@@ -100,7 +100,8 @@
 .oral-note p { margin: .22rem 0 0; font-size: .88rem; line-height: 1.42; }
 .stMarkdown ol.presentation-plan {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
     gap: 1.75rem;
     list-style: none;
     margin: .25rem 0 .45rem;
@@ -119,7 +120,7 @@
     font-weight: 700;
 }
 @media (max-width: 860px) {
-    .stMarkdown ol.presentation-plan { grid-template-columns: 1fr; }
+    .stMarkdown ol.presentation-plan { grid-auto-flow: row; }
     .presentation-plan li:not(:last-child)::after {
         content: "↓";
         left: 50%;

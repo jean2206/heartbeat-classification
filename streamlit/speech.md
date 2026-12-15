@@ -55,13 +55,13 @@ J’ai aussi vérifié l’effet sur la forme. Les différences d’amplitude en
 
 ## Protocole · 05:05–06:50
 
-*À l’écran — Ouvrir **Protocole**. Pointer les trois niveaux et le déroulé d’un tour externe, puis les trois usages des métriques. Terminer sur « Ce que minimise le CNN ».*
+*À l’écran — Ouvrir **Protocole** sur « Données et validation ». Pointer les jeux d’apprentissage et de test, puis les étapes d’un tour externe. Passer à « Choix des métriques », lire les trois encadrés avec formules, puis suivre les flèches sous « Stratégie d’entraînement et de sélection ».*
 
-Pour attribuer les écarts aux modèles et aux stratégies, j’ai utilisé les mêmes plis pour toutes les familles. Dans chacun des cinq tours externes, je réserve un pli à l’évaluation. Je découpe les battements restants en trois plis internes. C’est là que je choisis les hyperparamètres des classifieurs ou le nombre d’époques des CNN. Je réentraîne ensuite la configuration retenue sur la partie apprentissage du tour et je la mesure sur son pli externe. Le test reste à part pendant cette démarche.
+Je sépare d’abord les données d’apprentissage du test. La validation croisée se déroule sur l’apprentissage, avec les mêmes plis pour tous les modèles. À chaque tour, je réserve un pli externe à l’évaluation. Les quatre autres sont redécoupés en trois plis internes pour régler le modèle. Je réajuste ensuite la configuration retenue sur les quatre plis et je l’évalue sur le pli externe réservé. Je garde le test à part jusqu’à la sélection finale.
 
-J’ai distingué trois décisions. D’abord, je règle et je classe les configurations au F1 macro sur les cinq classes, que je note F1(all). Chaque classe compte pour un cinquième. Ensuite, je recalcule un F2 moyen sur S et F à partir des mêmes prédictions externes. Ce reclassement me dit ce qui change si le rappel des deux classes difficiles devient prioritaire. Je reprends ensuite certaines configurations et je change aussi le critère du réglage interne.
+Pour l’aide à la relecture, je regarde le rappel, c’est-à-dire la part des battements retrouvés, et la précision, la part des signalements corrects. Pour tenir compte du déséquilibre, je commence par le F1 macro. Je calcule d’abord un F1 par classe, qui combine le rappel et la précision à poids égal. Je fais ensuite la moyenne des cinq F1. Une classe rare pèse donc autant qu’une classe fréquente.
 
-Enfin, je sélectionne le modèle au F3(S,F) sur les prédictions de validation des modèles réglés au F2. La raison de ce dernier choix vient du compromis métier, et je vais l’illustrer après les trois benchmarks. Sur les CNN, c’est bien l’entropie croisée qui est minimisée pendant l’apprentissage. Le F2 intervient pour choisir le nombre d’époques.
+Pour cibler les deux classes minoritaires d’intérêt, que je note C1 et C2, je moyenne leurs scores F bêta. Quand bêta dépasse un, le rappel pèse davantage. Je règle les modèles au F1 sur les plis internes, puis je les classe au F1 sur les plis externes. Je reclasse les mêmes prédictions au F2 et je règle à nouveau certains candidats avec ce critère. Le F3 départage enfin les modèles réentraînés en validation.
 
 ## ML classique · 06:50–09:25
 
