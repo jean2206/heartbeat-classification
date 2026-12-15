@@ -5,14 +5,26 @@ import json
 
 import streamlit as st
 
-from donnees import ROOT
+from donnees import ROOT, count
 from parcours import heading, reperes, sources
 
 
 NOTEBOOK = ROOT / "notebooks" / "07_Interpretability.ipynb"
 ATLAS_CELL = "cartes-moyennes-par-classe"
-EXAMPLE_CELL = "0325b499"
-EXAMPLE_INDEX = 1  # Le notebook affiche les cas de S, puis ceux de F.
+F_EXAMPLES = {
+    20223: (
+        "Détection correcte",
+        "Le modèle prédit F. La carte souligne une zone précoce du signal utile, avant le pic vers 540 ms.",
+    ),
+    20219: (
+        "Fusion manquée",
+        "Le modèle prédit N. Pour la cible F, la carte se concentre surtout sur le remplissage de fin de fenêtre.",
+    ),
+    7691: (
+        "Fausse alerte",
+        "Le modèle prédit F sur un battement normal. La carte souligne le début du signal, comme dans la détection correcte.",
+    ),
+}
 CASES = {
     "F → V · Fusion classée ventriculaire": (
         "cam-f-vers-v", 0,
@@ -39,7 +51,7 @@ CASES = {
 @st.cache_data(show_spinner=False)
 def grad_cam_figures(notebook_source):
     cells = json.loads(notebook_source)["cells"]
-    wanted = {ATLAS_CELL, EXAMPLE_CELL} | {cell_id for cell_id, _, _ in CASES.values()}
+    wanted = {ATLAS_CELL} | {cell_id for cell_id, _, _ in CASES.values()}
     figures = {}
     for cell in cells:
         if cell.get("id") in wanted:
@@ -48,9 +60,9 @@ def grad_cam_figures(notebook_source):
                 for output in cell.get("outputs", [])
                 if "image/png" in output.get("data", {})
             ]
-    required = [(ATLAS_CELL, 0), (EXAMPLE_CELL, EXAMPLE_INDEX)]
-    required.extend((cell_id, index) for cell_id, index, _ in CASES.values())
-    if any(len(figures.get(cell_id, [])) <= index for cell_id, index in required):
+    if not figures.get(ATLAS_CELL) or any(
+        len(figures.get(cell_id, [])) <= index for cell_id, index, _ in CASES.values()
+    ):
         raise ValueError("Les figures Grad-CAM doivent être enregistrées dans les sorties du notebook 07.")
     return figures
 
@@ -62,18 +74,19 @@ def interpretabilite():
     view = st.segmented_control(
         "Volet de l’interprétabilité", ["Grad-CAM 2D", "Classement des régions", "Erreur du modèle"],
         default="Grad-CAM 2D", label_visibility="collapsed", key="vue-interpretabilite",
-    )
-    figures = grad_cam_figures(NOTEBOOK.read_text(encoding="utf-8"))
-    if view == "Erreur du modèle":
-        show_errors(figures)
-    elif view == "Classement des régions":
-        show_regions(figures[ATLAS_CELL][0])
+    ) or "Grad-CAM 2D"
+    if view == "Grad-CAM 2D":
+        show_grad_cam()
     else:
-        show_grad_cam(figures[EXAMPLE_CELL][EXAMPLE_INDEX])
+        figures = grad_cam_figures(NOTEBOOK.read_text(encoding="utf-8"))
+        if view == "Classement des régions":
+            show_regions(figures[ATLAS_CELL][0])
+        else:
+            show_errors(figures)
     sources(7)
 
 
-def show_grad_cam(figure):
+def show_grad_cam():
     reperes(
         ("Choisir une classe cible", "Pour un battement, on choisit le score à expliquer, par exemple celui de la classe F "
          "avant le softmax."),
@@ -82,9 +95,17 @@ def show_grad_cam(figure):
         ("Superposer la carte au scalogramme", "On additionne les cartes pondérées et on garde les valeurs positives. "
          "La carte obtenue indique les régions qui soutiennent le score cible."),
     )
-    st.image(figure, width="stretch")
-    st.caption("Classe cible F dans les trois cas. Les tracés ECG sont en haut et les cartes Grad-CAM en bas. "
-               "Les jaunes les plus clairs indiquent le soutien le plus marqué à l’intérieur de chaque carte.")
+    rows = list(F_EXAMPLES)
+    row = st.segmented_control(
+        "Battement de test", rows, default=rows[0], format_func=lambda line: f"Ligne {count(line)}",
+        label_visibility="collapsed", key="ligne-grad-cam",
+    ) or rows[0]
+    title, reading = F_EXAMPLES[row]
+    figure, explanation = st.columns([1.8, 1], gap="large")
+    figure.image(str(ROOT / "streamlit" / "figures" / f"gradcam_f_{row}.png"), width="stretch")
+    with explanation.container(border=True):
+        st.markdown(f"**{title}**")
+        st.markdown(reading)
 
 
 def show_regions(figure):
