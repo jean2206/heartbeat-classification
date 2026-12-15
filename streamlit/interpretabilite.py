@@ -82,8 +82,6 @@ def show_regions(figure):
         ("La carte F se concentre au milieu", "Dans la bande haute, le tiers central du signal utile regroupe "
          "25,7 % de l’intensité Grad-CAM pour 6,8 % des pixels de la carte."),
     )
-    st.caption("La carte native de 2 × 12 situe des zones larges du scalogramme. "
-               "Associer une zone à une onde ECG précise demanderait un recalage sur des annotations.")
 
 
 def show_decisions():
