@@ -551,9 +551,7 @@ def classical_benchmark():
 
 
 def selection_finale():
-    heading("06 · Validation externe", "Choix du modèle",
-            "Huit candidats sont comparés au F3(S,F) : trois modèles classiques, deux CNN 1D résiduels, "
-            "un CNN 2D compact et deux ResNet-18. Les courbes montrent les cinq premiers après réglage au F2(S,F).")
+    heading("06 · Validation externe", "Choix du modèle")
     reperes(
         ("Deux erreurs, deux conséquences", "Manquer une anomalie peut retarder la prise en charge du patient. "
          "Une fausse alerte entraîne un contrôle supplémentaire. "
