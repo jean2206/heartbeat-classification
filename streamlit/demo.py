@@ -80,8 +80,6 @@ def show_case(ranking, signals, labels, predictions, names):
             "Classe prédite": [CLASS_CODES[predicted[row]] for predicted in predictions],
         }), hide_index=True, width="stretch")
         st.caption("Décisions archivées lors de l’évaluation du test commun.")
-        if labels[row] == 3:
-            st.caption("Pour un vrai F, une prédiction V reste un signalement d’anomalie. Une prédiction N laisse passer le battement.")
     rerun, action = st.columns([1.1, 1], vertical_alignment="bottom")
     with rerun:
         index = st.selectbox("Modèle à rejouer sur CPU", list(range(len(names))), format_func=names.__getitem__, key="modele-rejeu")
@@ -133,5 +131,4 @@ def demonstration():
     ranking, signals, labels, predictions = test_finalists()
     names = [model_label(row) for _, row in ranking.iterrows()]
     show_case(ranking, signals, labels, predictions, names)
-    st.caption("Questions et échanges · 10 minutes")
     sources(6)
