@@ -16,6 +16,7 @@ from demo import comparaison_test, demonstration
 from donnees import REPO
 from interpretabilite import interpretabilite
 from parcours import augmentation, classical_benchmark, conclusion, donnees_ecg, introduction, protocole, selection_finale
+from timer.streamlit_state import publish_active_tab
 
 
 st.set_page_config(page_title="Soutenance ECG · Jean Bulté", page_icon="🫀", layout="wide")
@@ -41,8 +42,9 @@ chapters = {
     "Démo": demonstration,
 }
 tabs = st.tabs(list(chapters), key="section", on_change="rerun", bind="query-params")
-for tab, render in zip(tabs, chapters.values(), strict=True):
+for tab, (chapter, render) in zip(tabs, chapters.items(), strict=True):
     if tab.open:
+        publish_active_tab(chapter)
         with tab:
             try:
                 render()
