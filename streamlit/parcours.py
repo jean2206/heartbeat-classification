@@ -90,18 +90,20 @@ def confusion_chart(labels, predictions, *, normalized, key, height=315):
 
 def compare_confusion_charts(labels, predictions, names, *, family, stage, defaults=(0, 1)):
     st.subheader("Matrices de confusion")
-    st.caption(
-        ("Battements du test." if stage == "Test" else "Prédictions hors pli regroupées en validation externe.")
-        + " Les lignes donnent les classes réelles et les colonnes les classes prédites. En pourcentage, la diagonale donne le rappel."
-    )
-    normalized = st.toggle("Pourcentage par classe réelle", value=True, key=f"matrice-normalisée-{family}")
     if family == "classical":
+        normalized = True
         sides = ["Matrice 1 · Classifieur, représentation et stratégie de rééquilibrage",
                  "Matrice 2 · Classifieur, représentation et stratégie de rééquilibrage"]
-    elif family in ("selection", "test"):
-        sides = ["Matrice 1 · Finaliste", "Matrice 2 · Finaliste"]
     else:
-        sides = ["Configuration à gauche", "Configuration à droite"]
+        st.caption(
+            ("Battements du test." if stage == "Test" else "Prédictions hors pli regroupées en validation externe.")
+            + " Les lignes donnent les classes réelles et les colonnes les classes prédites. En pourcentage, la diagonale donne le rappel."
+        )
+        normalized = st.toggle("Pourcentage par classe réelle", value=True, key=f"matrice-normalisée-{family}")
+        if family in ("selection", "test"):
+            sides = ["Matrice 1 · Finaliste", "Matrice 2 · Finaliste"]
+        else:
+            sides = ["Configuration à gauche", "Configuration à droite"]
     for column, default, side in zip(st.columns(2, gap="large"), defaults, sides, strict=True):
         with column:
             index = st.selectbox(side, list(range(len(names))), index=default,
@@ -448,169 +450,126 @@ def protocol_metrics():
          "Reclasser les mêmes prédictions pour privilégier le rappel de S et F."),
         ("Réentraînement avec réglage au F2(S,F)",
          "Régler de nouveau les candidats retenus et comparer leurs résultats au F2(S,F)."),
-        ("Reclassement final au F3(S,F)",
-         "Choisir le modèle final sur les prédictions de validation des candidats réajustés."),
     )
 
 
-def classical_design():
+def classical_algorithms():
     st.subheader("Choix des classifieurs")
     st.markdown(
-        """| Classifieur | Principe et rôle dans la comparaison | Paramètres explorés |
-| --- | --- | --- |
-| **Régression logistique** | Référence linéaire. Chaque score de classe combine les variables d’entrée avec des coefficients ajustés. | Régularisation (`C`). |
-| **Forêt aléatoire** | Les 60 arbres apprennent sur des tirages avec remise et examinent des sous-ensembles aléatoires de variables. Leurs probabilités sont moyennées. | Profondeur et effectif minimal d’une feuille. |
-| **SVM RBF approché** | Une projection de Fourier aléatoire approche le noyau gaussien. Un SVM linéaire dans cet espace peut séparer des classes de façon non linéaire dans l’espace de départ. | Régularisation (`C`) et dimension de la projection. |
-| **XGBoost** | Les arbres sont ajoutés successivement pour améliorer les prédictions de l’ensemble. Ils exploitent les seuils et interactions entre variables. | Profondeur, taux d’apprentissage et nombre d’arbres. |"""
+        """| Classifieur | Principe | Raison du choix | Paramètres explorés |
+| --- | --- | --- | --- |
+| **Régression logistique** | Combine linéairement les variables pour calculer les scores des classes. | Disposer d’une référence linéaire. | Régularisation (`C`). |
+| **Forêt aléatoire** | Moyenne les probabilités de 60 arbres, entraînés sur des tirages avec remise et des sous-ensembles aléatoires de variables à chaque séparation. | Tester un ensemble non linéaire fondé sur le moyennage des arbres. | Profondeur et effectif minimal d’une feuille. |
+| **SVM RBF approché** | Approche le noyau gaussien par une projection de Fourier aléatoire, suivie d’un SVM linéaire. | Explorer des frontières non linéaires avec un coût de calcul compatible avec la taille du jeu. | Régularisation (`C`) et dimension de la projection. |
+| **XGBoost** | Ajoute des arbres successifs qui améliorent la prédiction de l’ensemble. | Comparer le boosting à la forêt aléatoire. | Profondeur, taux d’apprentissage et nombre d’arbres. |"""
     )
-    st.caption("Trois réglages candidats par classifieur, départagés sur les trois plis internes.")
 
+
+def classical_representations():
     st.subheader("Choix de la représentation")
     st.markdown(
-        """| Entrée du classifieur | Variables par battement | Question étudiée |
+        """| Représentation | Principe | Raison du choix |
 | --- | --- | --- |
-| **Signal ECG** | 187 amplitudes ordonnées, zéros terminaux compris. | Quel résultat obtient-on avec le tracé à ses positions d’origine ? |
-| **ACP** | 30 composantes des amplitudes standardisées. | Les directions de plus forte variance suffisent-elles à distinguer les classes ? |
-| **MiniRocket** | 336 proportions issues des réponses de filtres courts. | Les motifs locaux aident-ils lorsque les pics se décalent au sein d’une classe ? |"""
-    )
-
-    st.subheader("Choix du rééquilibrage")
-    st.markdown(
-        """| Stratégie | Battements utilisés | Effet recherché |
-| --- | --- | --- |
-| **Origine** | Battements d’origine, de poids individuel égal. | Mesurer l’effet du déséquilibre observé. |
-| **Pondération** | Mêmes battements, poids inversement proportionnel à l’effectif de leur classe. | Donner le même poids total à chaque classe dans l’ajustement du classifieur. |
-| **Augmentation** | Battements d’origine et variantes étirées ou comprimées, de poids individuel égal. | Remonter chaque classe minoritaire à l’effectif de N en conservant sa distribution de longueurs. |"""
-    )
-    st.caption(
-        "Les transformations, les poids et les variantes sont déterminés sur l’apprentissage de chaque pli. "
-        "Les proportions de classes en validation restent celles des données d’origine."
-    )
-
-
-def minirocket_example():
-    st.subheader("MiniRocket · Du tracé à une variable")
-    st.markdown(
-        "MiniRocket extrait des variables qu’un classifieur utilise ensuite. Il fait glisser "
-        "**84 filtres prédéfinis de 9 coefficients** à plusieurs échelles sur le tracé. "
-        "À chaque position, le filtre calcule une somme pondérée de neuf amplitudes."
-    )
-    train, labels = beats("train")
-    samples = train[labels == 3]
-    lengths = effective_signal_lengths(samples)
-    sample = int(np.argmin(np.abs(lengths - np.median(lengths))))
-    signal = samples[sample, :lengths[sample]]
-    weights = np.array([-1, -1, -1, 2, 2, 2, -1, -1, -1])
-
-    dilation_control, threshold_control, summary = st.columns(3, gap="large", vertical_alignment="center")
-    with dilation_control:
-        dilation = st.select_slider("Dilatation du filtre", options=[1, 2, 4], value=1, key="minirocket-dilatation")
-    with threshold_control:
-        threshold = st.slider("Seuil de réponse", -2.0, 2.0, .2, .05, key="minirocket-seuil")
-    span = 1 + (len(weights) - 1) * dilation
-    windows = np.lib.stride_tricks.sliding_window_view(signal, span)[:, ::dilation]
-    responses = windows @ weights
-    centers = TIME_MS[span // 2:span // 2 + len(responses)]
-    above = responses > threshold
-    with summary:
-        st.metric("Part des réponses au-dessus du seuil (PPV)", pct(above.mean()))
-        st.caption(
-            f"{above.sum()} réponses sur {len(responses)}. Avec une dilatation de {dilation}, les 9 points du filtre "
-            f"couvrent {span} positions du tracé."
-        )
-
-    start = int(np.argmax(responses))  # Fenêtre produisant la réponse la plus élevée.
-    stop = start + span - 1
-    xaxis = dict(title_text="Temps dans le segment (ms)", range=[-8, TIME_MS[len(signal) - 1] + 8])
-    left, right = st.columns(2, gap="large")
-    with left:
-        st.subheader("Battement et fenêtre du filtre")
-        figure = go.Figure(go.Scatter(x=TIME_MS[:len(signal)], y=signal, line=dict(color=TEAL, width=2.3)))
-        filter_samples = np.arange(start, stop + 1, dilation)
-        figure.add_vrect(x0=TIME_MS[start], x1=TIME_MS[stop], fillcolor=RUST, opacity=.12, line_width=0)
-        figure.add_scatter(x=TIME_MS[filter_samples], y=signal[filter_samples], mode="markers",
-                           marker=dict(color=RUST, size=6))
-        figure.update_layout(showlegend=False)
-        figure.update_xaxes(**xaxis)
-        figure.update_yaxes(title_text="Amplitude normalisée")
-        chart(figure, height=235, key="minirocket-signal")
-    with right:
-        st.subheader("Réponse du filtre et seuil")
-        figure = go.Figure(go.Scatter(x=centers, y=responses, line=dict(color=TEAL, width=2.3)))
-        figure.add_hline(y=threshold, line_color=RUST, line_dash="dash", annotation_text="Seuil")
-        figure.add_scatter(x=centers[above], y=responses[above], mode="markers", marker=dict(color=RUST, size=5))
-        figure.update_layout(showlegend=False)
-        figure.update_xaxes(**xaxis)
-        figure.update_yaxes(title_text="Somme pondérée")
-        chart(figure, height=235, key="minirocket-reponse")
-    st.caption(
-        "Exemple sur la partie utile d’un battement F. Les points à gauche indiquent les neuf amplitudes de la fenêtre "
-        "qui donne la réponse maximale. Les points à droite sont les réponses qui dépassent strictement le seuil."
-    )
-    st.markdown(
-        "Dans le benchmark, les seuils sont déterminés à partir des quantiles de réponses sur l’apprentissage de chaque pli. "
-        "Chaque battement produit **336 proportions**, pour des combinaisons filtre, dilatation et seuil. "
-        "En comptant les dépassements, on résume la présence de certains motifs sans conserver leur position exacte."
+| **Signal ECG** | Utilise les 187 amplitudes ordonnées, zéros terminaux compris. | Garder le tracé brut comme référence. |
+| **ACP** | Projette les amplitudes standardisées sur 30 composantes principales. | Vérifier si une représentation compacte conserve l’information utile à la classification. |
+| **MiniRocket** | Applique des filtres courts à plusieurs dilatations. Les proportions de réponses au-dessus de différents seuils donnent 336 variables par battement. | Capter des motifs locaux à plusieurs échelles, même lorsque leur position varie. |"""
     )
     st.caption("[Dempster, Schmidt et Webb (2021), article MiniRocket](https://arxiv.org/abs/2012.08791)")
 
 
+def classical_rebalancing():
+    st.subheader("Choix du rééquilibrage")
+    st.markdown(
+        """| Stratégie | Principe | Raison du choix |
+| --- | --- | --- |
+| **Origine** | Utilise les battements d’origine avec un poids individuel égal. | Disposer d’une référence pour mesurer l’effet du rééquilibrage. |
+| **Pondération** | Attribue à chaque battement un poids inversement proportionnel à l’effectif de sa classe. | Donner le même poids total à chaque classe pendant l’ajustement. |
+| **Augmentation** | Ajoute des variantes obtenues en étirant ou en comprimant des battements donneurs. | Ramener les classes minoritaires à l’effectif de N en conservant leur distribution de longueurs à l’arrondi près. |"""
+    )
+
+
+def classical_representation_effect(first, ranked, score, retuned):
+    representations = ["Samples", "Samples + PCA", "MiniRocket"]
+    st.subheader("Effet de la représentation")
+    if retuned:
+        candidates = ranked.set_index(["Model", "Strategy"])
+        comparison = first.pivot(index=["Model", "Strategy"], columns="Representation", values=score)
+        comparison = comparison.loc[candidates.index, representations].rename(columns=name).add_suffix(" · initial")
+        comparison["MiniRocket · après réglage ciblé"] = candidates[MEAN_F2]
+        st.caption("Le réglage ciblé porte uniquement sur MiniRocket. Les trois colonnes « initial » "
+                   "comparent les représentations au F2(S,F) avant ce réglage.")
+    else:
+        original = first.loc[first["Strategy"].eq("Original")]
+        comparison = original.pivot(index="Model", columns="Representation", values=score)
+        comparison = comparison[representations].rename(columns=name)
+        metric = "F1(all)" if score == "mean_f1" else "F2(S,F)"
+        st.caption(f"Comparaison au {metric} sur données d’origine, à classifieur fixé.")
+
+    table = comparison.reset_index()
+    for column in comparison.index.names:
+        table[column] = table[column].map(name)
+    table = table.rename(columns={"Model": "Classifieur", "Strategy": "Rééquilibrage"})
+    st.dataframe(table.style.format(decimal, subset=comparison.columns.tolist()), hide_index=True, width="stretch")
+
+
 def classical_benchmark():
-    heading("03 · Machine learning", "Quatre classifieurs, trois représentations, trois stratégies",
-            "Les **36 configurations (4 × 3 × 3)** suivent les mêmes plis. On peut ainsi comparer les modalités d’un axe "
-            "en gardant les deux autres fixes.")
+    heading("03 · Benchmark classique", "Machine learning",
+            "La comparaison repose sur les mêmes plis et croise trois axes. "
+            "On fait varier **l’algorithme de classification**, "
+            "**la représentation du signal ECG** et **le rééquilibrage des classes**.")
+    views = {
+        "Algorithmes": classical_algorithms,
+        "Représentation": classical_representations,
+        "Rééquilibrage": classical_rebalancing,
+    }
     view = st.segmented_control(
-        "Présentation du benchmark classique", ["Choix expérimentaux", "MiniRocket", "Résultats"],
-        default="Choix expérimentaux", label_visibility="collapsed", key="vue-ml",
+        "Présentation du benchmark classique", [*views, "Résultats"],
+        default="Algorithmes", label_visibility="collapsed", key="vue-ml",
     )
     if view != "Résultats":
-        if view == "MiniRocket":
-            minirocket_example()
-        else:
-            classical_design()
+        views[view or "Algorithmes"]()
         sources(3)
         return
     first, targeted = benchmark("classical")
-    stage = st.segmented_control("Étape du benchmark", ["F1(all)", "Reclassement F2(S,F)", "Réglage ciblé F2(S,F)"],
-                                 default="F1(all)", selection_mode="single", key="etape-classical")
-    if stage == "Réglage ciblé F2(S,F)":
+    initial_stage, reclassified_stage, targeted_stage = "Réglage initial F1(all)", "Reclassement F2(S,F)", "Réglage ciblé F2(S,F)"
+    stage = st.segmented_control("Étape du benchmark", [initial_stage, reclassified_stage, targeted_stage],
+                                 default=initial_stage, selection_mode="single", key="etape-classical") or initial_stage
+    score = "mean_f1" if stage == initial_stage else MEAN_F2
+    retuned = stage == targeted_stage
+    if retuned:
         initial = first[[*CONFIGURATION_COLUMNS, MEAN_F2]].rename(columns={MEAN_F2: "F2 initial"})
         ranked = targeted.merge(initial, on=CONFIGURATION_COLUMNS, validate="one_to_one").sort_values(MEAN_F2, ascending=False)
         columns = [*CONFIGURATION_COLUMNS, MEAN_F2, "F2 initial", "Recall S", "Recall F", FALSE_ALERTS]
-        reading = f"{len(ranked)} candidats réglés à nouveau. Les deux colonnes F2 comparent la même configuration avant et après réglage."
     else:
-        by = MEAN_F2 if stage == "Reclassement F2(S,F)" else "mean_f1"
-        other = MEAN_F2 if by == "mean_f1" else "mean_f1"
-        ranked = first.sort_values(by, ascending=False).head(5)
-        columns = [*CONFIGURATION_COLUMNS, by, other, "Recall S", "Recall F", FALSE_ALERTS]
-        reading = (
-            "Top 5 après reclassement au F2(S,F) des prédictions initiales." if by == MEAN_F2
-            else "Top 5 au F1(all) des prédictions issues du réglage initial."
-        )
+        other = MEAN_F2 if score == "mean_f1" else "mean_f1"
+        ranked = first.sort_values(score, ascending=False).head(5)
+        columns = [*CONFIGURATION_COLUMNS, score, other, "Recall S", "Recall F", FALSE_ALERTS]
     st.dataframe(ranked_table(ranked, columns), hide_index=True, width="stretch")
-    st.caption(f"{reading} Validation externe. Fausses alertes = battements N prédits S ou F, pour 1 000 N.")
 
-    labels, archive = validation_predictions("classical", stage == "Réglage ciblé F2(S,F)")
+    labels, archive = validation_predictions("classical", retuned)
     keys = list(ranked[CONFIGURATION_COLUMNS].itertuples(index=False, name=None))
     names = [f"{rank}. " + " · ".join(map(name, key)) for rank, key in enumerate(keys, 1)]
     compare_confusion_charts(labels, [archive[key] for key in keys], names, family="classical", stage=stage)
 
-    with st.expander("Effet de la représentation sur le F1(all)"):
-        original = first.loc[first["Strategy"].eq("Original")]
-        representations = ["Samples", "Samples + PCA", "MiniRocket"]
-        comparison = original.pivot(index="Model", columns="Representation", values="mean_f1")[representations]
-        comparison = comparison.rename(index=name, columns=name).rename_axis("Classifieur")
-        st.dataframe(comparison.style.format("{:.3f}"), width="stretch")
-        st.caption("Sur données d’origine, la régression logistique passe de 0,660 avec le signal ECG à 0,872 avec MiniRocket.")
-    st.subheader("Conclusion du benchmark")
-    st.markdown(
-        "- **La représentation compte.** MiniRocket donne le meilleur F1(all) dans les douze comparaisons "
-        "à classifieur et rééquilibrage fixés. Les trois candidats retenus utilisent cette représentation.\n"
-        "- **Le critère change le choix.** XGBoost sur données d’origine mène au F1(all). La forêt augmentée mène au F2(S,F). "
-        "XGBoost pondéré rappelle davantage de S et F que la forêt augmentée, avec **30,8 fausses alertes pour 1 000 N contre 16,7**.\n"
-        "- **Le reclassement suffit pour les grilles testées.** Le réglage ciblé au F2(S,F) retrouve les mêmes "
-        "hyperparamètres dans les **15 évaluations** et les mêmes scores externes."
-    )
+    classical_representation_effect(first, ranked, score, retuned)
+    st.subheader("Conclusion")
+    leader = ranked.iloc[0]
+    if retuned:
+        reperes(("Réglages identiques", "Les 15 évaluations retrouvent les mêmes hyperparamètres et scores externes. "
+                 "Ce constat vaut pour les grilles testées."))
+    elif stage == reclassified_stage:
+        reperes(
+            ("Meilleur F2(S,F)", f"{model_label(leader)} atteint {decimal(leader[MEAN_F2])}."),
+            ("Rappel et fausses alertes", "XGBoost pondéré reconnaît davantage de S et F que la forêt augmentée, "
+             "avec 30,8 contre 16,7 fausses alertes pour 1 000 N."),
+        )
+    else:
+        reperes(
+            ("Meilleur F1(all)", f"{model_label(leader)} atteint {decimal(leader['mean_f1'])}."),
+            ("Rappel des classes S et F", f"Le premier modèle reconnaît {pct(leader['Recall S'])} des S et "
+             f"{pct(leader['Recall F'])} des F."),
+            ("Effet de la représentation", "MiniRocket mène dans les douze comparaisons à classifieur et rééquilibrage fixés."),
+        )
     sources(3)
 
 
