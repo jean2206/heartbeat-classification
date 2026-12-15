@@ -11,6 +11,8 @@ from parcours import heading, reperes, sources
 
 NOTEBOOK = ROOT / "notebooks" / "07_Interpretability.ipynb"
 ATLAS_CELL = "cartes-moyennes-par-classe"
+EXAMPLE_CELL = "0325b499"
+EXAMPLE_INDEX = 1  # Le notebook affiche les cas de S, puis ceux de F.
 CASES = {
     "F → V · Fusion classée ventriculaire": (
         "cam-f-vers-v", 0,
@@ -37,7 +39,7 @@ CASES = {
 @st.cache_data(show_spinner=False)
 def grad_cam_figures(notebook_source):
     cells = json.loads(notebook_source)["cells"]
-    wanted = {ATLAS_CELL} | {cell_id for cell_id, _, _ in CASES.values()}
+    wanted = {ATLAS_CELL, EXAMPLE_CELL} | {cell_id for cell_id, _, _ in CASES.values()}
     figures = {}
     for cell in cells:
         if cell.get("id") in wanted:
@@ -46,9 +48,9 @@ def grad_cam_figures(notebook_source):
                 for output in cell.get("outputs", [])
                 if "image/png" in output.get("data", {})
             ]
-    if not figures.get(ATLAS_CELL) or any(
-        len(figures.get(cell_id, [])) <= index for cell_id, index, _ in CASES.values()
-    ):
+    required = [(ATLAS_CELL, 0), (EXAMPLE_CELL, EXAMPLE_INDEX)]
+    required.extend((cell_id, index) for cell_id, index, _ in CASES.values())
+    if any(len(figures.get(cell_id, [])) <= index for cell_id, index in required):
         raise ValueError("Les figures Grad-CAM doivent être enregistrées dans les sorties du notebook 07.")
     return figures
 
@@ -57,14 +59,41 @@ def interpretabilite():
     heading("07 · Grad-CAM 2D", "Comprendre les décisions du ResNet-18",
             "Quelles régions du scalogramme soutiennent les décisions du modèle augmenté ? "
             "Que peut-on expliquer quand il se trompe ?")
+    view = st.segmented_control(
+        "Volet de l’interprétabilité", ["Grad-CAM 2D", "Classement des régions", "Erreur du modèle"],
+        default="Grad-CAM 2D", label_visibility="collapsed", key="vue-interpretabilite",
+    )
     figures = grad_cam_figures(NOTEBOOK.read_text(encoding="utf-8"))
+    if view == "Erreur du modèle":
+        show_errors(figures)
+    elif view == "Classement des régions":
+        show_regions(figures[ATLAS_CELL][0])
+    else:
+        show_grad_cam(figures[EXAMPLE_CELL][EXAMPLE_INDEX])
+    sources(7)
 
+
+def show_grad_cam(figure):
+    reperes(
+        ("Choisir une classe cible", "Pour un battement, on choisit le score à expliquer, par exemple celui de la classe F "
+         "avant le softmax."),
+        ("Pondérer les cartes du réseau", "On calcule le gradient du score cible par rapport aux activations du dernier "
+         "étage résiduel. Le gradient moyen en temps et en fréquence donne un poids par carte."),
+        ("Superposer la carte au scalogramme", "On additionne les cartes pondérées et on garde les valeurs positives. "
+         "La carte obtenue indique les régions qui soutiennent le score cible."),
+    )
+    st.image(figure, width="stretch")
+    st.caption("Classe cible F dans les trois cas. Les tracés ECG sont en haut et les cartes Grad-CAM en bas. "
+               "Les jaunes les plus clairs indiquent le soutien le plus marqué à l’intérieur de chaque carte.")
+
+
+def show_regions(figure):
     st.subheader("Quelles régions comptent pour chaque classe ?")
     st.markdown(
         "Chaque carte moyenne regroupe **128 battements correctement classés**. "
         "Une couleur plus intense signale une région qui soutient davantage le score de la classe."
     )
-    st.image(figures[ATLAS_CELL][0], width="stretch")
+    st.image(figure, width="stretch")
     reperes(
         ("Grad-CAM · 7,9–15,0 Hz", "La région dominante se situe au milieu du signal utile "
          "pour N, S et F, et au début pour V et Q."),
@@ -74,6 +103,8 @@ def interpretabilite():
     st.caption("La carte native de 2 × 12 situe des zones larges du scalogramme. "
                "Associer une zone à une onde ECG précise demanderait un recalage sur des annotations.")
 
+
+def show_errors(figures):
     st.subheader("Pourquoi le modèle se trompe-t-il ?")
     selected = st.selectbox("Erreur à examiner", list(CASES), key="cas-grad-cam")
     cell_id, index, reading = CASES[selected]
@@ -83,4 +114,3 @@ def interpretabilite():
     st.markdown(reading)
     st.caption("Les essais conservent le signal utile et modifient seulement le remplissage avant de recalculer "
                "le scalogramme. Ils peuvent aussi dégrader des décisions correctes.")
-    sources(7)

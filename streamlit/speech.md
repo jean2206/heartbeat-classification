@@ -123,9 +123,9 @@ Suivons maintenant la ligne F et la colonne N. Le CNN 1D classe 23 fusions comme
 
 ## Interprétabilité · 16:55–18:00
 
-*À l’écran — Ouvrir **Interprétabilité**. Pointer la bande supérieure sur les cartes moyennes et le repère sur le masquage de F. Descendre sur le premier cas, F classé V, et montrer le début des deux cartes.*
+*À l’écran — Ouvrir **Interprétabilité** sur « Grad-CAM 2D » et montrer la carte du F correctement détecté. Dans « Classement des régions », pointer la bande haute et le repère sur le masquage de F. Passer à « Erreur du modèle » et montrer le début des cartes du F classé V.*
 
-J’ai utilisé Grad-CAM pour repérer les régions qui soutiennent chaque classe. Ici, je moyenne 128 battements bien classés par classe. Dans la bande haute du scalogramme, N, S et F ressortent surtout au milieu du signal utile, et V et Q au début. J’ai vérifié ces cartes en masquant certaines zones. Pour F, masquer le début de cette bande réduit davantage le score que masquer le milieu.
+Grad-CAM utilise le gradient du score d’une classe pour pondérer les dernières cartes du réseau. Ici, les zones colorées soutiennent le score de F. En moyennant 128 battements bien classés par classe, je retrouve surtout la bande haute, au milieu pour N, S et F et au début pour V et Q. Pour F, masquer le début de cette bande fait pourtant davantage baisser le score que masquer le milieu.
 
 Regardez cette fusion classée V. Les deux cartes se recouvrent au début du tracé. En gardant la partie utile intacte et en modifiant seulement le remplissage, je récupère cet exemple et six autres fusions classées V. Pour les cinq fusions classées N, la cause reste ouverte.
 
