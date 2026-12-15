@@ -70,9 +70,9 @@ def show_grad_cam():
 
 def show_regions(figure):
     st.subheader("Quelles régions comptent pour chaque classe ?")
-    st.markdown(
-        "Chaque carte moyenne regroupe **128 battements correctement classés**. "
-        "Une couleur plus intense signale une région qui soutient davantage le score de la classe."
+    reperes(
+        ("128 battements correctement classés", "Les cartes Grad-CAM sont moyennées séparément pour chaque classe."),
+        ("Lecture des couleurs", "Une couleur plus intense signale une région qui soutient davantage le score de la classe."),
     )
     st.image(figure, width="stretch")
     reperes(
