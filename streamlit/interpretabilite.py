@@ -72,17 +72,17 @@ def interpretabilite():
             "Quelles régions du scalogramme soutiennent les décisions du modèle augmenté ? "
             "Que peut-on expliquer quand il se trompe ?")
     view = st.segmented_control(
-        "Volet de l’interprétabilité", ["Grad-CAM 2D", "Classement des régions", "Erreur du modèle"],
+        "Volet de l’interprétabilité", ["Grad-CAM 2D", "Décisions du modèle", "Classement des régions"],
         default="Grad-CAM 2D", label_visibility="collapsed", key="vue-interpretabilite",
     ) or "Grad-CAM 2D"
     if view == "Grad-CAM 2D":
         show_grad_cam()
     else:
         figures = grad_cam_figures(NOTEBOOK.read_text(encoding="utf-8"))
-        if view == "Classement des régions":
-            show_regions(figures[ATLAS_CELL][0])
+        if view == "Décisions du modèle":
+            show_decisions(figures)
         else:
-            show_errors(figures)
+            show_regions(figures[ATLAS_CELL][0])
     sources(7)
 
 
@@ -114,7 +114,7 @@ def show_regions(figure):
                "Associer une zone à une onde ECG précise demanderait un recalage sur des annotations.")
 
 
-def show_errors(figures):
+def show_decisions(figures):
     st.subheader("Exemples pour la classe F")
     rows = list(F_EXAMPLES)
     row = st.segmented_control(
