@@ -135,7 +135,7 @@ Regardez cette fusion classée V. Les deux cartes se recouvrent au début du tra
 
 Sur le même test, je mets en regard la régression logistique sur le signal d’origine et le ResNet-18 augmenté. Le F3 moyen sur S et F passe de 0,414 à 0,851. Regardez la colonne N. Les battements S classés N passent de 299 à 66, et les fusions de 93 à 5. Les fausses alertes S ou F passent de 2,6 à 6,7 pour mille battements N. C’est le compromis que je retiens pour l’aide à la relecture.
 
-Avec plus de temps, je vérifierais d’abord ce résultat sur des patients indépendants. Je réglerais ensuite les modèles directement au F3 en validation interne pour voir si ce choix améliore le compromis entre omissions et fausses alertes. Enfin, je reprendrais le traitement du remplissage, qui suffit à modifier certaines décisions.
+Avec plus de temps, je vérifierais d’abord ce résultat sur des patients indépendants. Je réglerais ensuite les modèles directement au F3 en validation interne pour voir si ce choix améliore le compromis entre omissions et fausses alertes.
 
 ## Démo · 19:10–20:00
 

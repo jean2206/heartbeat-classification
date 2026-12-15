@@ -595,15 +595,13 @@ def conclusion():
     heading("Bilan du projet", "Conclusion",
             f"Le **{titles[1]}** a été retenu avec un **F3(S,F) de {decimal(validation.iloc[0][MEAN_F3])} en validation**.")
     st.subheader("Comparaison au test")
-    metrics = [MEAN_F3, "F1 macro", MEAN_F2, "Recall S", "Recall F", FALSE_ALERTS]
-    table = ranked_table(scores, metrics).drop(columns="Rang")
-    table.index = list(titles)
-    card_labels = ("F3(S,F)", "Rappel S", "Rappel F", "Fausses alertes / 1 000 N")
-    for title, row in table.iterrows():
+    for title, (_, row) in zip(titles, scores.iterrows(), strict=True):
         st.markdown(f"**{title}**")
-        for column, label in zip(st.columns(4, gap="medium"), card_labels, strict=True):
-            column.metric(label, row[label])
-    st.dataframe(table.T.rename_axis("Métrique").reset_index(), hide_index=True, width="stretch")
+        f3, recall_s, recall_f, alerts = st.columns(4, gap="medium")
+        f3.metric("F3(S,F)", decimal(row[MEAN_F3]))
+        recall_s.metric("Rappel S", pct(row["Recall S"]))
+        recall_f.metric("Rappel F", pct(row["Recall F"]))
+        alerts.metric("Fausses alertes / 1 000 N", decimal(row[FALSE_ALERTS], 1))
     st.caption("Les fausses alertes comptent les N prédits S ou F pour 1 000 N.")
 
     st.subheader("Matrices de confusion au test")
@@ -618,7 +616,5 @@ def conclusion():
          "repartir des enregistrements sources pour séparer les patients et valider sur une autre cohorte."),
         ("Réentraîner les modèles au F3", "Choisir les hyperparamètres ou le nombre d’époques au F3(S,F) en validation "
          "interne, puis comparer les modèles réentraînés à ceux réglés au F2(S,F)."),
-        ("Robustesse du signal", "Le remplissage change certaines décisions. Comparer plusieurs traitements "
-         "de fin de fenêtre et variantes d’augmentation sur tous les battements."),
     )
     sources(1, 2, 6, 7)
