@@ -68,9 +68,11 @@ def grad_cam_figures(notebook_source):
 
 
 def interpretabilite():
-    heading("07 · Grad-CAM 2D", "Comprendre les décisions du ResNet-18",
-            "Quelles régions du scalogramme soutiennent les décisions du modèle augmenté ? "
-            "Que peut-on expliquer quand il se trompe ?")
+    heading("07 · Grad-CAM 2D", "Comprendre les décisions du ResNet-18")
+    reperes(
+        ("Régions du scalogramme", "Repérer les zones qui soutiennent le score de chaque classe pour le ResNet-18 augmenté."),
+        ("Analyse des erreurs", "Examiner les battements mal classés pour comprendre ce qui a pu orienter la décision du modèle."),
+    )
     view = st.segmented_control(
         "Volet de l’interprétabilité", ["Grad-CAM 2D", "Décisions du modèle", "Classement des régions"],
         default="Grad-CAM 2D", label_visibility="collapsed", key="vue-interpretabilite",
