@@ -124,14 +124,9 @@ def show_results(family):
         before = initial[[*CONFIGURATION_COLUMNS, MEAN_F2]].rename(columns={MEAN_F2: "F2 initial"})
         scores = targeted.merge(before, on=CONFIGURATION_COLUMNS, validate="one_to_one").sort_values(MEAN_F2, ascending=False)
         columns = [MEAN_F2, "F2 initial", "mean_f1"]
-        st.caption(
-            f"Le nombre d’époques est réglé au F2(S,F) pour le {name(CNN_MODELS[family][1])} sur données d’origine "
-            "et augmentées. Les variantes pondérées figurent au reclassement avec leur réglage initial au F1(all)."
-        )
     elif stage == RECLASSIFIED:
         scores = initial.sort_values(MEAN_F2, ascending=False)
         columns = [MEAN_F2, "mean_f1"]
-        st.caption("Les six configurations sont reclassées au F2(S,F) à partir des prédictions de validation du réglage initial au F1(all).")
     else:
         scores = initial.sort_values("mean_f1", ascending=False)
         columns = ["mean_f1", MEAN_F2]
