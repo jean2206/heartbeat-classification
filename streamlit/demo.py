@@ -121,7 +121,7 @@ def comparaison_test():
          "validation. Le CNN 1D résiduel augmenté arrive deuxième à 0,792."),
         ("Moins de fusions classées normales", "Face au CNN 1D résiduel augmenté, le ResNet-18 augmenté reconnaît "
          "86,4 % des F contre 73,5 %. Le nombre de F classés N passe de 23 à 5."),
-        ("Même rappel de F, davantage de fausses alertes", "XGBoost pondéré reconnaît aussi 86,4 % des F. "
+        ("Moins de fausses alertes", "XGBoost pondéré reconnaît aussi 86,4 % des F. "
          "Il génère 34,3 fausses alertes pour 1 000 N, contre 6,7 pour le modèle retenu."),
     )
     compare_confusion_charts(labels, predictions, names, family="test", stage="Test")
