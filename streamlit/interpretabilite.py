@@ -95,17 +95,6 @@ def show_grad_cam():
         ("Superposer la carte au scalogramme", "On additionne les cartes pondérées et on garde les valeurs positives. "
          "La carte obtenue indique les régions qui soutiennent le score cible."),
     )
-    rows = list(F_EXAMPLES)
-    row = st.segmented_control(
-        "Battement de test", rows, default=rows[0], format_func=lambda line: f"Ligne {count(line)}",
-        label_visibility="collapsed", key="ligne-grad-cam",
-    ) or rows[0]
-    title, reading = F_EXAMPLES[row]
-    figure, explanation = st.columns([1.8, 1], gap="large")
-    figure.image(str(ROOT / "streamlit" / "figures" / f"gradcam_f_{row}.png"), width="stretch")
-    with explanation.container(border=True):
-        st.markdown(f"**{title}**")
-        st.markdown(reading)
 
 
 def show_regions(figure):
@@ -126,6 +115,19 @@ def show_regions(figure):
 
 
 def show_errors(figures):
+    st.subheader("Exemples pour la classe F")
+    rows = list(F_EXAMPLES)
+    row = st.segmented_control(
+        "Battement de test", rows, default=rows[0], format_func=lambda line: f"Ligne {count(line)}",
+        label_visibility="collapsed", key="ligne-grad-cam",
+    ) or rows[0]
+    title, reading = F_EXAMPLES[row]
+    figure, explanation = st.columns([1.8, 1], gap="large")
+    figure.image(str(ROOT / "streamlit" / "figures" / f"gradcam_f_{row}.png"), width="stretch")
+    with explanation.container(border=True):
+        st.markdown(f"**{title}**")
+        st.markdown(reading)
+
     st.subheader("Pourquoi le modèle se trompe-t-il ?")
     selected = st.selectbox("Erreur à examiner", list(CASES), key="cas-grad-cam")
     cell_id, index, reading = CASES[selected]
