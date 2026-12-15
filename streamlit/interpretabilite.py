@@ -78,7 +78,7 @@ def show_regions(figure):
     reperes(
         ("La bande haute domine", "Pour chacune des cinq classes, la région la plus intense se situe entre 7,9 et 15,0 Hz."),
         ("Deux localisations dans le battement", "Dans cette bande, le maximum se situe au milieu du signal utile "
-         "pour N, S et F, et au début pour V et Q. Chez S, les deux premiers tiers ont des poids voisins."),
+         "pour N, S et F, et au début pour V et Q."),
         ("La carte F se concentre au milieu", "Dans la bande haute, le tiers central du signal utile regroupe "
          "25,7 % de l’intensité Grad-CAM pour 6,8 % des pixels de la carte."),
     )
