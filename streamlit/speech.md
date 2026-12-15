@@ -137,7 +137,7 @@ Sur le même test, le F3 passe de 0,414 avec la régression logistique à 0,851 
 
 Je retiens l’intérêt d’augmenter les classes rares, de représenter les motifs du signal à plusieurs échelles et de choisir une métrique centrée sur S et F.
 
-Avec plus de temps, je vérifierais ces résultats sur des patients indépendants. Je réglerais aussi les modèles au F3 en validation interne pour voir si cela améliore le compromis entre omissions et fausses alertes.
+Avec plus de temps, je vérifierais ces résultats sur des patients indépendants et je réglerais les modèles au F3 en validation interne. J’étudierais aussi davantage d’erreurs pour voir si adapter le remplissage permet de réduire les omissions.
 
 ## Démo · 19:10–20:00
 

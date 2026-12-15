@@ -614,5 +614,7 @@ def conclusion():
          "repartir des enregistrements sources pour séparer les patients et valider sur une autre cohorte."),
         ("Réentraîner les modèles au F3", "Choisir les hyperparamètres ou le nombre d’époques au F3(S,F) en validation "
          "interne, puis comparer les modèles réentraînés à ceux réglés au F2(S,F)."),
+        ("Approfondir l’interprétabilité", "Croiser Grad-CAM et masquage sur davantage d’erreurs pour distinguer "
+         "l’influence des motifs ECG de celle du remplissage. Tester ensuite si modifier le prétraitement réduit les omissions."),
     )
-    sources(1, 2, 3, 5, 6)
+    sources(1, 2, 3, 5, 6, 7)
