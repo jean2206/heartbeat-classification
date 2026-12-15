@@ -133,4 +133,5 @@ def demonstration():
     ranking, signals, labels, predictions = test_finalists()
     names = [model_label(row) for _, row in ranking.iterrows()]
     show_case(ranking, signals, labels, predictions, names)
+    st.caption("Questions et échanges · 10 minutes")
     sources(6)

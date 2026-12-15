@@ -153,7 +153,7 @@ def introduction():
         ("Données et protocole", "Explorer les données, rééquilibrer les classes et définir l’évaluation."),
         ("Modèles", "Comparer le machine learning classique et les CNN 1D et 2D."),
         ("Sélection et test", "Choisir un modèle en validation, puis mesurer ses performances sur le test commun."),
-        ("Interprétabilité et démo", "Examiner les erreurs, rejouer une prédiction et conclure sur les limites."),
+        ("Interprétabilité et démo", "Examiner les erreurs, faire le bilan, puis rejouer une prédiction."),
     )
 
 
@@ -636,10 +636,9 @@ def conclusion():
     reperes(
         ("Patients indépendants", "Les identifiants sont absents de l’export. Avec plus de temps, "
          "repartir des enregistrements sources pour séparer les patients et valider sur une autre cohorte."),
-        ("ECG continus", "Les scores portent sur des battements déjà segmentés. Tester la chaîne complète, "
-         "mesurer les alertes par heure ou par patient et définir une charge acceptable avec les relecteurs."),
+        ("Réentraîner les modèles au F3", "Choisir les hyperparamètres ou le nombre d’époques au F3(S,F) en validation "
+         "interne, puis comparer les modèles réentraînés à ceux réglés au F2(S,F)."),
         ("Robustesse du signal", "Le remplissage change certaines décisions. Comparer plusieurs traitements "
          "de fin de fenêtre et variantes d’augmentation sur tous les battements."),
     )
-    st.caption("Questions et échanges · 10 minutes")
     sources(1, 2, 6, 7)

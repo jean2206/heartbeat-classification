@@ -16,8 +16,8 @@ Jean Bulté · DataScientest / Liora · Cohorte mars26
 | Sélection | 13:15 | 15:40 | 2 min 25 |
 | Test | 15:40 | 16:55 | 1 min 15 |
 | Interprétabilité | 16:55 | 18:00 | 1 min 05 |
-| Démo | 18:00 | 18:50 | 0 min 50 |
-| Conclusion | 18:50 | 20:00 | 1 min 10 |
+| Conclusion | 18:00 | 19:10 | 1 min 10 |
+| Démo | 19:10 | 20:00 | 0 min 50 |
 
 ## Introduction · 00:00–01:15
 
@@ -27,7 +27,7 @@ Bonjour, je suis Jean Bulté. Pour mon projet de fin de formation, je me suis in
 
 Ma question était de savoir comment mieux repérer les anomalies cardiaques les moins fréquentes tout en limitant les fausses alertes.
 
-Je partirai des données et du protocole d’évaluation. Je comparerai ensuite le machine learning classique et les CNN 1D et 2D. La troisième étape porte sur le choix du modèle et ses résultats au test. Je terminerai par l’analyse de ses erreurs et une démonstration.
+Je partirai des données et du protocole d’évaluation. Je comparerai ensuite le machine learning classique et les CNN 1D et 2D. Après le choix du modèle et les résultats au test, je reviendrai sur ses erreurs et les limites du projet, puis je terminerai par une démonstration.
 
 ## Données · 01:15–03:20
 
@@ -129,20 +129,20 @@ J’ai utilisé Grad-CAM pour repérer les régions qui soutiennent chaque class
 
 Regardez cette fusion classée V. Les deux cartes se recouvrent au début du tracé. En gardant la partie utile intacte et en modifiant seulement le remplissage, je récupère cet exemple et six autres fusions classées V. Pour les cinq fusions classées N, la cause reste ouverte.
 
-## Démo · 18:00–18:50
-
-*À l’écran — Ouvrir **Démo**, garder le premier scénario et la ligne 20223. Pointer les décisions F, V et N et cliquer sur « Relancer la prédiction ». Passer à **Conclusion** au repère 18:50.*
-
-Passons à un autre battement, à la ligne 20 223. L’étiquette est F. Le ResNet-18 augmenté retrouve F, la version d’origine propose V et le CNN 1D résiduel propose N. Pour un outil de relecture, classer ce battement V déclencherait encore un signalement.
-
-Je relance la prédiction. L’application transforme le tracé en scalogramme et calcule les cinq scores sur CPU avec le modèle sauvegardé. Je peux comparer son résultat à la décision archivée. Le tableau du test reste ma mesure de performance sur l’ensemble des battements.
-
-## Conclusion · 18:50–20:00
+## Conclusion · 18:00–19:10
 
 *À l’écran — Ouvrir **Conclusion**. Pointer le F3(S,F) et la charge d’alertes. Suivre la colonne N sur les lignes S et F, puis terminer sur « Limites et perspectives ».*
 
 Pour l’aide à la relecture, je retiens le ResNet-18 augmenté. Son F3 moyen sur S et F atteint 0,875 en validation et 0,851 au test. Regardez la colonne N. Par rapport au CNN 1D augmenté, on passe de 23 à 5 fusions qui resteraient sans signalement. Les deux modèles génèrent entre six et sept fausses alertes S ou F pour mille battements N. Le modèle retenu laisse quand même passer 66 battements S.
 
-Avec plus de temps, je vérifierais d’abord ce résultat sur des patients indépendants. Je testerais aussi la chaîne sur des ECG continus, pour mesurer les fausses alertes par heure et juger la charge réelle de relecture. Enfin, je reprendrais le traitement du remplissage, qui suffit à modifier certaines décisions.
+Avec plus de temps, je vérifierais d’abord ce résultat sur des patients indépendants. Je réglerais ensuite les modèles directement au F3 en validation interne pour voir si ce choix améliore le compromis entre omissions et fausses alertes. Enfin, je reprendrais le traitement du remplissage, qui suffit à modifier certaines décisions.
+
+## Démo · 19:10–20:00
+
+*À l’écran — Ouvrir **Démo**, garder le premier scénario et la ligne 20223. Pointer les décisions F, V et N et cliquer sur « Relancer la prédiction ». Ouvrir les questions à 20:00.*
+
+Pour finir, revenons à un battement, à la ligne 20 223. L’étiquette est F. Le ResNet-18 augmenté retrouve F, la version d’origine propose V et le CNN 1D résiduel propose N. Pour l’aide à la relecture, classer ce battement V déclenche encore un signalement.
+
+Je relance la prédiction. L’application transforme le tracé en scalogramme et calcule les cinq scores sur CPU avec le modèle sauvegardé. On peut comparer ce résultat à la décision archivée.
 
 Merci pour votre attention.

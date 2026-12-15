@@ -37,8 +37,8 @@ chapters = {
     "Sélection": selection_finale,
     "Test": comparaison_test,
     "Interprétabilité": interpretabilite,
-    "Démo": demonstration,
     "Conclusion": conclusion,
+    "Démo": demonstration,
 }
 tabs = st.tabs(list(chapters), key="section", on_change="rerun", bind="query-params")
 for tab, render in zip(tabs, chapters.values(), strict=True):
