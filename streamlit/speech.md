@@ -85,7 +85,7 @@ Ici, le réseau apprend ses filtres directement sur les 187 amplitudes. Dans le 
 
 Avec le résiduel, inspiré de Kachuee et de ses collègues, on ajoute un raccourci à chaque bloc. Sur le schéma, suivez cette branche jusqu’à l’addition. Elle transmet les réponses déjà extraites, auxquelles le bloc ajoute l’ajustement qu’il apprend. Le max pooling intervient après cette addition.
 
-En validation externe, le résiduel d’origine mène au F1 macro à 0,923. Sur la diagonale, son rappel de S passe de 51,5 à 83,5 % par rapport au compact. Le reclassement au F2 place le résiduel augmenté en tête. Après réglage ciblé, son score passe de 0,829 à 0,841. Dans le même tableau, le résiduel d’origine passe de 0,813 à 0,774. Le changement de réglage a donc des effets différents selon la stratégie de rééquilibrage.
+En validation externe, le résiduel d’origine mène au F1 macro à 0,923. Sur la diagonale, son rappel de S passe de 51,5 à 83,5 % par rapport au compact. Au F2, le résiduel augmenté passe en tête et le pondéré arrive troisième. Le pondéré retrouve plus de S et F, au prix de davantage de fausses alertes. Le réglage ciblé porte sur les variantes d’origine et augmentée. Le F2 de l’augmentée passe alors de 0,829 à 0,841.
 
 ## CNN 2D · 11:20–13:15
 
@@ -95,7 +95,7 @@ En 2D, je transforme chaque battement en une carte de 16 pseudo-fréquences par 
 
 J’ai adapté ResNet-18 à l’entrée à un canal. Dans ses quatre étages, le raccourci joue le même rôle qu’en 1D. Quand les dimensions changent, la projection indiquée sur le schéma les adapte pour que l’addition reste possible.
 
-Le ResNet-18 d’origine mène au F1 macro à 0,909. Le reclassement au F2 fait passer la version augmentée en tête. Après réglage ciblé, elle passe de 0,781 à 0,865 au F2 en validation. Ses fausses alertes sur les battements N diminuent aussi, d’environ 25 à 7 pour mille. Voyons maintenant comment ces résultats se comparent à ceux des autres familles en validation.
+Le ResNet-18 d’origine mène au F1 macro à 0,909. Au F2, la version augmentée passe en tête et la version pondérée arrive troisième malgré son rappel plus élevé. Après réglage ciblé, la version augmentée passe de 0,781 à 0,865 au F2. Ses fausses alertes sur les battements N diminuent aussi, d’environ 25 à 7 pour mille. Comparons maintenant les familles en validation.
 
 ## Sélection · 13:15–15:40
 

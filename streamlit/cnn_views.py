@@ -42,16 +42,18 @@ READING = {
     "cnn_1d": {
         F1: "Sur données d’origine, le résiduel améliore le F1(all) de **0,832 à 0,923**. "
             "La diagonale des matrices montre le gain de rappel pour S (51,5 % → 83,5 %) et F (56,3 % → 76,3 %).",
-        RECLASSIFIED: "Le résiduel augmenté prend la tête au F2(S,F) (**0,829**). Il reconnaît davantage de S et F, "
-                      "avec 12,0 fausses alertes pour 1 000 N contre 3,6 sur données d’origine.",
+        RECLASSIFIED: "Le résiduel augmenté mène au F2(S,F) (**0,829**). Le résiduel pondéré est **3ᵉ (0,680)**. "
+                      "Il retrouve davantage de S et F, avec une précision plus faible et **56,0** fausses alertes "
+                      "pour 1 000 N contre **12,0** avec augmentation.",
         F2: "Le réglage ciblé fait passer le résiduel augmenté de **0,829 à 0,841**. Sur données d’origine, "
             "le F2(S,F) baisse de **0,813 à 0,774**.",
     },
     "cnn_2d": {
         F1: "Sur données d’origine, le ResNet-18 améliore le F1(all) de **0,773 à 0,909**. "
             "La diagonale des matrices montre le gain de rappel pour S (51,3 % → 80,6 %) et F (30,7 % → 69,3 %).",
-        RECLASSIFIED: "Le ResNet-18 augmenté prend la tête au F2(S,F) (**0,781**). Il reconnaît davantage de S et F, "
-                      "avec 25,3 fausses alertes pour 1 000 N contre 2,7 sur données d’origine.",
+        RECLASSIFIED: "Le ResNet-18 augmenté mène au F2(S,F) (**0,781**). Le ResNet-18 pondéré est **3ᵉ (0,635)**. "
+                      "Il retrouve davantage de S et F, avec une précision plus faible et **77,5** fausses alertes "
+                      "pour 1 000 N contre **25,3** avec augmentation.",
         F2: "Le réglage ciblé améliore le ResNet-18 augmenté (**0,781 → 0,865**) et celui sur données d’origine "
             "(**0,773 → 0,816**). Les fausses alertes diminuent pour le modèle augmenté, de 25,3 à 7,3 pour 1 000 N.",
     },
@@ -136,17 +138,21 @@ def show_results(family):
         before = initial[[*CONFIGURATION_COLUMNS, MEAN_F2]].rename(columns={MEAN_F2: "F2 initial"})
         scores = targeted.merge(before, on=CONFIGURATION_COLUMNS, validate="one_to_one").sort_values(MEAN_F2, ascending=False)
         columns = [MEAN_F2, "F2 initial", "mean_f1"]
-        st.caption("Deux réseaux réglés à nouveau. Le tableau compare le F2(S,F) externe avant et après réglage ciblé.")
+        st.caption(
+            f"Le nombre d’époques est réglé au F2(S,F) pour le {name(CNN_MODELS[family][1])} sur données d’origine "
+            "et augmentées. Les variantes pondérées figurent au reclassement avec leur réglage initial au F1(all)."
+        )
     elif stage == RECLASSIFIED:
-        scores = initial.loc[initial["Strategy"].isin(("Original", "uniform"))].sort_values(MEAN_F2, ascending=False)
+        scores = initial.sort_values(MEAN_F2, ascending=False)
         columns = [MEAN_F2, "mean_f1"]
-        st.caption("Les quatre configurations sur données d’origine ou augmentées sont reclassées au F2(S,F) avec leurs prédictions initiales.")
+        st.caption("Les six configurations sont reclassées au F2(S,F) à partir des prédictions de validation du réglage initial au F1(all).")
     else:
         scores = initial.sort_values("mean_f1", ascending=False)
         columns = ["mean_f1", MEAN_F2]
         st.caption("Top 5 au F1 macro moyen des cinq plis externes. Les matrices couvrent les six configurations.")
     scores = scores.reset_index(drop=True)
-    table = ranked_table(scores.head(5), ["Model", "Strategy", *columns, *details])
+    shown = scores.head(5) if stage == F1 else scores
+    table = ranked_table(shown, ["Model", "Strategy", *columns, *details])
     predictions = [archive[key] for key in scores[CONFIGURATION_COLUMNS].itertuples(index=False, name=None)]
     defaults = ([scores.index[scores["Model"].eq(model) & scores["Strategy"].eq("Original")].item()
                  for model in CNN_MODELS[family]] if stage == F1 else [0, 1])

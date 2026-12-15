@@ -322,16 +322,16 @@ Sur chaque pli interne, le F1 macro de validation est suivi jusqu’à 20 époqu
 
 Sur ce pli, le résiduel augmenté atteint son maximum de validation à la 3e époque et s’arrête à la 7e après quatre époques sans amélioration. Son score d’apprentissage continue alors de progresser, ce qui suggère un surajustement aux variantes sur le pli illustré. Une époque augmentée parcourt 193 250 battements, contre 46 695 sur données d’origine. Le maximum arrive donc plus tôt en nombre d’époques, tandis que le temps total de calcul augmente. [Courbes et interprétation][nb04]
 
-| Architecture | Stratégie | F1(all) | Écart-type | Rappel S | Rappel F | Temps par pli (s) |
-| --- | --- | ---: | ---: | ---: | ---: | ---: |
-| CNN 1D résiduel | Origine | 0,923 | 0,009 | 83,5 % | 76,3 % | 227,5 |
-| CNN 1D résiduel | Augmentation | 0,901 | 0,017 | 87,6 % | 84,4 % | 922,8 |
-| CNN 1D compact | Origine | 0,832 | 0,020 | 51,5 % | 56,3 % | 160,5 |
-| CNN 1D résiduel | Pondération | 0,779 | 0,046 | 90,3 % | 89,1 % | 175,3 |
-| CNN 1D compact | Augmentation | 0,739 | 0,049 | 68,2 % | 85,0 % | 384,7 |
-| CNN 1D compact | Pondération | 0,596 | 0,066 | 82,3 % | 83,3 % | 101,7 |
+| Architecture | Stratégie de rééquilibrage | F1(all) | Écart-type du F1 | F2(S,F) | Rappel S | Rappel F | Temps par pli (s) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| CNN 1D résiduel | Origine | 0,923 | 0,009 | 0,813 | 83,5 % | 76,3 % | 227,5 |
+| CNN 1D résiduel | Augmentation | 0,901 | 0,017 | 0,829 | 87,6 % | 84,4 % | 922,8 |
+| CNN 1D compact | Origine | 0,832 | 0,020 | 0,581 | 51,5 % | 56,3 % | 160,5 |
+| CNN 1D résiduel | Pondération | 0,779 | 0,046 | 0,680 | 90,3 % | 89,1 % | 175,3 |
+| CNN 1D compact | Augmentation | 0,739 | 0,049 | 0,548 | 68,2 % | 85,0 % | 384,7 |
+| CNN 1D compact | Pondération | 0,596 | 0,066 | 0,384 | 82,3 % | 83,3 % | 101,7 |
 
-*Tableau 10. Les six configurations du CNN 1D en validation externe. Le temps par pli inclut les entraînements internes, leur validation et le réentraînement externe.* [Synthèse CNN 1D][cnn1-cv]
+*Tableau 10. Les six CNN 1D réglés au F1(all) et comparés en validation externe.* Le F2(S,F) est calculé sur les prédictions hors pli regroupées. Le temps par pli inclut les entraînements internes, leur validation et le réentraînement externe. [Synthèse CNN 1D][cnn1-cv] · [Scores du benchmark 1D][cnn1-selection-scores]
 
 Le CNN résiduel dépasse le compact en F1 macro sur chacun des cinq plis et pour chacune des trois stratégies. Sur les données d’origine, le F1 macro moyen passe de 0,832 à 0,923 et l’écart-type passe de 0,020 à 0,009. Les rappels de S et F passent respectivement de 51,5 % à 83,5 % et de 56,3 % à 76,3 %. L’abaissement de la résolution, la profondeur et le raccourci changent ensemble entre les deux réseaux. Le résultat mesure donc l’effet de cette combinaison architecturale dans le protocole étudié. [Résultats par pli][cnn1-folds] · [Interprétation du benchmark][nb04]
 
@@ -339,9 +339,11 @@ Pour le résiduel, l’augmentation porte le rappel S à 87,6 % et le rappel F �
 
 Les six configurations réglées au F1 macro disposent d’un fichier ajusté sur l’ensemble des données d’apprentissage. Le notebook recharge le résiduel sur données d’origine, dont l’encodeur fournit 32 variables par battement. Le fichier évalué au test a été entraîné pendant 14 époques, médiane des trois valeurs 8, 16 et 14. La reproduction du réglage sur trois plis retient 13 époques pour cette configuration. Le CSV distingue la durée du fichier conservé et celle issue du réglage reproduit. [Rapport des six modèles][cnn1-selection] · [Configuration et résultats au test][cnn1-test]
 
-L’analyse de sensibilité porte sur quatre configurations réglées au F1(all). Chaque architecture est comparée sur données d’origine et avec augmentation à partir des mêmes prédictions hors pli. Le résiduel augmenté prend la première place vers $\beta=1{,}625$ et garde l’avantage à $\beta=2$, avec un F2(S,F) de 0,829 contre 0,813 sur données d’origine. Pour le compact, l’augmentation dépasse les données d’origine vers $\beta=2{,}228$. La figure 23 présente les quatre courbes 1D aux côtés des quatre courbes 2D. [Classements des quatre configurations][nb04] · [Scores hors pli du benchmark 1D][cnn1-selection-scores]
+Le reclassement au F2(S,F) reprend les prédictions archivées des six configurations réglées au F1(all). Le résiduel augmenté mène avec **0,829**, devant le résiduel d’origine (**0,813**). Le résiduel pondéré est troisième (**0,680**). Ses rappels de S et F sont plus élevés, avec une précision plus faible et **56,0 fausses alertes S ou F pour 1 000 N**, contre **12,0** avec augmentation. Le compact pondéré est sixième (**0,384**). [Scores hors pli du benchmark 1D][cnn1-selection-scores]
 
-Le réglage ciblé des deux résiduels choisit l’époque au meilleur F2(S,F) sur les prédictions des trois plis internes réunies, avec 30 époques au maximum et une patience de six. Le score de sélection, l’agrégation des plis et le budget diffèrent de l’expérience au F1 macro. À gauche de la figure du notebook, les tirets indiquent l’entropie croisée sur l’apprentissage et les traits pleins la même perte en validation interne, évaluée avec les poids fixés. À droite, les points marquent l’époque retenue sur la courbe du F2(S,F) interne. [Réglage ciblé][nb04] · [Pertes et scores par époque][cnn1-f2-tuning]
+L’analyse de sensibilité à $\beta$ du notebook 04 compare, pour chaque architecture, la référence d’origine et sa version augmentée. Parmi ces quatre configurations, le résiduel augmenté prend la première place vers $\beta=1{,}625$. Pour le compact, l’augmentation dépasse les données d’origine vers $\beta=2{,}228$. La figure 23 présente ces quatre courbes 1D aux côtés des quatre courbes 2D. [Analyse de sensibilité][nb04]
+
+Le réglage ciblé porte sur le CNN résiduel d’origine et le CNN résiduel augmenté. Il choisit l’époque au meilleur F2(S,F) sur les prédictions des trois plis internes réunies, avec 30 époques au maximum et une patience de six. Le score de sélection, l’agrégation des plis et le budget diffèrent de l’expérience au F1 macro. À gauche de la figure du notebook, les tirets indiquent l’entropie croisée sur l’apprentissage et les traits pleins la même perte en validation interne, évaluée avec les poids fixés. À droite, les points marquent l’époque retenue sur la courbe du F2(S,F) interne. [Réglage ciblé][nb04] · [Pertes et scores par époque][cnn1-f2-tuning]
 
 Avec augmentation, le réglage ciblé améliore le F2 moyen sur S et F externe de 0,829 à **0,841**. Sur les données d’origine, il passe de 0,813 à **0,774**. La configuration augmentée atteint 87,8 % de rappel S et 86,0 % de rappel F, avec des précisions de 76,8 % et 72,8 %. Le modèle exporté est réajusté sur l’entraînement complet pendant les 19 époques retenues par le réglage interne au F2 moyen sur S et F. La section 6 compare ce modèle aux références des autres familles. [Résultats au F2 moyen sur S et F du CNN 1D][cnn1-f2] · [Sélection et entraînement final][f2-final]
 
@@ -355,7 +357,7 @@ La transformée en ondelettes continue (CWT) calcule la réponse du signal à un
 
 **Figure 19. Signal d’origine et scalogramme par classe.** Une couleur claire indique une réponse forte sur l’échelle commune. Le trait pointillé marque le début des zéros terminaux. Pour les exemples V et F, une zone claire sur plusieurs fréquences apparaît autour de cette frontière. L’ondelette peut réagir à la fois à la fin du battement et à sa transition vers les zéros. [Lecture des scalogrammes][nb05]
 
-La transformation est fixée avant l’entraînement et calculée séparément pour chaque battement. Les scalogrammes sont calculés sur CPU et les lots sont transférés au GPU. Les cartes du test sont calculées séparément avec les paramètres enregistrés du modèle. Le protocole 2D reprend les mêmes partitions que les CNN 1D et compare les données d’origine et l’augmentation. Les scalogrammes des variantes sont construits au sein de la partition d’apprentissage correspondante. [Construction des scalogrammes et protocole][nb05] · [Implémentation de la chaîne 2D][cnn2-code]
+La transformation est fixée avant l’entraînement et calculée séparément pour chaque battement. Les scalogrammes sont calculés sur CPU et les lots sont transférés au GPU. Les cartes du test sont calculées séparément avec les paramètres enregistrés du modèle. Le benchmark initial 2D reprend les mêmes partitions que les CNN 1D et compare les données d’origine, la pondération et l’augmentation. Les scalogrammes des variantes sont construits au sein de la partition d’apprentissage correspondante. [Construction des scalogrammes et protocole][nb05] · [Implémentation de la chaîne 2D][cnn2-code]
 
 Le CNN 2D compact sert de référence pour comparer l’apport du ResNet-18. Il transpose au scalogramme les briques du compact 1D et utilise trois blocs de 8, 16 et 32 canaux. Les filtres du premier bloc couvrent 3 lignes de fréquence et 5 positions temporelles. Ceux des deux blocs suivants couvrent des voisinages de 3 × 3. Dans les deux premiers blocs, le *max pooling* retient le maximum de chaque fenêtre de 2 × 2 sur chaque carte et réduit sa taille de 16 × 187 à 4 × 46. La moyenne adaptative résume l’axe temporel et conserve deux bandes fréquentielles par canal. Le classifieur exploite les 64 variables obtenues et le réseau compte 6 317 paramètres entraînables. [Architecture du CNN 2D compact][nb05]
 
@@ -381,19 +383,23 @@ Sur le pli illustré, le ResNet-18 atteint un F1(all) de **0,922 à la 7e époqu
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
 | Compact d’origine | F1(all) | 0,773 | 0,452 | 51,3 % | 30,7 % | 4,3 |
 | Compact augmenté | F1(all) | 0,660 | 0,460 | 67,9 % | 87,8 % | 117,8 |
+| Compact pondéré | F1(all) | 0,629 | 0,398 | 69,8 % | 84,6 % | 147,6 |
 | Compact d’origine | F2(S,F) | 0,791 | 0,511 | 53,6 % | 41,0 % | 6,4 |
 | ResNet-18 d’origine | F1(all) | 0,909 | 0,773 | 80,6 % | 69,3 % | 2,7 |
 | ResNet-18 augmenté | F1(all) | 0,883 | 0,781 | 90,1 % | 76,6 % | 25,3 |
+| ResNet-18 pondéré | F1(all) | 0,759 | 0,635 | 91,8 % | 89,5 % | 77,5 |
 | ResNet-18 d’origine | F2(S,F) | 0,920 | 0,816 | 83,1 % | 77,8 % | 3,5 |
 | ResNet-18 augmenté | F2(S,F) | 0,923 | 0,865 | 90,6 % | 86,4 % | 7,3 |
 
 *Tableau 11. Résultats 2D sur les cinq plis externes. F1(all) est moyenné par pli. Les autres mesures sont calculées sur les prédictions hors pli regroupées.* [Synthèse 2D][resnet18-summary] · [Scores par pli][resnet18-folds]
 
-Comme en 1D, l’analyse de sensibilité compare deux architectures et deux stratégies à réglage commun au F1(all). Le ResNet-18 sur données d’origine est en tête jusqu’à $\beta\approx1{,}870$. À $\beta=2$, sa variante augmentée atteint 0,781 contre 0,773, avec 25,3 fausses alertes pour 1 000 N contre 2,7. Le compact d’origine devance sa variante augmentée jusqu’à $\beta\approx1{,}957$. À $\beta=2$, l’augmentation fait passer son score de 0,452 à 0,460 et sa charge d’alertes de 4,3 à 117,8 pour 1 000 N. [Classements des quatre configurations][nb05] · [Synthèse 2D][resnet18-summary]
+Le reclassement au F2(S,F) des six configurations réglées au F1(all) place le ResNet-18 augmenté en tête (**0,781**), devant la configuration d’origine (**0,773**). Le ResNet-18 pondéré est troisième (**0,635**). Il reconnaît **91,8 % des S** et **89,5 % des F**, avec des précisions de **33,0 %** et **25,2 %** et **77,5 fausses alertes S ou F pour 1 000 N**, contre **25,3** avec augmentation. Le compact pondéré est sixième (**0,398**). Ces deux scores pondérés proviennent du réglage initial au F1(all). [Synthèse 2D][resnet18-summary]
+
+La sensibilité à $\beta$ du notebook 05 compare les données d’origine et augmentées pour les deux architectures. Le ResNet-18 sur données d’origine est en tête parmi ces quatre configurations jusqu’à $\beta\approx1{,}870$. Le compact d’origine devance sa variante augmentée jusqu’à $\beta\approx1{,}957$. À $\beta=2$, l’augmentation fait passer le score du compact de 0,452 à 0,460 et sa charge d’alertes de 4,3 à 117,8 pour 1 000 N. [Analyse de sensibilité][nb05] · [Synthèse 2D][resnet18-summary]
 
 ![Sensibilité du score F bêta sur S et F pour les CNN 1D et 2D, avec quatre configurations par famille](figures/sensibilite_beta_cnn.png)
 
-**Figure 23. Sensibilité du classement des CNN au poids du rappel.** Les quatre courbes de chaque panneau sont calculées sur les prédictions hors pli du benchmark réglé au F1(all). Le trait vertical indique la valeur de $\beta$ à laquelle le résiduel augmenté prend la première place. [CNN 1D][nb04] · [CNN 2D][nb05]
+**Figure 23. Sensibilité du classement des CNN au poids du rappel.** Chaque panneau compare les deux architectures sur données d’origine et augmentées à partir des prédictions hors pli du réglage au F1(all). Le trait vertical indique la valeur de $\beta$ à laquelle le résiduel augmenté prend la première place. [CNN 1D][nb04] · [CNN 2D][nb05]
 
 Sur les mêmes plis, le compact 1D obtient un meilleur F1(all) et un meilleur F2(S,F) que le compact 2D pour chacune des deux stratégies. Un réglage complémentaire du compact 2D sur données d’origine porte son F2(S,F) externe à 0,511. Le fichier du compact évalué au test dans le protocole initial a été réajusté pendant 30 époques, avec un F2(S,F) de réglage interne de 0,513. [Comparaison des compacts][cnn-paired] · [Compact évalué au test][cnn2-f2-selection]
 
