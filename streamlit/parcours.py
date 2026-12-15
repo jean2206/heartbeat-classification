@@ -118,7 +118,7 @@ def introduction():
     with left:
         st.markdown(
             '<div class="hero"><p class="eyebrow">Projet de fin de formation en data science</p>'
-            '<h1>Classification des anomalies cardiaques</h1>'
+            '<h1>Classification d’anomalies cardiaques</h1>'
             '<p class="hero-lead">Classer des pathologies cardiaques à partir d’enregistrements ECG.</p>'
             '<p class="hero-credit">Jean Bulté · DataScientest / Liora · Cohorte mars26</p></div>',
             unsafe_allow_html=True,
