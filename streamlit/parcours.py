@@ -556,7 +556,7 @@ def selection_finale():
             "un CNN 2D compact et deux ResNet-18. Les courbes montrent les cinq premiers après réglage au F2(S,F).")
     reperes(
         ("Deux erreurs, deux conséquences", "Manquer une anomalie peut retarder la prise en charge du patient. "
-         "Un rappel élevé réduit les omissions. Une fausse alerte entraîne un contrôle supplémentaire. "
+         "Une fausse alerte entraîne un contrôle supplémentaire. "
          "La précision indique la part des alertes qui se confirment."),
         ("Poids dans la métrique", "Le F3(S,F) privilégie le rappel tout en tenant compte de la précision. "
          "Dans le score, un faux négatif pèse neuf fois un faux positif, contre quatre fois au F2(S,F)."),
