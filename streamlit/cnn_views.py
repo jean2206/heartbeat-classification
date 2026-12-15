@@ -125,7 +125,7 @@ def show_results(family):
         scores = targeted.merge(before, on=CONFIGURATION_COLUMNS, validate="one_to_one").sort_values(MEAN_F2, ascending=False)
         columns = [MEAN_F2, "F2 initial", "mean_f1"]
     elif stage == RECLASSIFIED:
-        scores = initial.sort_values(MEAN_F2, ascending=False)
+        scores = initial.sort_values(MEAN_F2, ascending=False).head(5)
         columns = [MEAN_F2, "mean_f1"]
     else:
         scores = initial.sort_values("mean_f1", ascending=False)
