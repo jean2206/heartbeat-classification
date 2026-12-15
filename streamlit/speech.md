@@ -7,8 +7,8 @@ Jean Bulté · DataScientest / Liora · Cohorte mars26
 | Onglet | Début | Fin | Durée |
 | --- | ---: | ---: | ---: |
 | Introduction | 00:00 | 00:55 | 0 min 55 |
-| Données | 00:55 | 02:30 | 1 min 35 |
-| Augmentation | 02:30 | 04:10 | 1 min 40 |
+| Données | 00:55 | 02:50 | 1 min 55 |
+| Augmentation | 02:50 | 04:10 | 1 min 20 |
 | Protocole | 04:10 | 06:05 | 1 min 55 |
 | ML classique | 06:05 | 08:30 | 2 min 25 |
 | CNN 1D | 08:30 | 10:15 | 1 min 45 |
@@ -29,25 +29,27 @@ Ma question était la suivante. Comment mieux repérer les anomalies les moins f
 
 Je partirai des données et de la méthode d’évaluation. Je comparerai ensuite trois familles de modèles, puis je montrerai comment j’ai choisi le modèle, ce qu’il donne au test et comment on peut examiner ses décisions.
 
-## Données · 00:55–02:30
+## Données · 00:55–02:50
 
 *À l’écran — Dans **Données**, ouvrir **ECG et base MIT-BIH**. Montrer la base d’origine, l’export et le schéma ECG. Pointer S et F dans le tableau.*
 
-La base MIT-BIH d’origine rassemble 48 enregistrements d’environ une demi-heure chez 47 sujets. Je travaille sur un export déjà segmenté. Chaque ligne représente un battement avec 187 amplitudes à 125 hertz et une classe parmi cinq. Sur le schéma, P marque l’activation des oreillettes, le complexe QRS celle des ventricules, et T leur repolarisation. Dans le tableau, S désigne les battements prématurés supraventriculaires et F les fusions entre battements normaux et ventriculaires.
+La base MIT-BIH d’origine rassemble 48 enregistrements d’environ une demi-heure chez 47 sujets, avec deux canaux numérisés à 360 hertz. Je travaille sur un export déjà segmenté. Chaque ligne représente un battement avec 187 amplitudes normalisées à 125 hertz et une classe parmi cinq. Sur le schéma, P marque l’activation des oreillettes, le complexe QRS celle des ventricules, et T leur repolarisation. Dans le tableau, S désigne les battements prématurés supraventriculaires et F les fusions entre battements normaux et ventriculaires.
 
-*À l’écran — Passer à **Effectifs et contrôles**. Pointer les compteurs d’apprentissage et de test, montrer le contraste entre les barres N et F, puis sélectionner F dans **Classe du battement affiché**.*
+*À l’écran — Passer à **Effectifs et contrôles**. Pointer les compteurs d’apprentissage et de test, montrer le contraste entre les barres N et F, puis passer de N à F dans **Classe du battement affiché**. Pointer la zone grisée et l’encadré **Intégrité de l’export**.*
 
-Sur environ 87 500 battements d’apprentissage, près de 83 % appartiennent à N et moins de 1 % à F. Prédire toujours N donne donc près de 83 % d’exactitude avec un rappel nul pour les autres classes. Mes contrôles n’ont trouvé aucun tracé exactement identique entre l’apprentissage et le test. La séparation des patients reste inconnue, car l’export ne contient pas leurs identifiants. J’ai comparé trois stratégies face au déséquilibre. Je vais montrer comment j’ai construit les variantes utilisées pour l’augmentation.
+Sur environ 87 500 battements d’apprentissage, près de 83 % appartiennent à N et moins de 1 % à F. Prédire toujours N donne donc près de 83 % d’exactitude avec un rappel nul pour les autres classes. En passant du tracé N au tracé F, on voit comment la forme et la durée utile varient. La zone grisée indique les zéros qui complètent le battement jusqu’aux 187 échantillons.
 
-## Augmentation · 02:30–04:10
+J’ai contrôlé les dimensions, les étiquettes et les répétitions. Les contrôles montrent une absence de tracés exactement identiques entre l’apprentissage et le test. La séparation des patients reste inconnue, car l’export ne contient pas leurs identifiants. Face au déséquilibre, j’ai comparé trois stratégies. Je vais détailler celle qui ajoute des variantes.
+
+## Augmentation · 02:50–04:10
 
 *À l’écran — Dans **Variabilité par classe**, garder F. Pointer les maxima et les fins des trois tracés à gauche, puis les deux synthèses à droite.*
 
-Ces trois battements appartiennent à la même classe. Les points indiquent où l’amplitude atteint son maximum. Vous voyez que ce maximum se décale et que la partie utile s’arrête à des moments différents. À droite, les points donnent la médiane de chaque classe, et les barres couvrent les valeurs entre les dixième et quatre-vingt-dixième percentiles. Cette variabilité m’a donné l’idée de modifier la durée du signal utile.
+Ces trois battements F illustrent la variabilité au sein d’une classe. Le maximum d’amplitude et la fin du signal utile se décalent selon le tracé. À droite, les deux graphiques montrent cette dispersion pour chaque classe. C’est ce qui m’a donné l’idée d’étirer ou de comprimer la partie utile.
 
-*À l’écran — Passer à **Stratégie**, conserver F et déplacer une fois le curseur **Longueur cible observée dans la classe**. Pointer l’histogramme et les encadrés **Quotas par longueur** et **Effet sur la forme**.*
+*À l’écran — Passer à **Stratégie**, garder F et déplacer une fois le curseur **Longueur cible observée dans la classe**. Montrer la variante et le repère sur l’histogramme.*
 
-Je pars d’un seul battement donneur. Je comprime ou j’étire sa partie utile par interpolation, puis je complète le segment avec des zéros. Les motifs gardent leur ordre. Le trait sur l’histogramme indique la longueur choisie. Dans le benchmark, les longueurs des variantes suivent, à l’arrondi près, la distribution de la classe. L’interpolation modifie aussi la forme. Les variations entre échantillons voisins diminuent, notamment pour S. Je tire les donneurs et je calcule les quotas dans la partie apprentissage de chaque pli.
+Je transforme un battement donneur par interpolation, puis je complète avec des zéros. L’histogramme sert à répartir les variantes selon les longueurs observées dans leur classe. On rééquilibre ainsi les effectifs tout en conservant, à l’arrondi près, la distribution des longueurs. L’interpolation peut atténuer certaines variations locales. Donneurs et quotas sont déterminés dans la partie apprentissage de chaque pli.
 
 ## Protocole · 04:10–06:05
 
