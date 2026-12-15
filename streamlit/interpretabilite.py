@@ -13,16 +13,16 @@ NOTEBOOK = ROOT / "notebooks" / "07_Interpretability.ipynb"
 ATLAS_CELL = "cartes-moyennes-par-classe"
 F_EXAMPLES = {
     20223: (
-        "Détection correcte",
-        "Le modèle prédit F. La carte souligne une zone précoce du signal utile, avant le pic vers 540 ms.",
+        "Le battement de fusion est correctement classé F.",
+        "Selon Grad-CAM, une région du signal utile située avant le pic vers 540 ms soutient le score de F.",
     ),
     20219: (
-        "Fusion manquée",
-        "Le modèle prédit N. Pour la cible F, la carte se concentre surtout sur le remplissage de fin de fenêtre.",
+        "Le battement de fusion est classé N. La carte F se concentre surtout sur le remplissage en fin de fenêtre.",
+        "La cause reste indéterminée. Le battement reste classé N après les deux modifications du remplissage testées.",
     ),
     7691: (
-        "Fausse alerte",
-        "Le modèle prédit F sur un battement normal. La carte souligne le début du signal, comme dans la détection correcte.",
+        "Un battement normal est classé F. La carte F souligne le début du tracé, comme pour le F bien classé.",
+        "Le modèle pourrait s’appuyer sur des motifs précoces communs aux deux battements.",
     ),
 }
 CASES = {
@@ -105,10 +105,11 @@ def show_regions(figure):
     )
     st.image(figure, width="stretch")
     reperes(
-        ("Grad-CAM · 7,9–15,0 Hz", "La région dominante se situe au milieu du signal utile "
-         "pour N, S et F, et au début pour V et Q."),
-        ("Vérification par masquage", "Pour S, masquer le milieu de cette bande réduit le plus le score. "
-         "Pour F, le score baisse davantage quand on masque le début."),
+        ("La bande haute domine", "Pour chacune des cinq classes, la région la plus intense se situe entre 7,9 et 15,0 Hz."),
+        ("Deux localisations dans le battement", "Dans cette bande, le maximum se situe au milieu du signal utile "
+         "pour N, S et F, et au début pour V et Q. Chez S, les deux premiers tiers ont des poids voisins."),
+        ("La carte F se concentre au milieu", "Dans la bande haute, le tiers central du signal utile regroupe "
+         "25,7 % de l’intensité Grad-CAM pour 6,8 % des pixels de la carte."),
     )
     st.caption("La carte native de 2 × 12 situe des zones larges du scalogramme. "
                "Associer une zone à une onde ECG précise demanderait un recalage sur des annotations.")
@@ -121,12 +122,15 @@ def show_decisions(figures):
         "Battement de test", rows, default=rows[0], format_func=lambda line: f"Ligne {count(line)}",
         label_visibility="collapsed", key="ligne-grad-cam",
     ) or rows[0]
-    title, reading = F_EXAMPLES[row]
+    observation, cause = F_EXAMPLES[row]
     figure, explanation = st.columns([1.8, 1], gap="large")
     figure.image(str(ROOT / "streamlit" / "figures" / f"gradcam_f_{row}.png"), width="stretch")
     with explanation.container(border=True):
-        st.markdown(f"**{title}**")
-        st.markdown(reading)
+        st.markdown("**Observation**")
+        st.markdown(observation)
+    with explanation.container(border=True):
+        st.markdown("**Cause**")
+        st.markdown(cause)
 
     st.subheader("Pourquoi le modèle se trompe-t-il ?")
     selected = st.selectbox("Erreur à examiner", list(CASES), key="cas-grad-cam")
