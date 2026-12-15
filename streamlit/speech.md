@@ -31,23 +31,23 @@ Je partirai des données et du protocole d’évaluation. Je comparerai ensuite 
 
 ## Données · 01:15–03:20
 
-*À l’écran — Ouvrir **Données** sur « ECG et base MIT-BIH ». Distinguer « Base MIT-BIH d’origine » et « Export utilisé dans le projet ». Descendre sur « Lire un battement ECG » et pointer P, QRS et T. Passer à « Effectifs et contrôles », activer l’échelle logarithmique et choisir F. Terminer sur « Trois stratégies ».*
+*À l’écran — Ouvrir **Données** sur « ECG et base MIT-BIH ». Distinguer « Base MIT-BIH d’origine » et « Export utilisé dans le projet ». Pointer P, QRS et T sur le schéma, puis S et F dans le tableau des classes. Passer à « Effectifs et contrôles », comparer les effectifs de N et F, puis choisir F. Terminer sur « Trois stratégies ».*
 
 La base MIT-BIH d’origine rassemble 48 enregistrements d’environ une demi-heure chez 47 sujets, avec deux canaux numérisés à 360 hertz. Les annotations des battements ont été relues par des cardiologues. Pour mon étude, j’utilise un export de battements déjà segmentés, à 125 hertz. Chaque ligne contient 187 amplitudes normalisées et une classe parmi cinq.
 
-Regardons le battement de plus près. Sur ce schéma, l’onde P correspond à l’activation des oreillettes, le complexe QRS à celle des ventricules, et l’onde T à leur repolarisation. Le pic R donne un repère de position du battement.
+Sur le schéma, P marque l’activation des oreillettes, le complexe QRS celle des ventricules et T leur repolarisation. Le pic R sert de repère temporel. Dans le tableau, S regroupe les battements prématurés supraventriculaires et F les fusions d’un battement ventriculaire et d’un battement normal.
 
 Je passe aux effectifs : environ 87 000 battements en apprentissage et 22 000 en test. Mes contrôles n’ont trouvé aucun signal exactement identique entre les deux fichiers. Les identifiants patients sont absents de l’export, donc la séparation des sujets reste indéterminée.
 
-N représente près de 83 % de l’apprentissage et F moins de 1 %. Prédire toujours N donne déjà environ 83 % d’exactitude, avec un rappel nul pour les autres classes. En logarithmique, on distingue mieux les petits effectifs. Sur le tracé F, la zone grisée marque le remplissage par des zéros. J’ai comparé les données d’origine, la pondération des classes rares et l’ajout de variantes. C’est cette dernière stratégie que je présente maintenant.
+N représente près de 83 % de l’apprentissage et F moins de 1 %. Prédire toujours N donne déjà environ 83 % d’exactitude, avec un rappel nul pour les autres classes. Sur le tracé F, la zone grisée marque le remplissage par des zéros. J’ai comparé les données d’origine, la pondération des classes rares et l’ajout de variantes. C’est cette dernière stratégie que je présente maintenant.
 
 ## Augmentation · 03:20–05:05
 
-*À l’écran — Ouvrir **Augmentation** sur « Variabilité par classe ». Passer de F à S sur les tracés superposés et pointer les maxima et les fins de tracés. Descendre pour comparer F et S sur les deux graphiques de synthèse. Remonter à « Simulation », garder F et raccourcir puis allonger la longueur cible. Pointer l’histogramme, puis « Effet sur la forme ».*
+*À l’écran — Ouvrir **Augmentation** sur « Variabilité par classe ». Passer de F à S dans « Battements par classe » et pointer les maxima et les fins de tracés. À droite, comparer les deux graphiques de synthèse superposés. Passer à « Stratégie », garder F et raccourcir puis allonger la longueur cible. Pointer l’histogramme, puis « Effet sur la forme ».*
 
-Pourquoi modifier la durée d’un battement ? Je superpose d’abord plusieurs battements d’une même classe. Les points marquent les maxima et chaque courbe s’arrête à la fin de la partie utile. Les deux graphiques en dessous résument ces différences sur tout le jeu d’apprentissage. Chez F, le maximum arrive souvent près du début. Pour S, son instant et la longueur effective varient davantage. C’est cette variabilité temporelle que j’exploite.
+Pourquoi modifier la durée d’un battement ? Je superpose trois battements d’une même classe, choisis en écartant les valeurs extrêmes de durée et d’instant du maximum. Les points marquent ces maxima et chaque courbe s’arrête à la fin de la partie utile. Les deux graphiques à droite résument ces différences sur tout le jeu d’apprentissage.
 
-Je pars ici d’un battement F. Avec ce curseur, je comprime ou j’étire sa partie utile par interpolation. Les motifs gardent leur ordre. Je complète ensuite le segment à 187 échantillons avec des zéros.
+J’exploite cette variabilité temporelle. Je pars ici d’un battement F. Avec ce curseur, je comprime ou j’étire sa partie utile par interpolation. Les motifs gardent leur ordre. Je complète ensuite le segment à 187 échantillons avec des zéros.
 
 À droite, l’histogramme montre les longueurs réellement observées dans la classe. Je répartis les variantes entre ces longueurs selon leurs proportions. Cela permet de rééquilibrer les effectifs tout en conservant, à l’arrondi près, la distribution des longueurs de chaque classe.
 

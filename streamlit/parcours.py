@@ -174,16 +174,29 @@ def donnees_ecg():
             st.markdown("Les CSV contiennent des **battements segmentés à 125 Hz**. Chaque ligne associe "
                         "**187 amplitudes normalisées**, avec éventuellement des zéros terminaux, à l’une des cinq classes **N, S, V, F, Q**.")
             st.caption("[Export ECG Heartbeat Categorization Dataset](https://www.kaggle.com/datasets/shayanfazeli/heartbeat)")
-        st.subheader("Lire un battement ECG")
-        st.markdown("Un ECG représente les variations du potentiel électrique mesurées à la surface du corps au cours du temps.")
-        st.image(str(ROOT / "visualizations/eda/composantes_ecg.png"), width=720)
-        st.caption("Schéma d’un battement type. Les lettres des ondes et celles des classes désignent des objets différents. "
-                   "[Repères ECG, Manuel MSD](https://www.msdmanuals.com/professional/multimedia/image/electrocardiography-ecg-waves)")
-        reperes(
-            ("Onde P", "Dépolarisation des oreillettes."),
-            ("Complexe QRS", "Dépolarisation des ventricules. Le pic R est un repère de position du battement."),
-            ("Onde T", "Repolarisation des ventricules."),
-        )
+        trace, classes = st.columns([1.15, 1], gap="large")
+        with trace:
+            st.subheader("Lire un battement ECG")
+            st.markdown("Un ECG représente les variations du potentiel électrique mesurées à la surface du corps au cours du temps.")
+            st.image(str(ROOT / "visualizations/eda/composantes_ecg.png"), width="stretch")
+            st.caption("Schéma d’un battement type. Les lettres des ondes et celles des classes désignent des objets différents. "
+                       "[Repères ECG, Manuel MSD](https://www.msdmanuals.com/professional/multimedia/image/electrocardiography-ecg-waves)")
+            st.markdown(
+                "- **Onde P** · Dépolarisation des oreillettes.\n"
+                "- **Complexe QRS** · Dépolarisation des ventricules.\n"
+                "- **Onde T** · Repolarisation des ventricules."
+            )
+        with classes:
+            st.subheader("Les cinq classes de l’export")
+            st.markdown(
+                "| Classe | Battements regroupés |\n"
+                "| :---: | --- |\n"
+                "| **N** | Normaux et assimilés |\n"
+                "| **S** | Prématurés supraventriculaires |\n"
+                "| **V** | Ventriculaires prématurés ou d’échappement |\n"
+                "| **F** | Fusions entre battements normaux et ventriculaires |\n"
+                "| **Q** | Stimulés, fusions avec stimulation ou inclassables |"
+            )
     sources(1)
 
 
@@ -193,14 +206,13 @@ def effectifs_et_controles():
     frequencies = np.bincount(labels, minlength=5)
     a, b, c = st.columns(3)
     a.metric("Apprentissage", count(len(labels)))
-    b.metric("Test à part", count(len(test_labels)))
-    c.metric("Classe N à l’apprentissage", pct(frequencies[0] / len(labels)))
+    b.metric("Test", count(len(test_labels)))
+    c.metric("Classe N", pct(frequencies[0] / len(labels)))
     left, right = st.columns([1, 1.25], gap="large")
     with left:
-        scale = st.toggle("Échelle logarithmique", key="log-classes")
         figure = go.Figure(go.Bar(x=list(CLASS_CODES.values()), y=frequencies, marker_color=COLORS,
                                   text=[count(n) for n in frequencies], textposition="outside", cliponaxis=False))
-        figure.update_yaxes(type="log" if scale else "linear", title_text="Battements d’apprentissage")
+        figure.update_yaxes(type="linear", title_text="Battements d’apprentissage")
         chart(figure, height=295, key="effectifs")
     with right:
         target = st.selectbox("Classe du battement affiché", list(CLASSES), format_func=CLASSES.get, key="classe-eda")
@@ -230,20 +242,16 @@ def effectifs_et_controles():
 
 
 def augmentation():
-    heading("02 · Prétraitement", "Étirer ou comprimer la partie utile",
+    heading("02 · Prétraitement", "Augmentation des données",
             "Au sein d’une même classe, **l’amplitude maximale n’est pas toujours atteinte au même instant** "
             "et la **longueur effective** du segment varie aussi. Elle se mesure jusqu’au dernier échantillon non nul.")
-    st.markdown(
-        "Cette variabilité temporelle motive le choix d’étirer ou de comprimer les battements des classes minoritaires. "
-        "On transforme un battement à la fois, puis on répartit les variantes selon les longueurs observées dans sa classe."
-    )
     view = st.segmented_control(
-        "Étape du prétraitement", ["Variabilité par classe", "Simulation"], default="Variabilité par classe",
+        "Étape du prétraitement", ["Variabilité par classe", "Stratégie"], default="Variabilité par classe",
         label_visibility="collapsed", key="vue-augmentation",
     )
     train, labels = beats("train")
-    if view == "Simulation":
-        augmentation_simulation(train, labels)
+    if view == "Stratégie":
+        augmentation_strategy(train, labels)
     else:
         augmentation_variability(train, labels)
     sources(1, 2)
@@ -254,47 +262,48 @@ def augmentation_variability(train, labels):
     peak_times = TIME_MS[peak_indices]
     lengths = effective_signal_lengths(train)
 
-    st.subheader("Battements superposés au sein d’une classe")
-    label = st.selectbox("Classe des battements affichés", list(CLASSES), index=3,
-                         format_func=CLASSES.get, key="classe-variabilite")
-    in_class = np.flatnonzero(labels == label)
-    early_peaks = peak_times[in_class] <= 40
+    target = st.selectbox("Classe des battements affichés", list(CLASSES), index=3,
+                          format_func=CLASSES.get, key="classe-variabilite", width=360)
+    in_class = np.flatnonzero(labels == target)
+    measures = np.column_stack((peak_indices[in_class], lengths[in_class]))
+    low, high = np.quantile(measures, [.1, .9], axis=0, method="nearest")
+    central = ((measures >= low) & (measures <= high)).all(axis=1)
     rng = np.random.default_rng(42)
-    color = COLORS[label]
-    figure = go.Figure()
-    for rows, dash, timing in (
-        (in_class[early_peaks], "solid", "Précoce"),
-        (in_class[~early_peaks], "dash", "Tardif"),
-    ):
-        chosen = rng.choice(rows, size=min(3, len(rows)), replace=False)
-        for number, row in enumerate(chosen, start=1):
+    remaining = rng.permutation(in_class[central])
+    dashes = ("solid", "dash", "dot")[:len(remaining)]
+    central_peaks = peak_indices[remaining]
+    peak_targets = np.linspace(central_peaks.min(), central_peaks.max(), len(dashes))
+
+    traces, distributions = st.columns([1.5, 1], gap="large")
+    with traces:
+        st.markdown("**Battements par classe**")
+        color = COLORS[target]
+        figure = go.Figure()
+        for number, (peak_target, dash) in enumerate(zip(peak_targets, dashes, strict=True), start=1):
+            nearest = np.abs(peak_indices[remaining] - peak_target).argmin()
+            row = remaining[nearest]
+            remaining = np.delete(remaining, nearest)
             length = lengths[row]
             peak = peak_indices[row]
             figure.add_scatter(
                 x=TIME_MS[:length].tolist(), y=train[row, :length].tolist(),
-                name=f"{timing} {number}", mode="lines+markers", opacity=.8,
+                name=f"Battement {number}", mode="lines+markers", opacity=.8, showlegend=False,
                 line=dict(color=color, width=2, dash=dash),
                 marker=dict(size=np.where(np.arange(length) == peak, 8, 0).tolist(), color=color),
                 hovertemplate=f"Temps : %{{x}} ms<br>Amplitude : %{{y:.2f}}"
                               f"<br>Maximum à {peak_times[row]:g} ms · {length} échantillons utiles<extra>%{{fullData.name}}</extra>",
             )
-    figure.update_xaxes(title_text="Temps depuis le début du segment (ms)", range=[-12, TIME_MS[-1] + 12])
-    figure.update_yaxes(title_text="Amplitude normalisée", range=[-.03, 1.05])
-    chart(figure, height=345, key="variabilite-battements")
-    st.caption(
-        "Trois exemples avec un maximum dans les 40 premières ms (trait plein) et trois avec un maximum "
-        "plus tardif (pointillés). Les points marquent les maxima et les courbes s’arrêtent au dernier échantillon non nul. "
-        f"Dans la classe {CLASS_CODES[label]}, {pct((~early_peaks).mean())} des battements ont un maximum après 40 ms."
-    )
+        figure.update_xaxes(title_text="Temps (ms)", range=[-12, TIME_MS[-1] + 12])
+        figure.update_yaxes(title_text="Amplitude normalisée", range=[-.03, 1.05])
+        chart(figure, height=455, key="variabilite-battements")
 
-    left, right = st.columns(2, gap="large")
     comparisons = (
-        (left, peak_times, "Instant du maximum d’amplitude", "Temps depuis le début du segment (ms)", "ms", "maximum"),
-        (right, lengths, "Longueur effective", "Nombre d’échantillons utiles", "échantillons", "longueur"),
+        (peak_times, "Instant du maximum d’amplitude", "Temps (ms)", "ms", "maximum"),
+        (lengths, "Longueur effective", "Nombre d’échantillons utiles", "échantillons", "longueur"),
     )
-    for column, values, title, axis, unit, key in comparisons:
-        with column:
-            st.subheader(title)
+    with distributions:
+        for values, title, axis, unit, key in comparisons:
+            st.markdown(f"**{title}**")
             figure = go.Figure()
             for (label, code), color in zip(CLASS_CODES.items(), COLORS, strict=True):
                 low, median, high = np.quantile(values[labels == label], [.1, .5, .9], method="nearest")
@@ -310,24 +319,25 @@ def augmentation_variability(train, labels):
                 )
             figure.update_xaxes(title_text=axis)
             figure.update_yaxes(autorange="reversed", categoryorder="array", categoryarray=list(CLASS_CODES.values()))
-            chart(figure, height=235, key=f"variabilite-{key}")
-    st.caption("Battements du jeu d’apprentissage. Le point marque la médiane et le trait relie les 10ᵉ et 90ᵉ percentiles.")
+            chart(figure, height=205, key=f"variabilite-{key}")
+
+
+def augmentation_strategy(train, labels):
     st.markdown(
-        "Pour **F**, le maximum survient généralement près du début du segment. "
-        "Pour **S**, son instant varie davantage, tout comme la longueur effective."
+        "Cette variabilité temporelle motive le choix d’étirer ou de comprimer les battements des classes minoritaires. "
+        "On transforme un battement à la fois, puis on répartit les variantes selon les longueurs observées dans sa classe."
     )
-
-
-def augmentation_simulation(train, labels):
-    target = st.selectbox("Classe à augmenter", [1, 2, 3, 4], index=2, format_func=CLASSES.get, key="classe-augmentation")
+    class_column, length_column = st.columns([1, 1.5], gap="large")
+    target = class_column.selectbox("Classe à augmenter", [1, 2, 3, 4], index=2,
+                                    format_func=CLASSES.get, key="classe-augmentation")
     samples = train[labels == target]
     lengths = effective_signal_lengths(samples)
     donor = int(np.argmin(np.abs(lengths - np.median(lengths))))
     length = int(lengths[donor])
     domain = sorted(set(map(int, lengths)) - {0, 1})
     default = min(domain, key=lambda value: abs(value - length * 1.35))
-    target_length = st.select_slider("Longueur cible observée dans la classe (échantillons)", domain,
-                                     value=default, key=f"longueur-cible-{target}")
+    target_length = length_column.select_slider("Longueur cible observée dans la classe (échantillons)", domain,
+                                                value=default, key=f"longueur-cible-{target}")
     variant = np.zeros_like(samples[donor])
     variant[:target_length] = np.interp(np.linspace(0, length-1, target_length),
                                         np.arange(length), samples[donor, :length])
@@ -341,16 +351,11 @@ def augmentation_simulation(train, labels):
         figure.update_xaxes(title_text="Longueur effective (échantillons)")
         figure.update_yaxes(title_text="Part dans la classe", tickformat=".0%")
         chart(figure, height=315, key="histogramme-augmentation")
-    st.caption(f"Simulation d’un donneur de {length} échantillons vers {target_length}. "
-               "La conservation de la distribution se mesure sur l’ensemble des variantes, à l’arrondi des quotas près.")
     reperes(
         ("Un donneur, une variante", "Sélection dans la même classe, interpolation de la partie utile, puis zéros jusqu’à 187 échantillons."),
         ("Quotas par longueur", "Les longueurs cibles suivent les proportions observées. Sur l’apprentissage complet, on obtient 362 355 battements, à 20 % par classe."),
         ("Effet sur la forme", "Les variations entre échantillons diminuent, notamment pour S. Donneurs et quotas sont recalculés dans l’apprentissage de chaque pli."),
     )
-    with st.expander("Contrôle des distributions avant et après augmentation"):
-        st.image(str(ROOT / "reports/figures/augmentation_longueurs.png"), width="stretch")
-        st.caption("Le notebook 02 observe aussi une baisse de la variation entre échantillons, notamment pour S.")
 
 
 def protocole():
