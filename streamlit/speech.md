@@ -7,8 +7,8 @@ Jean Bulté · DataScientest / Liora · Cohorte mars26
 | Onglet | Début | Fin | Durée |
 | --- | ---: | ---: | ---: |
 | Introduction | 00:00 | 00:55 | 0 min 55 |
-| Données | 00:55 | 02:50 | 1 min 55 |
-| Augmentation | 02:50 | 04:10 | 1 min 20 |
+| Données | 00:55 | 03:00 | 2 min 05 |
+| Augmentation | 03:00 | 04:10 | 1 min 10 |
 | Protocole | 04:10 | 06:05 | 1 min 55 |
 | ML classique | 06:05 | 08:30 | 2 min 25 |
 | CNN 1D | 08:30 | 10:15 | 1 min 45 |
@@ -29,7 +29,7 @@ Ma question était la suivante. Comment mieux repérer les anomalies les moins f
 
 Je partirai des données et de la méthode d’évaluation. Je comparerai ensuite trois familles de modèles, puis je montrerai comment j’ai choisi le modèle, ce qu’il donne au test et comment on peut examiner ses décisions.
 
-## Données · 00:55–02:50
+## Données · 00:55–03:00
 
 *À l’écran — Dans **Données**, ouvrir **ECG et base MIT-BIH**. Montrer la base d’origine, l’export et le schéma ECG. Pointer S et F dans le tableau.*
 
@@ -41,7 +41,7 @@ Sur environ 87 500 battements d’apprentissage, près de 83 % appartiennent à 
 
 J’ai contrôlé les dimensions, les étiquettes et les répétitions. Les contrôles montrent une absence de tracés exactement identiques entre l’apprentissage et le test. La séparation des patients reste inconnue, car l’export ne contient pas leurs identifiants. Face au déséquilibre, j’ai comparé trois stratégies. Je vais détailler celle qui ajoute des variantes.
 
-## Augmentation · 02:50–04:10
+## Augmentation · 03:00–04:10
 
 *À l’écran — Dans **Variabilité par classe**, garder F. Pointer les maxima et les fins des trois tracés à gauche, puis les deux synthèses à droite.*
 
